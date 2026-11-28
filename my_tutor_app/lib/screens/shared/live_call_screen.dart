@@ -155,7 +155,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     super.initState();
     _peerName = widget.peerName;
     _speaker = widget.video;
-    if (!kIsWeb) SystemChrome.setPreferredOrientations(DeviceOrientation.values); // a call may turn sideways
+    // only a video call may turn sideways; a voice call is held to the ear and stays upright
+    if (!kIsWeb && widget.video) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     _start();
   }
 
