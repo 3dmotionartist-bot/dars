@@ -43,6 +43,7 @@ class _VoiceNoteState extends State<VoiceNote> {
   bool _on = false;
   int _pos = 0; // ms
   int _len = 0; // ms
+  bool _started = false; // the sound has really begun (the first play can take a moment to load)
   Timer? _tick;
 
   int get _total => widget.m.seconds > 0 ? widget.m.seconds : 1;
@@ -69,6 +70,7 @@ class _VoiceNoteState extends State<VoiceNote> {
     setState(() {
       _busy = false;
       _on = true;
+      _started = false;
       _pos = 0;
       _len = ms;
     });
@@ -85,6 +87,7 @@ class _VoiceNoteState extends State<VoiceNote> {
       misses = 0;
       setState(() {
         _pos = p[0];
+        if (p[0] > 0) _started = true;
         if (p[1] > 0) _len = p[1];
       });
     });
@@ -144,11 +147,15 @@ class _VoiceNoteState extends State<VoiceNote> {
         height: 36,
         child: m.sending || _busy
             ? Padding(padding: const EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2.4, color: accent))
-            : IconButton(
-                padding: EdgeInsets.zero,
-                onPressed: _toggle,
-                icon: Icon(_on ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded, color: accent, size: 34),
-              ),
+            : Stack(alignment: Alignment.center, children: [
+                if (_on && !_started) // loading: a ring around the stop button
+                  SizedBox(width: 36, height: 36, child: CircularProgressIndicator(strokeWidth: 2.2, color: accent)),
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: _toggle,
+                  icon: Icon(_on ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded, color: accent, size: _on && !_started ? 26 : 34),
+                ),
+              ]),
       ),
       const SizedBox(width: 6),
       GestureDetector(
@@ -276,21 +283,43 @@ Widget _loading(BuildContext context, Widget child, ImageChunkEvent? p) => p == 
         ),
       );
 
+/// Round G polish: a grey box with a spinner until the picture's first frame is drawn (no empty gap).
+Widget _firstFrame(BuildContext context, Widget child, int? frame, bool sync) => sync || frame != null
+    ? child
+    : Container(color: Colors.black12, child: const Center(child: CircularProgressIndicator(strokeWidth: 2.4)));
+
 /// Photo in a chat bubble (tap to open full screen).
-class ChatImage extends StatelessWidget {
+class ChatImage extends StatefulWidget {
   final Message m;
   const ChatImage({super.key, required this.m});
+  @override
+  State<ChatImage> createState() => _ChatImageState();
+}
+
+class _ChatImageState extends State<ChatImage> {
+  Future<String>? _url; // asked once, not on every rebuild of the chat (that made the picture flicker)
+  String _for = '';
 
   @override
   Widget build(BuildContext context) {
+    final m = widget.m;
     final local = m.bytes;
+    if (local == null && (_url == null || _for != m.url)) {
+      _for = m.url;
+      _url = context.read<AppState>().mediaUrl(m.url);
+    }
     final Widget img = local != null
-        ? Image.memory(local, fit: BoxFit.cover)
+        ? Image.memory(local, fit: BoxFit.cover, gaplessPlayback: true)
         : FutureBuilder<String>(
-            future: context.read<AppState>().mediaUrl(m.url),
+            future: _url,
             builder: (_, s) => (s.data ?? '').isEmpty
                 ? Container(color: Colors.black12, child: const Center(child: CircularProgressIndicator(strokeWidth: 2.4)))
-                : Image.network(s.data!, fit: BoxFit.cover, loadingBuilder: _loading, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined))),
+                : Image.network(s.data!,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    frameBuilder: _firstFrame,
+                    loadingBuilder: _loading,
+                    errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined))),
           );
     return GestureDetector(
       onTap: m.url.isEmpty && local == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhotoViewer(m: m))),

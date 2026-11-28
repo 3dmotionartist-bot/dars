@@ -31,6 +31,10 @@ String moneyMain(num v) => Money.syp ? '${_grouped((v * Money.sypPerUsd).round()
 /// The price as shown everywhere: pounds with the dollar amount small after it ("125,000 ل.س ($10)").
 String money(num v) => Money.syp ? '${moneyMain(v)} (${usd(v)})' : usd(v);
 
+/// Round G polish: "1–5", "3-4" or "10/12" never split across two lines (the line used to break after the dash).
+String keepRangesTogether(String s) =>
+    s.replaceAllMapped(RegExp(r'([0-9\u0660-\u0669])\s?([–\-/])\s?(?=[0-9\u0660-\u0669])'), (m) => '${m[1]}\u2060${m[2]}\u2060');
+
 /// A price for big text: the pounds in [big], the dollar amount small and grey after them.
 List<TextSpan> moneySpans(num v, TextStyle big) => [
       TextSpan(text: moneyMain(v), style: big),
