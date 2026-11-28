@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show DeviceOrientation, SystemChrome;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
@@ -17,8 +18,13 @@ import 'theme.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   CrashReport.install(); // Round H2: errors on users' phones reach the admins
+  // Round G polish: the app stays upright on phones (sideways, the keyboard hid the chat box); calls may turn.
+  if (!kIsWeb) SystemChrome.setPreferredOrientations(uprightOnly);
   runApp(ChangeNotifierProvider(create: (_) => AppState(), child: const DarsApp()));
 }
+
+/// The phone app stays upright except in a call.
+const uprightOnly = [DeviceOrientation.portraitUp];
 
 class DarsApp extends StatelessWidget {
   const DarsApp({super.key});

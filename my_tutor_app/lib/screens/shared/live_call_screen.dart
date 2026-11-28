@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show DeviceOrientation, SystemChrome;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -154,6 +155,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     super.initState();
     _peerName = widget.peerName;
     _speaker = widget.video;
+    if (!kIsWeb) SystemChrome.setPreferredOrientations(DeviceOrientation.values); // a call may turn sideways
     _start();
   }
 
@@ -1549,6 +1551,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
 
   @override
   void dispose() {
+    if (!kIsWeb) SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]); // back to upright
     if (!_closing) {
       _endedUnanswered();
       _send('bye', {});

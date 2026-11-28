@@ -6,6 +6,7 @@ import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../shared/chat_logic.dart' show directionOf;
 import '../shared/chat_screen.dart';
 import '../shared/classroom_screen.dart';
 import 'booking_screen.dart';
@@ -199,7 +200,7 @@ class LessonCard extends StatelessWidget {
                   decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(context.isAr ? 'ملخص الدرس' : 'Lesson summary', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-                    Text(l.summary, style: const TextStyle(color: AppColors.text2, height: 1.4)),
+                    Text(keepRangesTogether(l.summary), textDirection: directionOf(l.summary), style: const TextStyle(color: AppColors.text2, height: 1.4)),
                   ]),
                 ),
             ]),
