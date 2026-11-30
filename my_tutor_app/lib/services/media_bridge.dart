@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
+import 'platform_caps.dart';
 import 'media_bridge_stub.dart' if (dart.library.js_interop) 'media_bridge_web.dart' as web;
 
 /// A finished voice recording.
@@ -41,8 +42,9 @@ class MediaBridge {
     }
   }
 
-  /// 'ok', 'permission' (microphone not allowed yet) or 'error'.
+  /// 'ok', 'permission' (microphone not allowed yet), 'unsupported' (Windows app) or 'error'.
   static Future<String> startRecording() async {
+    if (!Caps.voiceRecording) return 'unsupported';
     try {
       if (kIsWeb) return await web.startRecording() ? 'ok' : 'permission';
       return (await _ch.invokeMethod<String>('recStart')) ?? 'error';

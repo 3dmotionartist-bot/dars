@@ -1,14 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import 'call_logic.dart' show CallSetup;
+import 'platform_caps.dart';
 import 'ringer_web_stub.dart' if (dart.library.js_interop) 'ringer_web.dart' as web;
 
 /// Rings the phone for incoming calls and shows message notifications.
 /// Android: real system notification with the phone's ringtone + vibration (also on the lock screen).
 /// Web app: a ringing tone in the tab + a browser notification.
+/// Windows app (Round W): the computer's alert sound, repeated while a call rings (the app shows the call).
 class Ringer {
   static const _ch = MethodChannel('dars/ring');
+  static Timer? _deskRing;
+  static Timer? _deskRingEnd;
+
+  static void _deskStop() {
+    _deskRing?.cancel();
+    _deskRingEnd?.cancel();
+    _deskRing = null;
+    _deskRingEnd = null;
+  }
 
   static Future<void> askPermission() async {
     try {
@@ -87,6 +100,13 @@ class Ringer {
     bool video = true,
     String conversationId = '',
   }) async {
+    if (Caps.desktop) {
+      _deskStop();
+      SystemSound.play(SystemSoundType.alert);
+      _deskRing = Timer.periodic(const Duration(seconds: 2), (_) => SystemSound.play(SystemSoundType.alert));
+      _deskRingEnd = Timer(const Duration(seconds: 60), _deskStop); // never rings forever
+      return;
+    }
     try {
       if (kIsWeb) {
         web.ring(title, body);
@@ -105,6 +125,10 @@ class Ringer {
   }
 
   static Future<void> stop() async {
+    if (Caps.desktop) {
+      _deskStop();
+      return;
+    }
     try {
       if (kIsWeb) {
         web.stop();
@@ -123,6 +147,7 @@ class Ringer {
   }
 
   static Future<void> notify({required String title, required String body}) async {
+    if (Caps.desktop) return SystemSound.play(SystemSoundType.alert);
     try {
       if (kIsWeb) {
         web.notify(title, body);

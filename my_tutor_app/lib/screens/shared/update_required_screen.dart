@@ -6,6 +6,7 @@ import '../../config.dart';
 import '../../l10n.dart';
 import '../../services/media_bridge.dart';
 import '../../services/page_reload.dart';
+import '../../services/platform_caps.dart';
 import '../../theme.dart';
 
 /// Shown instead of the app when Dars requires a newer version (admin setting "min_app_build").
@@ -47,6 +48,8 @@ class UpdateRequiredScreen extends StatelessWidget {
                     onPressed: () {
                       if (kIsWeb) {
                         reloadPage();
+                      } else if (Caps.desktop) {
+                        launchUrl(Uri.parse(DarsConfig.windowsSetupUrl), mode: LaunchMode.externalApplication);
                       } else {
                         // The smaller file made for this phone's processor (falls back to the one for all phones).
                         Future.wait([MediaBridge.supportedAbis(), MediaBridge.installedVersionCode()]).then((r) => launchUrl(

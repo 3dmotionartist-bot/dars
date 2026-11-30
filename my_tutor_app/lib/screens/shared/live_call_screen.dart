@@ -16,6 +16,7 @@ import '../../l10n.dart';
 import '../../services/board_sync.dart';
 import '../../services/call_logic.dart';
 import '../../services/call_native.dart';
+import '../../services/platform_caps.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart' show toast;
@@ -859,7 +860,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     final pc = _pc;
     if (pc == null) return;
     try {
-      if (!kIsWeb) {
+      if (Caps.android) {
         final allowed = await Helper.requestCapturePermission();
         if (!allowed) return;
         // D2: the call service adds "screen capture"; wait until Android confirms (slow phones need longer
@@ -1792,7 +1793,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                   if (_video) _CallButton(icon: _camOn ? Icons.videocam_rounded : Icons.videocam_off_rounded, off: !_camOn, onTap: _toggleCam),
                   if (_video && !kIsWeb) _CallButton(icon: Icons.cameraswitch_rounded, onTap: _flip),
                   if (_video) _CallButton(key: const Key('weak-button'), icon: Icons.network_check_rounded, off: _weak, onTap: _toggleWeak),
-                  if (!kIsWeb) _CallButton(icon: _speaker ? Icons.volume_up_rounded : Icons.hearing_rounded, off: !_speaker, onTap: _toggleSpeaker),
+                  if (Caps.android) _CallButton(icon: _speaker ? Icons.volume_up_rounded : Icons.hearing_rounded, off: !_speaker, onTap: _toggleSpeaker),
                   _CallButton(icon: Icons.draw_rounded, off: _board, dot: _boardUnseen, onTap: _toggleBoard),
                   _CallButton(icon: _sharing ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded, off: _sharing, onTap: _toggleShare),
                   _CallButton(icon: Icons.call_end_rounded, color: AppColors.danger, onTap: _hangUp),

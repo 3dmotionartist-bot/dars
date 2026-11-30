@@ -41,6 +41,9 @@ class DarsConfig {
   static const apkBase = 'https://github.com/3dmotionartist-bot/dars/releases/latest/download/';
   static const apkUrl = '${apkBase}Dars.apk';
 
+  /// Round W: the Windows installer, attached to the same releases.
+  static const windowsSetupUrl = '${apkBase}Dars-Setup.exe';
+
   /// The file that fits a phone with these processor types (Android Build.SUPPORTED_ABIS, best first).
   /// Version numbers: arm32 file 1000 + build, arm64 file 2000 + build, all-phones file 3000 + build.
   /// Android refuses a lower number over a higher one, so a phone that has the all-phones file

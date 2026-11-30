@@ -129,13 +129,23 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Dars test build ${{ github.run_number }}
-          body: Install Dars-arm64.apk on Android (most phones; allow "install unknown apps"). Older 32-bit phones use Dars-arm32.apk; Dars.apk works on all phones but is larger. Website and web app are on GitHub Pages.
+          body: Install Dars-arm64.apk on Android (most phones; allow "install unknown apps"). Older 32-bit phones use Dars-arm32.apk; Dars.apk works on all phones but is larger. Windows computers use Dars-Setup.exe (added a few minutes after the APKs). Website and web app are on GitHub Pages.
           files: |
             apks/Dars-arm64.apk
             apks/Dars-arm32.apk
             apks/Dars.apk
           prerelease: false
           make_latest: true
+
+  # Round W: the Windows app (Dars-Setup.exe), attached to the same release after the APKs.
+  # Pages does not wait for it, so the APKs and web app are never held up by the Windows build.
+  windows:
+    name: Windows app
+    needs: app
+    uses: ./.github/workflows/windows.yml
+    with:
+      release_tag: build-${{ github.run_number }}
+      build_number: '${{ github.run_number }}'
 
   site:
     name: Next.js website

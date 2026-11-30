@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
+import 'platform_caps.dart';
+
 /// Round D (D2): the Android side of a call — one "call in progress" service for the whole call (so the
 /// microphone keeps working when the person leaves the app or shares the screen), the screen kept on, and
 /// the proximity sensor on voice calls. Does nothing on the web app.
@@ -49,7 +51,7 @@ class CallNative {
   /// Screen sharing on / off. Returns true once Android is ready to capture the screen (the call service
   /// runs as "screen capture"), waiting up to 3 seconds for slow phones.
   static Future<bool> share(bool on) async {
-    if (kIsWeb) return true;
+    if (!Caps.android) return true; // web and Windows: no capture service needed
     try {
       final r = await _ch.invokeMethod<bool>('callShare', {'on': on});
       if (!on || r == true) return true;

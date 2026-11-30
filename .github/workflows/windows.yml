@@ -1,0 +1,92 @@
+# Round W: the Windows app. Builds Dars.exe with Flutter on a Windows build server and packs it into
+# Dars-Setup.exe (Inno Setup). On branches it is a test build (download it from the run's Artifacts);
+# build.yml calls it after every main build and attaches Dars-Setup.exe to that release, so
+# https://github.com/3dmotionartist-bot/dars/releases/latest/download/Dars-Setup.exe is always the newest.
+name: Windows app (Dars-Setup.exe)
+
+on:
+  push:
+    branches-ignore: [main, master]
+    paths:
+      - 'my_tutor_app/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
+      build_number:
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows app
+    # windows-2022: Flutter 3.27 knows its Visual Studio 2022 (the newest image has a version it cannot find).
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: my_tutor_app
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+
+      - name: Generate the Windows platform folder (name and icon)
+        run: bash tool/prepare_windows.sh
+
+      - run: flutter pub get
+
+      # Same backend settings as the APK and web app. Branch test builds use build number 999, so the
+      # "update required" screen never blocks them.
+      - name: Build Dars.exe
+        run: |
+          N="${{ inputs.build_number }}"
+          [ -z "$N" ] && N=999
+          echo "DARS_N=$N" >> "$GITHUB_ENV"
+          flutter build windows --release --build-number=$N --dart-define=DARS_BUILD=$N \
+            --dart-define=SUPABASE_URL=${{ vars.SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ vars.SUPABASE_ANON_KEY }}
+
+      # Computers without the Visual C++ runtime could not start Dars: ship its three files next to Dars.exe.
+      - name: Add the Visual C++ runtime
+        run: |
+          R=build/windows/x64/runner/Release
+          for f in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do cp "/c/Windows/System32/$f" "$R/"; done
+          ls -la "$R"
+
+      - name: Make Dars-Setup.exe
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $r = Resolve-Path build\windows\x64\runner\Release
+          $ico = Resolve-Path windows\runner\resources\app_icon.ico
+          New-Item -ItemType Directory -Force -Path ..\dist | Out-Null
+          $out = Resolve-Path ..\dist
+          & $iscc "/DAppVersion=1.0.$env:DARS_N" "/DSourceDir=$r" "/DOutDir=$out" "/DIconFile=$ico" tool\dars_installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem $out | Format-Table Name, Length
+          "### Windows app`n- Dars-Setup.exe: $([math]::Round((Get-Item "$out\Dars-Setup.exe").Length / 1MB, 1)) MB (build $env:DARS_N)" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dars-Windows
+          path: dist/Dars-Setup.exe
+
+      - name: Attach Dars-Setup.exe to the release
+        if: ${{ inputs.release_tag }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          files: dist/Dars-Setup.exe
+          make_latest: true

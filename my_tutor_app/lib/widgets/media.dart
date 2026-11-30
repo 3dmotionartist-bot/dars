@@ -10,6 +10,7 @@ import 'package:video_player/video_player.dart';
 import '../data/models.dart';
 import '../l10n.dart';
 import '../services/media_bridge.dart';
+import '../services/platform_caps.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import 'common.dart';
@@ -58,6 +59,12 @@ class _VoiceNoteState extends State<VoiceNote> {
     _playing?._stop();
     setState(() => _busy = true);
     final url = await context.read<AppState>().mediaUrl(widget.m.url);
+    // Round W: the Windows app has no audio player yet: the computer's own player opens the voice note.
+    if (!Caps.inAppMedia && url.isNotEmpty) {
+      if (mounted) setState(() => _busy = false);
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      return;
+    }
     final ms = url.isEmpty ? -1 : await MediaBridge.play(url);
     if (!mounted) return;
     if (ms < 0) {
@@ -416,6 +423,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     final url = await context.read<AppState>().mediaUrl(widget.stored);
     if (url.isEmpty) {
       setState(() => _error = 'x');
+      return;
+    }
+    // Round W: no video player inside the Windows app yet: the computer's own player opens the video.
+    if (!Caps.inAppMedia) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (mounted) Navigator.of(context).pop();
       return;
     }
     final c = VideoPlayerController.networkUrl(Uri.parse(url));

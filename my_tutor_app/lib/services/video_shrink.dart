@@ -1,12 +1,12 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'platform_caps.dart';
 import 'package:video_compress/video_compress.dart';
 
-/// Round G2: makes a chat video smaller before it is sent (Android only; the web sends the original).
+/// Round G2: makes a chat video smaller before it is sent (Android only; the web and Windows apps send the original).
 class VideoShrink {
   /// Videos smaller than this are sent as they are.
   static const minBytes = 6 * 1024 * 1024;
 
-  static bool get available => !kIsWeb;
+  static bool get available => Caps.android;
 
   /// Shrinks the video at [path]; [onProgress] gets 0..1. Returns the new file's path, or null when
   /// shrinking failed, was cancelled, or did not make the file smaller.
