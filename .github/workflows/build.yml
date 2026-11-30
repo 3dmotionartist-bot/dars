@@ -5,6 +5,10 @@ name: Build Dars (APK + web app + website)
 on:
   push:
     branches: [main, master]
+    # The load-test bots change nothing in the app: merging them must not ship a new build.
+    paths-ignore:
+      - 'my_tutor_backend/loadtest/**'
+      - '.github/workflows/loadtest.yml'
   workflow_dispatch:
 
 permissions:

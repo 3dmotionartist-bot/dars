@@ -1,0 +1,60 @@
+# Load test with fake students and tutors ("bots") against the TEST project dars-test. Never the live project:
+# the script stops at once if it sees the live project's ref. Started by hand only (Actions → Run workflow).
+# Needs two repository secrets copied from dars-test → Project Settings → API Keys:
+#   DARS_TEST_PUBLISHABLE_KEY  and  DARS_TEST_SECRET_KEY
+name: Load test (dars-test)
+
+on:
+  workflow_dispatch:
+    inputs:
+      students:
+        description: Fake students
+        default: '200'
+      tutors:
+        description: Fake tutors
+        default: '20'
+      levels:
+        description: People online at once, one round each (free plan limit is 200)
+        default: '50,100,200'
+      rate:
+        description: Chat messages per second while online
+        default: '10'
+      reset_after:
+        description: Remove the bots' lessons and chats afterwards
+        type: boolean
+        default: true
+
+concurrency:
+  group: loadtest
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: my_tutor_backend/loadtest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Run bots
+        env:
+          DARS_TEST_PUBLISHABLE_KEY: ${{ secrets.DARS_TEST_PUBLISHABLE_KEY }}
+          DARS_TEST_SECRET_KEY: ${{ secrets.DARS_TEST_SECRET_KEY }}
+          STUDENTS: ${{ inputs.students }}
+          TUTORS: ${{ inputs.tutors }}
+          LEVELS: ${{ inputs.levels }}
+          RATE: ${{ inputs.rate }}
+          RESET_AFTER: ${{ inputs.reset_after }}
+        run: node run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loadtest-report
+          path: |
+            my_tutor_backend/loadtest/report.md
+            my_tutor_backend/loadtest/report.json

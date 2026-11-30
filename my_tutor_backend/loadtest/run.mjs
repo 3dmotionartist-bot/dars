@@ -1,0 +1,265 @@
+// Dars load test: fake students and tutors ("bots") against the TEST project dars-test only.
+// Run by .github/workflows/loadtest.yml (Actions → "Load test (dars-test)" → Run workflow).
+// Needs: DARS_TEST_PUBLISHABLE_KEY and DARS_TEST_SECRET_KEY (GitHub secrets of the dars-test project).
+// Bots: student-NNN@loadtest.dars.invalid / tutor-NNN@loadtest.dars.invalid; a new random password every run.
+import { createClient } from '@supabase/supabase-js';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { appendFileSync, writeFileSync } from 'node:fs';
+
+const LIVE_REF = 'upfaylwpfnqplmqqngoj';
+const URL_ = process.env.DARS_TEST_URL || 'https://yjlnwihpfiokwcxhwvfw.supabase.co';
+const PUB = process.env.DARS_TEST_PUBLISHABLE_KEY || '';
+const SECRET = process.env.DARS_TEST_SECRET_KEY || '';
+const STUDENTS = int(process.env.STUDENTS, 200);
+const TUTORS = int(process.env.TUTORS, 20);
+const LEVELS = (process.env.LEVELS || '50,100,200').split(',').map(Number).filter((n) => n > 0);
+const RATE = int(process.env.RATE, 10); // messages a second while connected
+const SECONDS = int(process.env.SECONDS, 30); // per level
+const RESET_AFTER = (process.env.RESET_AFTER || 'true') === 'true';
+
+// ---------------------------------------------------------------- guard: never the live project
+if (URL_.includes(LIVE_REF) || PUB.includes(LIVE_REF) || SECRET.includes(LIVE_REF)) {
+  console.error('STOP: this points at the LIVE project. The load test runs only on dars-test.');
+  process.exit(2);
+}
+if (!PUB || !SECRET) {
+  console.error('Missing DARS_TEST_PUBLISHABLE_KEY / DARS_TEST_SECRET_KEY secrets.');
+  process.exit(2);
+}
+
+function int(v, d) { const n = parseInt(v ?? '', 10); return Number.isFinite(n) && n > 0 ? n : d; }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const now = () => performance.now();
+const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const admin = createClient(URL_, SECRET, opts);
+const report = { started: new Date().toISOString(), settings: { STUDENTS, TUTORS, LEVELS, RATE, SECONDS }, phases: {} };
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+async function pool(items, size, fn) {
+  const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); }
+  }));
+  return out;
+}
+function stats(ms) {
+  const a = ms.filter((x) => Number.isFinite(x)).sort((x, y) => x - y);
+  if (!a.length) return { n: 0 };
+  const q = (p) => Math.round(a[Math.min(a.length - 1, Math.floor(p * a.length))]);
+  return { n: a.length, p50: q(0.5), p95: q(0.95), max: Math.round(a[a.length - 1]) };
+}
+async function timed(fn) {
+  const t = now();
+  try { const r = await fn(); if (r?.error) throw r.error; return { ms: now() - t, ok: true, r }; }
+  catch (e) { return { ms: now() - t, ok: false, err: String(e?.message || e).slice(0, 120), status: e?.status }; }
+}
+function summarize(results) {
+  const errs = {};
+  for (const x of results.filter((x) => !x.ok)) errs[x.err] = (errs[x.err] || 0) + 1;
+  return { ...stats(results.filter((x) => x.ok).map((x) => x.ms)), failed: results.filter((x) => !x.ok).length, errors: errs };
+}
+async function dbStats() { const { data } = await admin.rpc('loadtest_db_stats'); return data; }
+
+// ---------------------------------------------------------------- 1. accounts
+const password = randomBytes(18).toString('base64url');
+const bots = [
+  ...Array.from({ length: TUTORS }, (_, i) => ({ role: 'tutor', email: `tutor-${String(i + 1).padStart(3, '0')}@loadtest.dars.invalid`, name: `Bot Tutor ${i + 1}` })),
+  ...Array.from({ length: STUDENTS }, (_, i) => ({ role: 'student', email: `student-${String(i + 1).padStart(3, '0')}@loadtest.dars.invalid`, name: `Bot Student ${i + 1}` })),
+];
+async function accounts() {
+  const existing = new Map();
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    for (const u of data.users) existing.set(u.email, u.id);
+    if (data.users.length < 1000) break;
+  }
+  const res = await pool(bots, 10, async (b) => timed(async () => {
+    const id = existing.get(b.email);
+    if (id) { b.id = id; return admin.auth.admin.updateUserById(id, { password }); }
+    const r = await admin.auth.admin.createUser({ email: b.email, password, email_confirm: true, user_metadata: { role: b.role, full_name: b.name } });
+    b.id = r.data?.user?.id; return r;
+  }));
+  report.phases.accounts = { created: bots.filter((b) => !existing.has(b.email)).length, reused: bots.filter((b) => existing.has(b.email)).length, ...summarize(res) };
+  const prep = await admin.rpc('loadtest_reset');
+  const ready = await admin.rpc('loadtest_prepare');
+  if (ready.error) throw new Error('loadtest_prepare failed: ' + ready.error.message + ' (was setup.sql run on dars-test?)');
+  report.phases.accounts.prepare = ready.data; report.phases.accounts.reset_before = prep.data;
+  log('accounts', JSON.stringify(report.phases.accounts));
+}
+
+// ---------------------------------------------------------------- 2. sign-in burst
+async function signIns() {
+  const t0 = now(); let firstLimit = null; let limited = 0;
+  const res = await pool(bots, 20, async (b) => {
+    b.c = createClient(URL_, PUB, { ...opts, realtime: { params: { eventsPerSecond: 50 } } });
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const r = await timed(() => b.c.auth.signInWithPassword({ email: b.email, password }));
+      if (r.ok) { b.uid = r.r.data.user.id; return r; }
+      if (r.status === 429 || /rate limit/i.test(r.err)) {
+        limited++; firstLimit ??= { after_s: Math.round((now() - t0) / 1000), signed_in_before: bots.filter((x) => x.uid).length };
+        await sleep(15000 * (attempt + 1)); continue;
+      }
+      return r;
+    }
+    return { ok: false, err: 'still rate limited after retries', ms: 0 };
+  });
+  const secs = (now() - t0) / 1000;
+  report.phases.sign_in = { ...summarize(res), seconds: Math.round(secs), per_minute: Math.round(res.filter((x) => x.ok).length / secs * 60), rate_limited_replies: limited, first_rate_limit: firstLimit };
+  log('sign-in', JSON.stringify(report.phases.sign_in));
+}
+const students = () => bots.filter((b) => b.role === 'student' && b.uid);
+const tutors = () => bots.filter((b) => b.role === 'tutor' && b.uid);
+
+// ---------------------------------------------------------------- 3. search, profile, schedule
+async function browse() {
+  const subj = ['math', 'english', 'physics', 'programming', null];
+  const all = await pool(students(), 50, async (s, i) => {
+    const a = await timed(() => s.c.rpc('search_tutors', { p_sort: 'recommended', p_limit: 30, p_offset: 0, ...(subj[i % 5] ? { p_subject: subj[i % 5] } : {}) }));
+    const t = tutors()[i % tutors().length];
+    const b = await timed(() => s.c.from('public_tutors').select().eq('id', t.uid).maybeSingle());
+    const c = await timed(() => s.c.rpc('tutor_schedule', { p_tutor: t.uid }));
+    return [a, b, c];
+  });
+  report.phases.browse = { search: summarize(all.map((x) => x[0])), profile: summarize(all.map((x) => x[1])), schedule: summarize(all.map((x) => x[2])) };
+  log('browse', JSON.stringify(report.phases.browse));
+}
+
+// ---------------------------------------------------------------- 4. booking (paid from the test wallet credit)
+async function booking() {
+  const T = tutors(); const base = Math.ceil(Date.now() / 3600e3) * 3600e3 + 48 * 3600e3;
+  const res = await pool(students(), 50, async (s, i) => timed(() => s.c.rpc('book_lesson', {
+    p_tutor: T[i % T.length].uid, p_starts_at: new Date(base + Math.floor(i / T.length) * 3600e3).toISOString(), p_duration: 60 })));
+  const st = {}; for (const r of res.filter((x) => x.ok)) st[r.r.data?.status] = (st[r.r.data?.status] || 0) + 1;
+  // Same slot again: every one must be refused (no double booking under load).
+  const clash = await pool(students().slice(0, T.length), T.length, async (s, i) => timed(() => s.c.rpc('book_lesson', {
+    p_tutor: T[i % T.length].uid, p_starts_at: new Date(base).toISOString(), p_duration: 60 })));
+  report.phases.booking = { ...summarize(res), statuses: st, double_bookings_refused: clash.filter((x) => !x.ok).length + '/' + clash.length };
+  log('booking', JSON.stringify(report.phases.booking));
+}
+
+// ---------------------------------------------------------------- 5. chats + uploads
+async function chats() {
+  const T = tutors();
+  const res = await pool(students(), 50, async (s, i) => {
+    s.tutor = T[i % T.length];
+    const r = await timed(() => s.c.rpc('start_conversation', { p_tutor: s.tutor.uid }));
+    if (r.ok) s.conv = r.r.data; return r;
+  });
+  const file = randomBytes(1024 * 1024); const up = students().slice(0, 20);
+  const t0 = now();
+  const ups = await pool(up, 20, async (s) => timed(() => s.c.storage.from('chat-files').upload(`${s.uid}/loadtest-${randomUUID()}.bin`, file, { contentType: 'application/octet-stream' })));
+  const secs = (now() - t0) / 1000;
+  report.phases.chats = { start_conversation: summarize(res) };
+  report.phases.uploads = { files: up.length, size_mb: 1, ...summarize(ups), total_seconds: +secs.toFixed(1), mb_per_second: +(ups.filter((x) => x.ok).length / secs).toFixed(2) };
+  for (const s of up) { const l = await s.c.storage.from('chat-files').list(s.uid); await s.c.storage.from('chat-files').remove((l.data || []).filter((f) => f.name.startsWith('loadtest-')).map((f) => `${s.uid}/${f.name}`)); }
+  log('chats/uploads', JSON.stringify(report.phases.chats), JSON.stringify(report.phases.uploads));
+}
+
+// ---------------------------------------------------------------- 6. people online + message delivery + call signalling
+const live = new Map(); // uid -> channel
+function connect(b) {
+  if (live.has(b.uid)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
+    const ch = b.c.channel(`dars-${b.uid}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => onMsg(b, p.new))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {})
+      .subscribe((status) => { if (status === 'SUBSCRIBED') { live.set(b.uid, ch); fin(true); } else if (status !== 'CLOSED') fin(false); });
+    setTimeout(() => fin(false), 20000);
+  });
+}
+let pending = new Map(); let delays = []; let wrongPerson = 0;
+function onMsg(b, row) {
+  if (b.role !== 'tutor' || !row?.body?.startsWith('LT|')) return;
+  const [, id, t] = row.body.split('|');
+  if (row.sender_id === b.uid) return;
+  if (!bots.some((s) => s.uid === row.sender_id && s.tutor?.uid === b.uid)) { wrongPerson++; return; }
+  if (pending.delete(id)) delays.push(Date.now() - Number(t));
+}
+async function online() {
+  report.phases.online = [];
+  const T = tutors(); const S = students().filter((s) => s.conv);
+  for (const level of LEVELS) {
+    const want = [...T, ...S].slice(0, level);
+    const t0 = now();
+    const ok = await pool(want, 25, (b) => connect(b));
+    const connected = live.size; const connectSec = (now() - t0) / 1000;
+    const before = await dbStats();
+    // senders: connected students whose tutor is connected too
+    const senders = S.filter((s) => live.has(s.uid) && live.has(s.tutor.uid));
+    pending = new Map(); delays = []; wrongPerson = 0; let sent = 0, sendFail = 0; const sendMs = [];
+    const end = Date.now() + SECONDS * 1000; let k = 0;
+    while (Date.now() < end && senders.length) {
+      const s = senders[k++ % senders.length]; const id = randomUUID().slice(0, 8);
+      pending.set(id, true); sent++;
+      timed(() => s.c.from('messages').insert({ conversation_id: s.conv, sender_id: s.uid, body: `LT|${id}|${Date.now()}`, client_id: randomUUID() }))
+        .then((r) => { if (r.ok) sendMs.push(r.ms); else { sendFail++; pending.delete(id); } });
+      await sleep(1000 / RATE);
+    }
+    await sleep(10000); // late deliveries
+    const calls = await signalling(Math.min(25, Math.floor(senders.length / 1)));
+    const after = await dbStats();
+    const row = { level, connected, connect_failed: ok.filter((x) => !x).length, connect_seconds: +connectSec.toFixed(1), senders: senders.length,
+      messages_sent: sent, send_failed: sendFail, send_ms: stats(sendMs), delivered: delays.length, lost: pending.size,
+      delivery_ms: stats(delays), wrong_person: wrongPerson, call_signalling_round_trip_ms: calls,
+      db_before: before, db_after: after };
+    report.phases.online.push(row); log('online', JSON.stringify(row));
+  }
+}
+// Pairs of connected bots join a call room (like dars-call-<room>) and bounce 10 broadcasts.
+async function signalling(pairs) {
+  const S = students().filter((s) => live.has(s.uid) && live.has(s.tutor?.uid)).slice(0, pairs);
+  const rtts = []; let failed = 0;
+  await Promise.all(S.map(async (s) => {
+    const room = `dars-call-lt${randomUUID().slice(0, 12)}`;
+    const a = s.c.channel(room, { config: { broadcast: { self: false } } });
+    const b = s.tutor.c.channel(room, { config: { broadcast: { self: false } } });
+    const join = (ch) => new Promise((r) => { ch.subscribe((st) => st === 'SUBSCRIBED' && r(true)); setTimeout(() => r(false), 15000); });
+    b.on('broadcast', { event: 'ping' }, ({ payload }) => b.send({ type: 'broadcast', event: 'pong', payload }));
+    const waits = new Map();
+    a.on('broadcast', { event: 'pong' }, ({ payload }) => { const w = waits.get(payload.i); if (w) { waits.delete(payload.i); rtts.push(Date.now() - payload.t); w(); } });
+    if (!(await join(b)) || !(await join(a))) { failed++; return; }
+    for (let i = 0; i < 10; i++) {
+      await Promise.race([new Promise((r) => { waits.set(i, r); a.send({ type: 'broadcast', event: 'ping', payload: { i, t: Date.now() } }); }), sleep(5000)]);
+      if (waits.delete(i)) failed++;
+      await sleep(200);
+    }
+    await s.c.removeChannel(a); await s.tutor.c.removeChannel(b);
+  }));
+  return { pairs: S.length, ...stats(rtts), lost_or_failed: failed };
+}
+
+// ---------------------------------------------------------------- report
+function markdown() {
+  const p = report.phases; const L = [];
+  L.push('# Dars load test (dars-test)', '', `Started ${report.started}, ${STUDENTS} students + ${TUTORS} tutors, ${RATE} messages/s for ${SECONDS}s per level.`, '');
+  const ms = (s) => s?.n ? `${s.p50} / ${s.p95} / ${s.max} ms (n=${s.n})` : '–';
+  if (p.accounts) L.push(`**Accounts:** ${p.accounts.created} created, ${p.accounts.reused} reused, ${p.accounts.failed} failed. Prepared: ${JSON.stringify(p.accounts.prepare)}`);
+  if (p.sign_in) L.push(`**Sign-in burst:** ${p.sign_in.n} ok, ${p.sign_in.failed} failed in ${p.sign_in.seconds}s (${p.sign_in.per_minute}/min). Rate-limit replies: ${p.sign_in.rate_limited_replies}${p.sign_in.first_rate_limit ? `, first after ${p.sign_in.first_rate_limit.after_s}s with ${p.sign_in.first_rate_limit.signed_in_before} signed in` : ''}. Time p50/p95/max: ${ms(p.sign_in)}`);
+  if (p.browse) L.push(`**Search tutors:** ${ms(p.browse.search)}, failed ${p.browse.search.failed}  `, `**Open profile:** ${ms(p.browse.profile)}, failed ${p.browse.profile.failed}  `, `**Tutor calendar:** ${ms(p.browse.schedule)}, failed ${p.browse.schedule.failed}`);
+  if (p.booking) L.push(`**Booking:** ${ms(p.booking)}, failed ${p.booking.failed} ${JSON.stringify(p.booking.errors)}; statuses ${JSON.stringify(p.booking.statuses)}; double bookings refused ${p.booking.double_bookings_refused}`);
+  if (p.chats) L.push(`**Start chat:** ${ms(p.chats.start_conversation)}, failed ${p.chats.start_conversation.failed}`);
+  if (p.uploads) L.push(`**Uploads:** ${p.uploads.files} × 1 MB at once: ${p.uploads.mb_per_second} MB/s, each ${ms(p.uploads)}, failed ${p.uploads.failed}`);
+  if (p.online?.length) {
+    L.push('', '| Online | Connected (failed) | Messages sent / delivered / lost | Delivery delay p50 / p95 / max | Send time p50 | Wrong person | Call signalling round trip p50 / p95 | DB connections | ', '|---|---|---|---|---|---|---|---|');
+    for (const r of p.online) L.push(`| ${r.level} | ${r.connected} (${r.connect_failed}) in ${r.connect_seconds}s | ${r.messages_sent} / ${r.delivered} / ${r.lost} | ${r.delivery_ms.n ? `${r.delivery_ms.p50} / ${r.delivery_ms.p95} / ${r.delivery_ms.max} ms` : '–'} | ${r.send_ms.p50 ?? '–'} ms | ${r.wrong_person} | ${r.call_signalling_round_trip_ms.p50 ?? '–'} / ${r.call_signalling_round_trip_ms.p95 ?? '–'} ms (${r.call_signalling_round_trip_ms.pairs} pairs, ${r.call_signalling_round_trip_ms.lost_or_failed} lost) | ${r.db_after?.connections} |`);
+  }
+  if (p.error) L.push('', `**Stopped early:** ${p.error}`);
+  L.push('', 'Times are from a GitHub server (USA) to the project in Frankfurt, so every figure includes that distance. Check Supabase → dars-test → Reports for the processor graph during the run.');
+  return L.join('\n');
+}
+
+try {
+  log('target', URL_);
+  await accounts(); await signIns(); await browse(); await booking(); await chats(); await online();
+} catch (e) { report.phases.error = String(e?.message || e); console.error(e); }
+finally {
+  if (RESET_AFTER) { const r = await admin.rpc('loadtest_reset'); report.reset_after = r.data ?? r.error?.message; }
+  for (const b of bots) { try { await b.c?.removeAllChannels(); } catch {} }
+  const md = markdown();
+  writeFileSync('report.json', JSON.stringify(report, null, 2)); writeFileSync('report.md', md);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
+  console.log('\n' + md);
+  process.exit(report.phases.error ? 1 : 0);
+}
