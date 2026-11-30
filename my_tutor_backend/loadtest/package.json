@@ -1,0 +1,9 @@
+{
+  "name": "dars-loadtest",
+  "private": true,
+  "type": "module",
+  "description": "Load test bots for the dars-test Supabase project only",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.0"
+  }
+}
