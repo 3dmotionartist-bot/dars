@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
@@ -11,6 +10,7 @@ import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../services/calls.dart';
 import '../../services/media_bridge.dart';
+import '../../services/platform_caps.dart';
 import '../../services/video_shrink.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
@@ -269,7 +269,9 @@ class _ChatScreenState extends State<ChatScreen> {
         if (r != 'ok') {
           toast(
             context,
-            r == 'permission'
+            r == 'unsupported'
+                ? (context.isAr ? 'تسجيل الرسائل الصوتية متاح في تطبيق الهاتف' : 'Record voice notes in the phone app')
+                : r == 'permission'
                 ? (context.isAr ? 'اسمح للتطبيق باستخدام الميكروفون ثم اضغط مرة أخرى' : 'Allow the microphone, then tap again')
                 : (context.isAr ? 'تعذّر بدء التسجيل' : 'Could not start recording'),
             icon: Icons.mic_off_rounded,
@@ -305,7 +307,7 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 8),
           ListTile(leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary), title: Text(context.tr('send_photo')), onTap: () => Navigator.pop(sheet, 'photo')),
-          if (!kIsWeb)
+          if (Caps.cameraPhoto)
             ListTile(leading: const Icon(Icons.photo_camera_outlined, color: AppColors.primary), title: Text(context.tr('take_photo')), onTap: () => Navigator.pop(sheet, 'camera')),
           ListTile(leading: const Icon(Icons.video_library_outlined, color: AppColors.primary), title: Text(context.tr('send_video')), onTap: () => Navigator.pop(sheet, 'video')),
           ListTile(
