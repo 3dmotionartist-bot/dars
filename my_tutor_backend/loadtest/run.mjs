@@ -17,6 +17,8 @@ const LEVELS = (process.env.LEVELS || '50,100,200').split(',').map(Number).filte
 const RATE = int(process.env.RATE, 10); // messages a second while connected
 const SECONDS = int(process.env.SECONDS, 30); // per level
 const RESET_AFTER = (process.env.RESET_AFTER || 'true') === 'true';
+const SOAK = parseInt(process.env.SOAK_SECONDS ?? '300', 10) || 0; // hold the biggest round this long, with mixed use
+const STORM = int(process.env.STORM, 10); // searches per student in the search storm
 
 // ---------------------------------------------------------------- guard: never the live project
 if (URL_.includes(LIVE_REF) || PUB.includes(LIVE_REF) || SECRET.includes(LIVE_REF)) {
@@ -140,6 +142,28 @@ async function browse() {
   log('browse', JSON.stringify(report.phases.browse));
 }
 
+// ---------------------------------------------------------------- 3b. search storm: every student searches STORM times back to back
+async function storm() {
+  const subj = ['math', 'english', 'physics', 'programming', null]; const t0 = now();
+  const all = (await pool(students(), 200, async (s, i) => {
+    const out = [];
+    for (let k = 0; k < STORM; k++) out.push(await timed(() => s.c.rpc('search_tutors', { p_sort: k % 2 ? 'price_low' : 'recommended', p_limit: 30, p_offset: 0, ...(subj[(i + k) % 5] ? { p_subject: subj[(i + k) % 5] } : {}) })));
+    return out;
+  })).flat();
+  const secs = (now() - t0) / 1000;
+  report.phases.storm = { requests: all.length, seconds: +secs.toFixed(1), per_second: Math.round(all.length / secs), ...summarize(all) };
+  log('storm', JSON.stringify(report.phases.storm));
+}
+
+// ---------------------------------------------------------------- 4b. slot race: many students grab the SAME slot at the same moment; exactly one may win
+async function slotRace() {
+  const T = tutors(); const S = students().slice(0, 50);
+  const slot = new Date(Math.ceil(Date.now() / 3600e3) * 3600e3 + 10 * 24 * 3600e3).toISOString();
+  const res = await Promise.all(S.map((s) => timed(() => s.c.rpc('book_lesson', { p_tutor: T[0].uid, p_starts_at: slot, p_duration: 60 }))));
+  report.phases.slot_race = { students: S.length, won: res.filter((x) => x.ok).length, refused: res.filter((x) => !x.ok).length, ...summarize(res) };
+  log('slot race', JSON.stringify(report.phases.slot_race));
+}
+
 // ---------------------------------------------------------------- 4. booking (paid from the test wallet credit)
 async function booking() {
   const T = tutors(); const base = Math.ceil(Date.now() / 3600e3) * 3600e3 + 48 * 3600e3;
@@ -163,7 +187,7 @@ async function chats() {
   });
   const file = randomBytes(1024 * 1024); const up = students().slice(0, 20);
   const t0 = now();
-  const ups = await pool(up, 20, async (s) => timed(() => s.c.storage.from('chat-files').upload(`${s.uid}/loadtest-${randomUUID()}.bin`, file, { contentType: 'application/octet-stream' })));
+  const ups = await pool(up, 20, async (s) => timed(() => s.c.storage.from('chat-files').upload(`${s.uid}/loadtest-${randomUUID()}.pdf`, file, { contentType: 'application/pdf' })));
   const secs = (now() - t0) / 1000;
   report.phases.chats = { start_conversation: summarize(res) };
   report.phases.uploads = { files: up.length, size_mb: 1, ...summarize(ups), total_seconds: +secs.toFixed(1), mb_per_second: +(ups.filter((x) => x.ok).length / secs).toFixed(2) };
@@ -222,6 +246,31 @@ async function online() {
     report.phases.online.push(row); log('online', JSON.stringify(row));
   }
 }
+// Soak: keep everyone of the last round online for SOAK seconds while they chat (3/s), search (about 2/s) and set up calls.
+async function soak() {
+  if (!SOAK || !live.size) return;
+  const S = students().filter((s) => s.conv && live.has(s.uid) && live.has(s.tutor.uid));
+  pending = new Map(); delays = []; wrongPerson = 0;
+  let sent = 0, sendFail = 0; const searchRes = []; const calls = []; const minutes = [];
+  const end = Date.now() + SOAK * 1000; let k = 0, minuteStart = Date.now(), minuteDelays = 0;
+  const searcher = (async () => { while (Date.now() < end) { const s = S[Math.floor(Math.random() * S.length)]; searchRes.push(await timed(() => s.c.rpc('search_tutors', { p_sort: 'recommended', p_limit: 30, p_offset: 0 }))); await sleep(500); } })();
+  const caller = (async () => { while (Date.now() < end) { calls.push(await signalling(5)); await sleep(20000); } })();
+  while (Date.now() < end && S.length) {
+    const s = S[k++ % S.length]; const id = randomUUID().slice(0, 8); pending.set(id, true); sent++;
+    timed(() => s.c.from('messages').insert({ conversation_id: s.conv, sender_id: s.uid, body: `LT|${id}|${Date.now()}`, client_id: randomUUID() }))
+      .then((r) => { if (!r.ok) { sendFail++; pending.delete(id); } });
+    if (Date.now() - minuteStart >= 60000) { minutes.push(stats(delays.slice(minuteDelays)).p50); minuteDelays = delays.length; minuteStart = Date.now(); }
+    await sleep(1000 / 3);
+  }
+  await Promise.all([searcher, caller]); await sleep(10000);
+  minutes.push(stats(delays.slice(minuteDelays)).p50);
+  const db = await dbStats();
+  report.phases.soak = { seconds: SOAK, online: live.size, messages_sent: sent, send_failed: sendFail, delivered: delays.length, lost: pending.size,
+    delivery_ms: stats(delays), delivery_p50_each_minute: minutes, wrong_person: wrongPerson, searches: summarize(searchRes),
+    call_rounds: calls.length, call_round_trip_p50: stats(calls.map((c) => c.p50)).p50, call_lost: calls.reduce((a, c) => a + (c.lost_or_failed || 0), 0), db };
+  log('soak', JSON.stringify(report.phases.soak));
+}
+
 // Pairs of connected bots join a call room (like dars-call-<room>) and bounce 10 broadcasts.
 async function signalling(pairs) {
   const S = students().filter((s) => live.has(s.uid) && live.has(s.tutor?.uid)).slice(0, pairs);
@@ -255,11 +304,14 @@ function markdown() {
   if (p.browse) L.push(`**Search tutors:** ${ms(p.browse.search)}, failed ${p.browse.search.failed}  `, `**Open profile:** ${ms(p.browse.profile)}, failed ${p.browse.profile.failed}  `, `**Tutor calendar:** ${ms(p.browse.schedule)}, failed ${p.browse.schedule.failed}`);
   if (p.booking) L.push(`**Booking:** ${ms(p.booking)}, failed ${p.booking.failed} ${JSON.stringify(p.booking.errors)}; statuses ${JSON.stringify(p.booking.statuses)}; double bookings refused ${p.booking.double_bookings_refused}`);
   if (p.chats) L.push(`**Start chat:** ${ms(p.chats.start_conversation)}, failed ${p.chats.start_conversation.failed}`);
+  if (p.storm) L.push(`**Search storm:** ${p.storm.requests} searches (${STORM} per student, all at once) in ${p.storm.seconds}s = ${p.storm.per_second}/s; each ${ms(p.storm)}, failed ${p.storm.failed} ${JSON.stringify(p.storm.errors)}`);
+  if (p.slot_race) L.push(`**Same-slot race:** ${p.slot_race.students} students booked the same slot at once: ${p.slot_race.won} won (must be 1), ${p.slot_race.refused} refused`);
   if (p.uploads) L.push(`**Uploads:** ${p.uploads.files} × 1 MB at once: ${p.uploads.mb_per_second} MB/s, each ${ms(p.uploads)}, failed ${p.uploads.failed}`);
   if (p.online?.length) {
     L.push('', '| Online | Connected (failed) | Messages sent / delivered / lost | Delivery delay p50 / p95 / max | Send time p50 | Wrong person | Call signalling round trip p50 / p95 | DB connections | ', '|---|---|---|---|---|---|---|---|');
     for (const r of p.online) L.push(`| ${r.level} | ${r.connected} (${r.connect_failed}) in ${r.connect_seconds}s | ${r.messages_sent} / ${r.delivered} / ${r.lost} | ${r.delivery_ms.n ? `${r.delivery_ms.p50} / ${r.delivery_ms.p95} / ${r.delivery_ms.max} ms` : '–'} | ${r.send_ms.p50 ?? '–'} ms | ${r.wrong_person} | ${r.call_signalling_round_trip_ms.p50 ?? '–'} / ${r.call_signalling_round_trip_ms.p95 ?? '–'} ms (${r.call_signalling_round_trip_ms.pairs} pairs, ${r.call_signalling_round_trip_ms.lost_or_failed} lost) | ${r.db_after?.connections} |`);
   }
+  if (p.soak) L.push('', `**Soak (${p.soak.seconds}s with ${p.soak.online} online, chatting 3/s + searching + calls):** ${p.soak.messages_sent} sent / ${p.soak.delivered} delivered / ${p.soak.lost} lost; delay ${ms(p.soak.delivery_ms)}; median delay each minute ${JSON.stringify(p.soak.delivery_p50_each_minute)} ms; wrong person ${p.soak.wrong_person}; searches ${ms(p.soak.searches)}, failed ${p.soak.searches.failed}; call set-up ${p.soak.call_round_trip_p50} ms over ${p.soak.call_rounds} rounds, ${p.soak.call_lost} lost; database ${JSON.stringify(p.soak.db)}`);
   if (p.error) L.push('', `**Stopped early:** ${p.error}`);
   L.push('', 'Times are from a GitHub server (USA) to the project in Frankfurt, so every figure includes that distance. Check Supabase → dars-test → Reports for the processor graph during the run.');
   return L.join('\n');
@@ -267,7 +319,7 @@ function markdown() {
 
 try {
   log('target', URL_);
-  await accounts(); await signIns(); await browse(); await booking(); await chats(); await online();
+  await accounts(); await signIns(); await browse(); await storm(); await booking(); await slotRace(); await chats(); await online(); await soak();
 } catch (e) { report.phases.error = String(e?.message || e); console.error(e); }
 finally {
   if (RESET_AFTER) { const r = await admin.rpc('loadtest_reset'); report.reset_after = r.data ?? r.error?.message; }
