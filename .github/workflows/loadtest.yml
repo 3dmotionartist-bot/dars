@@ -19,6 +19,12 @@ on:
       rate:
         description: Chat messages per second while online
         default: '10'
+      soak_seconds:
+        description: Then keep the biggest round online this many seconds, chatting + searching + calls (0 = skip)
+        default: '300'
+      storm:
+        description: Searches per student in the search storm
+        default: '10'
       reset_after:
         description: Remove the bots' lessons and chats afterwards
         type: boolean
@@ -50,6 +56,8 @@ jobs:
           LEVELS: ${{ inputs.levels }}
           RATE: ${{ inputs.rate }}
           RESET_AFTER: ${{ inputs.reset_after }}
+          SOAK_SECONDS: ${{ inputs.soak_seconds }}
+          STORM: ${{ inputs.storm }}
         run: node run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
