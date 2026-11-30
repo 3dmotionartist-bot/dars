@@ -8,8 +8,9 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 
 const LIVE_REF = 'upfaylwpfnqplmqqngoj';
 const URL_ = process.env.DARS_TEST_URL || 'https://yjlnwihpfiokwcxhwvfw.supabase.co';
-const PUB = process.env.DARS_TEST_PUBLISHABLE_KEY || '';
-const SECRET = process.env.DARS_TEST_SECRET_KEY || '';
+// Pasted keys sometimes carry spaces or line breaks: keys never contain whitespace, so drop it.
+const PUB = (process.env.DARS_TEST_PUBLISHABLE_KEY || '').replace(/\s+/g, '');
+const SECRET = (process.env.DARS_TEST_SECRET_KEY || '').replace(/\s+/g, '');
 const STUDENTS = int(process.env.STUDENTS, 200);
 const TUTORS = int(process.env.TUTORS, 20);
 const LEVELS = (process.env.LEVELS || '50,100,200').split(',').map(Number).filter((n) => n > 0);
@@ -26,6 +27,20 @@ if (!PUB || !SECRET) {
   console.error('Missing DARS_TEST_PUBLISHABLE_KEY / DARS_TEST_SECRET_KEY secrets.');
   process.exit(2);
 }
+
+// Key check before anything else: shows only the start of each key (the dashboard shows the same) and its length.
+async function checkKeys() {
+  const show = (k, n) => `${k.slice(0, n)}… (length ${k.length})`;
+  const a = await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: PUB } }).then((r) => r.status).catch((e) => String(e));
+  const b = await fetch(`${URL_}/auth/v1/admin/users?per_page=1`, { headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` } }).then((r) => r.status).catch((e) => String(e));
+  console.log(`publishable key ${show(PUB, 20)} → ${a === 200 ? 'OK' : 'REFUSED (' + a + ')'}`);
+  console.log(`secret key      ${show(SECRET, 15)} → ${b === 200 ? 'OK' : 'REFUSED (' + b + ')'}`);
+  if (a !== 200 || b !== 200) {
+    console.error('STOP: a key is not accepted by dars-test. Copy it again with the copy button in dars-test → Project Settings → API Keys and update the GitHub secret.');
+    process.exit(2);
+  }
+}
+await checkKeys();
 
 function int(v, d) { const n = parseInt(v ?? '', 10); return Number.isFinite(n) && n > 0 ? n : d; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
