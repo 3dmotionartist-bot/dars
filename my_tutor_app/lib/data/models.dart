@@ -130,6 +130,7 @@ class Lesson {
   final bool isTrial; // Round H4: the 20-minute trial lesson
   String summary; // Round H5: the tutor's short summary ('' = none)
   bool firstRefunded; // Round H4: refunded as "first lesson not right"
+  final int rescheduleCount; // Round I1 (1.4): times the student already moved this lesson
 
   Lesson({
     required this.id,
@@ -152,6 +153,7 @@ class Lesson {
     this.isTrial = false,
     this.summary = '',
     this.firstRefunded = false,
+    this.rescheduleCount = 0,
   });
 }
 

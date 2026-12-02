@@ -23,6 +23,7 @@ import '../services/call_native.dart';
 import '../services/calls.dart';
 import '../services/chat_cache.dart';
 import '../services/crash_report.dart';
+import '../services/live_privacy.dart';
 import '../services/media_bridge.dart';
 import '../services/push.dart';
 import '../services/ringer.dart';
@@ -1089,10 +1090,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void _startRealtime() {
     _stopRealtime();
     _presenceTick();
+    // Round I1 (1.1): every live event is checked against the account that opened this channel, so a late event
+    // of a signed-out / switched account never shows here.
+    final me = _b.uid;
+    bool current() => liveEventCurrent(subscribedFor: me, signedIn: _b.uid, loggedIn: loggedIn);
     try {
       _channel = _b.listen(
-        onMessage: _onRemoteMessage,
+        onMessage: (r) {
+          if (current()) _onRemoteMessage(r);
+        },
         onNotification: (r) {
+          if (!current() || !notificationIsMine(r, me)) return; // never someone else's notification
           final n = Backend.notificationFromRow(r);
           notifications.insert(0, n);
           final data = r['data'];
@@ -1107,8 +1115,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
             notifyListeners();
           }
         },
-        onLiveRequest: role == UserRole.tutor ? (_) => _loadLiveRequests().then((_) => notifyListeners()).catchError((_) {}) : null,
-        onMessageUpdate: _onRemoteMessageUpdate,
+        onLiveRequest: role == UserRole.tutor
+            ? (_) {
+                if (current()) _loadLiveRequests().then((_) => notifyListeners()).catchError((_) {});
+              }
+            : null,
+        onMessageUpdate: (r) {
+          if (current()) _onRemoteMessageUpdate(r);
+        },
         // (Re)connected: send anything that could not go out while offline, pick up what was missed.
         onConnected: () {
           _realtimeUp = true;
@@ -1162,9 +1176,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  Timer? _unknownChatReload;
+
   void _stopRealtime() {
     _poll?.cancel();
     _poll = null;
+    _unknownChatReload?.cancel();
+    _unknownChatReload = null;
     _realtimeUp = false;
     _realtimeDropped = false;
     final ch = _channel;
@@ -1189,7 +1207,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (x.id == cid) c = x;
     }
     if (c == null) {
-      _loadConversations().then((_) => notifyListeners()).catchError((_) {});
+      // A new chat of mine (or, for an admin account, someone else's chat: the reload only ever lists my own).
+      // Bursts are merged into one reload.
+      _unknownChatReload ??= Timer(const Duration(seconds: 2), () {
+        _unknownChatReload = null;
+        if (loggedIn) _loadConversations().then((_) => notifyListeners()).catchError((_) {});
+      });
       return;
     }
     final m = Backend.messageFromRow(r, _b.uid);
@@ -1358,6 +1381,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     for (final l in [lessons, packages, conversations, notifications, transactions, tutorLessons, liveRequests]) {
       l.clear();
     }
+    // Round I1 (1.1): nothing of the old account stays on screen (pop-ups, ringing).
+    messengerKey.currentState?.clearSnackBars();
+    unawaited(Ringer.stop());
     _me = null;
     tutorVerification = null;
     walletBalance = 0;
@@ -2268,13 +2294,26 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  void reschedule(Lesson l, DateTime when) {
+  /// Moves a lesson to another day and time (Round I1, 1.4). True when the server accepted it.
+  Future<bool> reschedule(Lesson l, DateTime when) async {
     if (live) {
-      _run(() => _b.rpc('reschedule_lesson', {'p_lesson': l.id, 'p_starts_at': when.toUtc().toIso8601String()}), ok: _t('تم تغيير الموعد', 'Lesson rescheduled'));
-      return;
+      return _run(() => _b.rpc('reschedule_lesson', {'p_lesson': l.id, 'p_starts_at': when.toUtc().toIso8601String()}), ok: _t('تم تغيير الموعد', 'Lesson rescheduled'));
     }
     l.start = when;
     notifyListeners();
+    return true;
+  }
+
+  /// Round I1 (1.4): how many times a lesson may be moved (owner's setting `max_reschedules`, default 2).
+  int maxReschedules = 2;
+  Future<int> loadMaxReschedules() async {
+    if (!live) return maxReschedules;
+    try {
+      final v = await _b.setting('max_reschedules');
+      final n = v is num ? v.toInt() : int.tryParse('$v');
+      if (n != null && n >= 0) maxReschedules = n;
+    } catch (_) {}
+    return maxReschedules;
   }
 
   void markReviewed(Lesson l, {int stars = 5, String? comment}) {

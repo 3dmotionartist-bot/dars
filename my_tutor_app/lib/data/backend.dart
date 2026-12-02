@@ -632,7 +632,13 @@ class Backend {
     var ch = db
         .channel('dars-${uid ?? 'anon'}')
         .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'messages', callback: (p) => onMessage(p.newRecord))
-        .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'notifications', callback: (p) => onNotification(p.newRecord));
+        // Round I1 (1.1): only my own notifications, also for admin accounts (the server filters before sending).
+        .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'notifications',
+            filter: uid == null ? null : PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'user_id', value: uid!),
+            callback: (p) => onNotification(p.newRecord));
     if (onMessageUpdate != null) {
       // "read" ticks: the other person opened the chat.
       ch = ch.onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'messages', callback: (p) => onMessageUpdate(p.newRecord));
@@ -754,6 +760,7 @@ class Backend {
       isTrial: r['is_trial'] == true,
       summary: '${r['summary'] ?? ''}',
       firstRefunded: r['first_refund_at'] != null,
+      rescheduleCount: _int(r['reschedule_count']),
     );
   }
 

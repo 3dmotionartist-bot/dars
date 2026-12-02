@@ -10,6 +10,7 @@ import '../shared/chat_logic.dart' show directionOf;
 import '../shared/chat_screen.dart';
 import '../shared/classroom_screen.dart';
 import 'booking_screen.dart';
+import 'reschedule_sheet.dart';
 
 /// My lessons: Upcoming · Pending payment · Past · Packages — with Join / Reschedule / Cancel / Review / Report.
 class LessonsScreen extends StatelessWidget {
@@ -235,10 +236,8 @@ class LessonCard extends StatelessWidget {
         return [
           btn(context.tr('join_lesson'), Icons.videocam_rounded, () => app.live ? app.joinLesson(l) : Navigator.push(context, MaterialPageRoute(builder: (_) => ClassroomScreen(lesson: l))), primary: soon),
           btn(context.tr('message_tutor'), Icons.chat_bubble_outline_rounded, chat),
-          btn(context.tr('reschedule'), Icons.edit_calendar_rounded, () async {
-            final d = await showDatePicker(context: context, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 60)), initialDate: l.start.isAfter(DateTime.now()) ? l.start : DateTime.now());
-            if (d != null) app.reschedule(l, DateTime(d.year, d.month, d.day, l.start.hour, l.start.minute));
-          }),
+          // Round I1 (1.4): another day AND time, from the tutor's free times (it used to keep the old hour).
+          btn(context.tr('reschedule'), Icons.edit_calendar_rounded, () => showRescheduleSheet(context, l)),
           btn(context.tr('cancel_lesson'), Icons.close_rounded, () => _confirmCancel(context, app), color: AppColors.danger),
         ];
       case LessonStatus.pending:
