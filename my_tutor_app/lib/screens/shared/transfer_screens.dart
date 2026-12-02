@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../services/pay_from_balance.dart';
 import '../../widgets/common.dart';
 
 /// Paying by transfer: the student sends money to the Dars account (Sham Cash, Syriatel Cash,
@@ -178,12 +179,35 @@ class PayByTransferScreen extends StatefulWidget {
 class _PayByTransferScreenState extends State<PayByTransferScreen> {
   String? _method;
   bool _busy = false;
+  late double _amount = widget.amount; // drops to "the rest" after part is paid from the balance
+
+  Future<void> _payFromBalance(AppState app) async {
+    setState(() => _busy = true);
+    final r = await app.payPendingFromBalance(widget.paymentId, _amount);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (r == null) return;
+    final ar = context.isAr;
+    if (r['paid'] == true) {
+      app.say(ar ? 'تم الدفع من رصيدك وتأكيد الحجز' : 'Paid from your balance. Booking confirmed.');
+      app.goTab(3);
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return;
+    }
+    final used = (r['wallet_used'] as num?)?.toDouble() ?? 0;
+    final due = (r['amount_due'] as num?)?.toDouble() ?? _amount;
+    setState(() => _amount = due);
+    app.say(ar
+        ? 'تم أخذ ${money(used)} من رصيدك. حوّل الباقي: ${money(due)}'
+        : '${money(used)} was taken from your balance. Transfer the rest: ${money(due)}');
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final ar = context.isAr;
     final hasMethods = transferMethodKeys.any((k) => (app.payTo[k] ?? '').isNotEmpty);
+    final split = splitWithBalance(app.walletBalance, _amount);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.surface,
@@ -197,11 +221,18 @@ class _PayByTransferScreenState extends State<PayByTransferScreen> {
             child: Row(children: [
               Text(ar ? 'المبلغ المطلوب' : 'Amount to pay', style: const TextStyle(color: AppColors.text2)),
               const Spacer(),
-              Text(money(widget.amount), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+              Text(money(_amount), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
             ]),
           ),
+          if (!split.none) ...[
+            const SizedBox(height: 14),
+            PayFromBalanceCard(balance: app.walletBalance, split: split, busy: _busy, onPay: () => _payFromBalance(app)),
+          ],
           const SizedBox(height: 18),
-          Text(ar ? 'طريقة الدفع' : 'Payment method', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(split.none || split.full
+                  ? (ar ? 'أو ادفع بالتحويل' : 'Or pay by transfer')
+                  : (ar ? 'تحويل الباقي' : 'Transfer the rest'),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 10),
           if (hasMethods)
             TransferMethodTiles(accounts: app.payTo, selected: _method, onSelect: (k) => setState(() => _method = k))
@@ -227,6 +258,52 @@ class _PayByTransferScreenState extends State<PayByTransferScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Pay from my balance" (Round I1b): the whole amount when the balance covers it, otherwise
+/// the balance now and the rest by transfer — both amounts shown before the press.
+class PayFromBalanceCard extends StatelessWidget {
+  const PayFromBalanceCard({super.key, required this.balance, required this.split, required this.busy, required this.onPay});
+  final double balance;
+  final BalanceSplit split;
+  final bool busy;
+  final VoidCallback onPay;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = context.isAr;
+    Widget line(String a, String b, {bool strong = false}) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            Expanded(child: Text(a, style: const TextStyle(color: AppColors.text2))),
+            Text(b, style: TextStyle(fontWeight: strong ? FontWeight.w800 : FontWeight.w600)),
+          ]),
+        );
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.account_balance_wallet_outlined, color: AppColors.primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(ar ? 'الدفع من رصيدي' : 'Pay from my balance', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+        ]),
+        line(ar ? 'رصيدك' : 'Your balance', money(balance)),
+        if (split.full)
+          line(ar ? 'يُدفع من الرصيد' : 'Paid from your balance', money(split.fromBalance), strong: true)
+        else ...[
+          line(ar ? 'من رصيدك' : 'From your balance', money(split.fromBalance), strong: true),
+          line(ar ? 'الباقي بالتحويل' : 'The rest by transfer', money(split.byTransfer), strong: true),
+        ],
+        const SizedBox(height: 12),
+        ElevatedButton(
+          key: const Key('payFromBalance'),
+          onPressed: busy ? null : onPay,
+          child: Text(split.full
+              ? (ar ? 'ادفع من رصيدي' : 'Pay from my balance')
+              : (ar ? 'استخدم رصيدي (${money(split.fromBalance)})' : 'Use my balance (${money(split.fromBalance)})')),
+        ),
+      ]),
     );
   }
 }

@@ -16,6 +16,7 @@ import '../../l10n.dart';
 import '../../services/board_sync.dart';
 import '../../services/call_logic.dart';
 import '../../services/call_native.dart';
+import '../../services/call_window.dart';
 import '../../services/platform_caps.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
@@ -42,7 +43,12 @@ class LiveCallScreen extends StatefulWidget {
     this.testMode = false,
     this.outgoing = false,
     this.direct = false,
+    this.callWindow,
   });
+
+  /// Round I1b (1.2): the lesson window of a chat call. When the lesson time is over the call is not
+  /// dropped: both people see a notice, and it closes after the grace minutes.
+  final Future<CallWindow?>? callWindow;
 
   final String room;
   final bool testMode;
@@ -159,6 +165,29 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     // only a video call may turn sideways; a voice call is held to the ear and stays upright
     if (!kIsWeb && widget.video) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     _start();
+    widget.callWindow?.then(_watchLessonEnd, onError: (_) {});
+  }
+
+  Timer? _lessonEndTimer;
+  Timer? _lessonCloseTimer;
+
+  void _watchLessonEnd(CallWindow? w) {
+    if (!mounted || w == null || w.anytime || w.endsAt == null) return;
+    final now = DateTime.now();
+    final close = w.endsAt!.add(Duration(minutes: w.graceMinutes));
+    Duration left(DateTime t) => t.isAfter(now) ? t.difference(now) : Duration.zero;
+    _lessonEndTimer = Timer(left(w.endsAt!), () {
+      if (!mounted || _closing) return;
+      final mins = close.difference(DateTime.now()).inMinutes.clamp(0, w.graceMinutes);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(lessonEndedText(mins == 0 ? 1 : mins, ar: Localizations.localeOf(context).languageCode == 'ar')),
+        duration: const Duration(seconds: 8),
+        behavior: SnackBarBehavior.floating,
+      ));
+    });
+    _lessonCloseTimer = Timer(left(close), () {
+      if (mounted && !_closing) _hangUp();
+    });
   }
 
   // ------------------------------------------------------------------ setup
@@ -1553,6 +1582,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
 
   @override
   void dispose() {
+    _lessonEndTimer?.cancel();
+    _lessonCloseTimer?.cancel();
     if (!kIsWeb) SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]); // back to upright
     if (!_closing) {
       _endedUnanswered();

@@ -28,6 +28,8 @@ import '../services/media_bridge.dart';
 import '../services/push.dart';
 import '../services/ringer.dart';
 import '../services/server_text.dart';
+import '../services/pay_from_balance.dart';
+import '../services/call_window.dart';
 import 'poll_policy.dart';
 import 'tutor_lookup.dart';
 import '../widgets/common.dart' show Money;
@@ -647,6 +649,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // ---------- paying by transfer (wallet top-up, or a booking) ----------
   /// Payment method value for a pay-to key ('bank' → 'bank_transfer').
   static String methodValue(String key) => key == 'bank' ? 'bank_transfer' : key;
+
+  /// Reloads the balance (the booking screen calls it so a credit added a moment ago shows at once).
+  Future<void> refreshWallet() async {
+    if (!live || role == UserRole.tutor) return;
+    try {
+      await _loadWallet();
+      notifyListeners();
+    } catch (_) {}
+  }
 
   /// Starts a wallet top-up; returns where to send the money (null if refused — the reason is shown).
   Future<TransferInfo?> requestTopUp(double amount, String methodKey) async {
@@ -2124,15 +2135,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     String notes = '',
     String? childId, // Round E3: a parent books for a child profile
     bool trial = false, // Round H4: the 20-minute trial lesson at the tutor's trial price
+    bool? useBalance, // Round I1b: the "Use my balance" switch; the server decides how much (not a stale local balance)
   }) async {
     if (live) {
       final pm = methodValue(method);
+      final useWallet = useBalance ?? balanceUsed > 0;
       final Map res;
       if (trial && !isPackage) {
         res = await _b.bookTrialLesson(
-            tutorId: tutor.id, start: start, subject: subjectId ?? tutor.subjectIds.first, online: online, useWallet: balanceUsed > 0, method: pm);
+            tutorId: tutor.id, start: start, subject: subjectId ?? tutor.subjectIds.first, online: online, useWallet: useWallet, method: pm);
       } else if (isPackage) {
-        res = await _b.rpc('buy_package', {'p_tutor': tutor.id, 'p_hours': hours, 'p_level': levelId, 'p_use_wallet': balanceUsed > 0, 'p_method': pm}) as Map;
+        res = await _b.rpc('buy_package', {'p_tutor': tutor.id, 'p_hours': hours, 'p_level': levelId, 'p_use_wallet': useWallet, 'p_method': pm}) as Map;
       } else {
         res = await _b.rpc(childId == null ? 'book_lesson' : 'book_lesson_for_child', {
           if (childId != null) 'p_child': childId,
@@ -2142,7 +2155,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           'p_subject': subjectId ?? tutor.subjectIds.first,
           'p_level': levelId,
           'p_mode': online ? 'online' : 'in_person',
-          'p_use_wallet': balanceUsed > 0,
+          'p_use_wallet': useWallet,
           'p_method': pm,
           if (notes.trim().isNotEmpty) 'p_notes': notes.trim(),
         }) as Map;
@@ -2291,6 +2304,27 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => PayByTransferScreen(paymentId: p.id, amount: p.amount)));
     } catch (e) {
       _error(e);
+    }
+  }
+
+  /// "Pay from my balance" on a booking waiting for payment (Round I1b). Returns what the server
+  /// did — {paid, wallet_used, amount_due} — or null when it refused (the reason is shown).
+  Future<Map<String, dynamic>?> payPendingFromBalance(String paymentId, double amount) async {
+    if (!live) {
+      final s = splitWithBalance(walletBalance, amount);
+      if (s.none) return null;
+      walletBalance -= s.fromBalance;
+      notifyListeners();
+      return {'paid': s.full, 'wallet_used': s.fromBalance, 'amount_due': s.byTransfer};
+    }
+    try {
+      final r = await _b.rpc('pay_pending_from_wallet', {'p_payment': paymentId});
+      await refresh();
+      return r is Map ? Map<String, dynamic>.from(r) : null;
+    } catch (e) {
+      _error(e);
+      await refresh();
+      return null;
     }
   }
 
@@ -2590,15 +2624,46 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   bool _inCall = false;
 
+  /// Round I1b (1.2): when this chat's call buttons work — only during a booked lesson between the two
+  /// people, unless the admin chose "Any time". Old servers without the rule → [CallWindow.unknown].
+  Future<CallWindow> chatCallWindow(String conversationId) async {
+    if (!live || conversationId.isEmpty) return CallWindow.unknown;
+    try {
+      final r = await _b.rpc('chat_call_allowed', {'p_conversation': conversationId});
+      return r is Map ? CallWindow.fromJson(Map<String, dynamic>.from(r)) : CallWindow.unknown;
+    } catch (_) {
+      return CallWindow.unknown;
+    }
+  }
+
+  /// Checked again just before a call starts (the screen may have been open for a while).
+  Future<bool> _callsOpen(Conversation c) async {
+    if (!live) return true;
+    final w = await chatCallWindow(c.id);
+    if (!w.allowed) say(callsClosedText(w, ar: locale.languageCode == 'ar'), bad: true);
+    return w.allowed;
+  }
+
+  /// The lesson window of a chat call room (null for lessons, meetings with no chat, or demo mode).
+  Future<CallWindow?> _roomWindow(String room) async {
+    if (!live || room.startsWith('lesson-')) return null;
+    final c = await conversationForRoom(room);
+    if (c == null) return null;
+    final w = await chatCallWindow(c.id);
+    return w.anytime ? null : w;
+  }
+
   /// Opens the call screen inside the app. Both people open the same room to talk.
   Future<void> joinCall({required String room, required bool video, String peer = '', bool outgoing = false, bool direct = false}) async {
     final nav = navigatorKey.currentState;
     if (nav == null || _inCall) return;
     _inCall = true;
     try {
+      // fetched while the call opens (no wait): the call is told when the lesson time is over
+      final window = _roomWindow(room).catchError((_) => null);
       await nav.push(MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => LiveCallScreen(room: room, video: video, peerName: peer, myName: name, outgoing: outgoing, direct: direct),
+        builder: (_) => LiveCallScreen(room: room, video: video, peerName: peer, myName: name, outgoing: outgoing, direct: direct, callWindow: window),
       ));
     } finally {
       _inCall = false;
@@ -2609,6 +2674,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Calls the other person in a chat: sends them a "join call" message (and a pop-up if their app is open),
   /// then opens the call for me.
   Future<void> startCall(Conversation c, {required bool video}) async {
+    if (!await _callsOpen(c)) return;
     final room = Calls.newRoom();
     final m = Message(mine: true, text: Calls.invite(room, video: video), time: DateTime.now(), type: MsgType.call);
     c.messages.add(m);
@@ -2994,7 +3060,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Sends a meeting link into the chat (anyone in the chat can join it any time) and returns the link.
-  Future<String> createMeeting(Conversation c) async {
+  Future<String?> createMeeting(Conversation c) async {
+    if (!await _callsOpen(c)) return null;
     final room = Calls.newRoom();
     final m = Message(mine: true, text: Calls.meeting(room), time: DateTime.now(), type: MsgType.call);
     c.messages.add(m);

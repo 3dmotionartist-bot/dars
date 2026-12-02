@@ -65,6 +65,7 @@ class _BookingScreenState extends State<BookingScreen> {
     super.initState();
     if (widget.trial) _minutes = 20;
     final app = context.read<AppState>();
+    app.refreshWallet(); // Round I1b finding 2: a balance added while the app was open was not used
     if (_loadingTutor) {
       app.tutorDetails(widget.tutor.id).then((t) {
         if (!mounted) return;
@@ -545,6 +546,7 @@ class _BookingScreenState extends State<BookingScreen> {
                               online: _online,
                               total: total,
                               balanceUsed: balanceUsed,
+                              useBalance: _useBalance,
                               subject: MockData.subject(_subjectId).name,
                               subjectId: _subjectId,
                               method: _method ?? 'bank',
