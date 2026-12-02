@@ -25,8 +25,17 @@ String _grouped(int n) {
   return b.toString();
 }
 
+/// Round I1b: the one rounding for pounds, used by every screen. The dollar amount is first taken to whole
+/// cents (so 24.33 and 24.330000000000002 are the same), then × rate, then halves go up: 24.33 × 150 =
+/// 3,649.5 → 3,650 everywhere (before, float noise gave 3,649 on one screen and 3,650 on another).
+int sypOf(num dollars) {
+  final cents = (dollars * 100).round();
+  final x = cents * Money.sypPerUsd / 100;
+  return (x + (x >= 0 ? 1e-7 : -1e-7)).round();
+}
+
 /// Pounds for a dollar amount ("125,000 ل.س"), or dollars when no rate is set.
-String moneyMain(num v) => Money.syp ? '${_grouped((v * Money.sypPerUsd).round())} ${Money.arabic ? 'ل.س' : 'SYP'}' : usd(v);
+String moneyMain(num v) => Money.syp ? '${_grouped(sypOf(v))} ${Money.arabic ? 'ل.س' : 'SYP'}' : usd(v);
 
 /// The price as shown everywhere: pounds with the dollar amount small after it ("125,000 ل.س ($10)").
 String money(num v) => Money.syp ? '${moneyMain(v)} (${usd(v)})' : usd(v);
@@ -45,7 +54,7 @@ List<TextSpan> moneySpans(num v, TextStyle big) => [
 double toUsd(num typed) => Money.syp ? typed / Money.sypPerUsd : typed.toDouble();
 
 /// A dollar amount → what the user types (pounds when pounds are shown).
-double fromUsd(num dollars) => Money.syp ? (dollars * Money.sypPerUsd).roundToDouble() : dollars.toDouble();
+double fromUsd(num dollars) => Money.syp ? sypOf(dollars).toDouble() : dollars.toDouble();
 
 String two(int n) => n.toString().padLeft(2, '0');
 

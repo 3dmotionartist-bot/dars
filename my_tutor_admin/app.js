@@ -36,7 +36,7 @@
       purpose: "النوع", p_booking: "حجز", p_top_up: "شحن رصيد", reference: "المرجع", fail_reason: "سبب الرفض (يراه المستخدم)",
       s_top_up_min: "أقل مبلغ شحن", s_top_up_max: "أعلى مبلغ شحن", s_pay_sham: "حساب الاستلام — شام كاش", s_pay_syriatel: "حساب الاستلام — سيريتل كاش",
       s_pay_mtn: "حساب الاستلام — MTN كاش", s_pay_bank: "حساب الاستلام — البنك (IBAN)", s_pay_h: "اتركه فارغاً لإخفاء هذه الطريقة من التطبيق",
-      s_terms_version: "نسخة الشروط والخصوصية", s_terms_version_h: "ارفعها (2، 3…) بعد تعديل النصوص على الموقع ليُطلب من الجميع الموافقة من جديد", s_phone_signin: "الدخول برقم الهاتف", s_phone_signin_h: "off = البريد فقط · sms أو whatsapp بعد إعداد مزود الرموز في Supabase", s_rate: "سعر الدولار بالليرة السورية", s_rate_h: "تُعرض الأسعار بالليرة (والدولار صغيراً بجانبها) بهذا السعر. 0 = تُعرض بالدولار", s_currency: "عملة العرض", s_currency_h: "SYP = الليرة السورية والدولار صغيراً · USD = الدولار فقط", s_hold: "حجز أرباح المدرس (ساعة)", s_hold_h: "تصبح أرباح الدرس قابلة للسحب بعد هذه المدة؛ الدروس المُبلّغ عنها تبقى محجوزة حتى قرارك", s_no_hours: "حجز مدرس بلا ساعات عمل", s_no_hours_h: "✗ = المدرس الذي لم يحدد ساعات عمله لا يمكن حجزه",
+      s_terms_version: "نسخة الشروط والخصوصية", s_terms_version_h: "ارفعها (2، 3…) بعد تعديل النصوص على الموقع ليُطلب من الجميع الموافقة من جديد", s_phone_signin: "الدخول برقم الهاتف", s_phone_signin_h: "off = البريد فقط · sms أو whatsapp بعد إعداد مزود الرموز في Supabase", s_rate: "سعر الدولار بالليرة السورية", s_rate_h: "تُعرض الأسعار بالليرة (والدولار صغيراً بجانبها) بهذا السعر. 0 = تُعرض بالدولار", s_currency: "عملة العرض", s_currency_h: "SYP = الليرة السورية والدولار صغيراً · USD = الدولار فقط", s_hold: "حجز أرباح المدرس (ساعة)", s_hold_h: "تصبح أرباح الدرس قابلة للسحب بعد هذه المدة؛ الدروس المُبلّغ عنها تبقى محجوزة حتى قرارك", s_no_hours: "حجز مدرس بلا ساعات عمل", s_no_hours_h: "✗ = المدرس الذي لم يحدد ساعات عمله لا يمكن حجزه", s_calls: "المكالمات في المحادثة", s_calls_h: "زرّا الاتصال الصوتي والمرئي في المحادثة. «فقط أثناء الدرس» = من بداية درس مدفوع بين الشخصين حتى نهايته + دقائق السماح. «الدخول للدرس» لا يتغير", calls_lesson_only: "فقط أثناء الدرس (مستحسن)", calls_any_time: "في أي وقت", s_calls_grace: "دقائق السماح بعد الدرس", s_calls_grace_h: "تبقى المكالمات مفتوحة هذه الدقائق بعد نهاية الدرس، ثم تُغلق مع تنبيه للطرفين", changed_by: "آخر تغيير:", load_failed: "تعذّر التحميل", adjust_amount_syp: "المبلغ بالليرة السورية (+ إضافة / − خصم)", adjust_amount_usd: "المبلغ بالدولار (+ إضافة / − خصم)", adjust_check: "تأكيد تعديل الرصيد", adjust_typed: "المبلغ المكتوب", adjust_add: "إضافة للرصيد", adjust_deduct: "خصم من الرصيد", adjust_large: "مبلغ كبير — راجعته وأؤكده", adjust_too_small: "المبلغ صغير جداً", next: "متابعة",
       s_min_build: "أقل رقم إصدار مسموح للتطبيق", s_min_build_h: "الإصدارات الأقدم تُطلب منها التحديث (رقم البناء من GitHub). 0 = بلا إلزام", paypal: "PayPal", western_union: "ويسترن يونيون",
       paid: "مدفوع", under_review: "إيصال للمراجعة", failed: "فشل", refunded: "مسترد", receipt: "إيصال", view_receipt: "عرض الإيصال",
       confirm_payment: "تأكيد الدفع", fail_payment: "رفض الإيصال", requested: "مطلوب", mark_paid: "تم التحويل", payout_note: "ملاحظة للمدرس",
@@ -101,7 +101,7 @@
       purpose: "Type", p_booking: "Booking", p_top_up: "Credit top-up", reference: "Reference", fail_reason: "Reason (the user sees it)",
       s_top_up_min: "Minimum top-up", s_top_up_max: "Maximum top-up", s_pay_sham: "Pay-to account — Sham Cash", s_pay_syriatel: "Pay-to account — Syriatel Cash",
       s_pay_mtn: "Pay-to account — MTN Cash", s_pay_bank: "Pay-to account — Bank (IBAN)", s_pay_h: "Leave empty to hide this method in the app",
-      s_terms_version: "Terms & Privacy version", s_terms_version_h: "Raise it (2, 3…) after changing the texts on the website so everyone is asked to accept again", s_phone_signin: "Phone sign-in", s_phone_signin_h: "off = e-mail only · sms or whatsapp after setting up the code provider in Supabase", s_rate: "Dollar rate in Syrian pounds", s_rate_h: "Prices are shown in pounds (dollars small next to them) at this rate. 0 = shown in dollars", s_currency: "Display currency", s_currency_h: "SYP = Syrian pounds with dollars small · USD = dollars only", s_hold: "Tutor earnings hold (hours)", s_hold_h: "Lesson earnings become withdrawable after this; reported lessons stay held until you decide", s_no_hours: "Book tutors without working hours", s_no_hours_h: "✗ = a tutor who has not set working hours cannot be booked",
+      s_terms_version: "Terms & Privacy version", s_terms_version_h: "Raise it (2, 3…) after changing the texts on the website so everyone is asked to accept again", s_phone_signin: "Phone sign-in", s_phone_signin_h: "off = e-mail only · sms or whatsapp after setting up the code provider in Supabase", s_rate: "Dollar rate in Syrian pounds", s_rate_h: "Prices are shown in pounds (dollars small next to them) at this rate. 0 = shown in dollars", s_currency: "Display currency", s_currency_h: "SYP = Syrian pounds with dollars small · USD = dollars only", s_hold: "Tutor earnings hold (hours)", s_hold_h: "Lesson earnings become withdrawable after this; reported lessons stay held until you decide", s_no_hours: "Book tutors without working hours", s_no_hours_h: "✗ = a tutor who has not set working hours cannot be booked", s_calls: "Calls in chat", s_calls_h: "The voice and video buttons in a chat. \"Only during the lesson\" = from the start of a paid lesson between the two people to its end + the grace minutes. \"Join lesson\" is not affected", calls_lesson_only: "Only during the lesson (recommended)", calls_any_time: "Any time", s_calls_grace: "Grace minutes after the lesson", s_calls_grace_h: "Calls stay open this long after the lesson ends, then close with a notice to both", changed_by: "Last change:", load_failed: "Could not load", adjust_amount_syp: "Amount in Syrian pounds (+ add / − deduct)", adjust_amount_usd: "Amount in dollars (+ add / − deduct)", adjust_check: "Confirm balance change", adjust_typed: "Typed", adjust_add: "Add to balance", adjust_deduct: "Deduct from balance", adjust_large: "Large amount — I checked it", adjust_too_small: "The amount is too small", next: "Continue",
       s_min_build: "Minimum app build", s_min_build_h: "Older builds are asked to update (build number from GitHub). 0 = no requirement", paypal: "PayPal", western_union: "Western Union",
       paid: "Paid", under_review: "Receipt to check", failed: "Failed", refunded: "Refunded", receipt: "Receipt", view_receipt: "View receipt",
       confirm_payment: "Confirm payment", fail_payment: "Reject receipt", requested: "Requested", mark_paid: "Mark paid", payout_note: "Note to the tutor",
@@ -147,7 +147,7 @@
   const PAGES = ["overview", "tutors", "students", "lessons", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "leads", "catalog", "config"];
   const S = {
     lang: store.get("lang") || "ar", page: "overview", mode: "demo", user: null, ready: false,
-    data: {}, tab: {}, q: {}, drawer: null, dialog: null, toast: null, navOpen: false, busy: false,
+    data: {}, err: {}, tab: {}, q: {}, drawer: null, dialog: null, toast: null, navOpen: false, busy: false,
     openFlags: 0, alarm: null, thread: null,
   };
   const t = (k) => (I18N[S.lang][k] ?? I18N.en[k] ?? k);
@@ -157,10 +157,12 @@
   const usd = (v) => "$" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // Round F: amounts are kept in dollars; with a rate set, the admin also sees Syrian pounds (to check receipts).
   const sypRate = () => Number((S.data.settings || {}).usd_to_syp) || 0;
+  const M = window.DarsMoney;
+  const sypOf = (v) => M.usdToSyp(v, sypRate()); // Round I1b: one rounding, same as the app
   const money = (v) => sypRate() > 0
-    ? `${Math.round(Number(v || 0) * sypRate()).toLocaleString("en-US")} ${S.lang === "ar" ? "ل.س" : "SYP"} <span class="muted small">(${usd(v)})</span>`
+    ? `${sypOf(v).toLocaleString("en-US")} ${S.lang === "ar" ? "ل.س" : "SYP"} <span class="muted small">(${usd(v)})</span>`
     : usd(v);
-  const moneyText = (v) => sypRate() > 0 ? `${Math.round(Number(v || 0) * sypRate()).toLocaleString("en-US")} ${S.lang === "ar" ? "ل.س" : "SYP"} (${usd(v)})` : usd(v);
+  const moneyText = (v) => sypRate() > 0 ? `${sypOf(v).toLocaleString("en-US")} ${S.lang === "ar" ? "ل.س" : "SYP"} (${usd(v)})` : usd(v);
   const money0 = (v) => "$" + Math.round(Number(v || 0)).toLocaleString("en-US");
   const locale = () => (S.lang === "ar" ? "ar-SY-u-nu-latn" : "en-GB");
   const fmtDate = (d) => d ? new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(new Date(d)) : "—";
@@ -316,6 +318,9 @@
           const rows = must(await sb.from("reports").select("*, reporter:profiles!reporter_id(full_name)").order("created_at", { ascending: false }).limit(300));
           return rows.map((r) => ({ ...r, reporter_name: r.reporter?.full_name, target_label: r.target_type === "lesson" ? "#" + r.target_id.slice(0, 8) : r.target_id.slice(0, 8) }));
         }
+        if (name === "calls_history") {
+          try { return await rpc("admin_setting_history", { p_key: "chat_calls_anytime", p_limit: 1 }); } catch (_) { return []; } // before the Round I1b database step
+        }
         if (name === "settings") {
           const rows = must(await sb.from("app_settings").select("*"));
           return Object.fromEntries(rows.map((r) => [r.key, r.value]));
@@ -361,7 +366,7 @@
   const NEEDS = {
     overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
-    leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings"],
+    leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "calls_history"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
   async function loadPage(force) {
@@ -370,8 +375,13 @@
     if (!missing.length) return render();
     S.busy = true; render();
     try {
-      const got = await Promise.all(missing.map((n) => (n === "stats" ? api.stats() : api.load(n))));
-      missing.forEach((n, i) => (S.data[n] = got[i]));
+      // Round I1b (1.5): each list loads on its own, so one failing list no longer empties the whole page;
+      // the panel that needed it shows the reason.
+      const got = await Promise.allSettled(missing.map((n) => (n === "stats" ? api.stats() : api.load(n))));
+      missing.forEach((n, i) => {
+        if (got[i].status === "fulfilled") { S.data[n] = got[i].value; delete S.err[n]; }
+        else { S.err[n] = (got[i].reason && got[i].reason.message) || t("error"); console.error("[dars-admin] " + n + ":", got[i].reason); }
+      });
       if (S.data.stats === undefined && S.page !== "overview") api.stats().then((s) => { S.data.stats = s; render(); }).catch(() => {});
     } catch (e) { toast(e.message || t("error"), true); }
     S.busy = false; render();
@@ -496,18 +506,25 @@
       </div>`;
   }
 
+  // Round I1b (1.5): the reason a list could not be loaded, shown in its own panel.
+  const loadErr = (n) => S.err[n] ? `<div class="empty" role="alert" style="color:var(--bad,#e5484d)">⚠ ${esc(t("load_failed"))} (${esc(t(n))}): ${esc(S.err[n])}</div>` : "";
+  // Lists of the page that failed and that the page does not show in a panel of its own.
+  const OWN_ERR = { students: ["students", "deletions"] };
+  const pageErrors = () => (NEEDS[S.page] || []).filter((n) => S.err[n] && !(OWN_ERR[S.page] || []).includes(n))
+    .map((n) => `<section class="panel">${loadErr(n)}</section>`).join("");
+
   function pageStudents() {
     const rows = S.data.students || [];
     const tab = S.tab.students ?? "all", q = S.q.students || "";
     const list = rows.filter((r) => (tab === "all" || r.status === tab) && match(r, q, ["full_name", "phone", "city"]));
     const dels = S.data.deletions || [];
-    const delPanel = dels.length ? `<section class="panel"><div class="panel-head"><h3 style="margin:0">${t("deletions")}</h3></div>
+    const delPanel = S.err.deletions ? `<section class="panel"><div class="panel-head"><h3 style="margin:0">${t("deletions")}</h3></div>${loadErr("deletions")}</section>` : dels.length ? `<section class="panel"><div class="panel-head"><h3 style="margin:0">${t("deletions")}</h3></div>
       ${table([{ label: t("name") }, { label: t("role") }, { label: t("requested") }, { label: t("delete_after") }, { label: t("balance") }, { label: t("upcoming"), cls: "hide-sm" }, { label: "" }],
         dels.map((r) => `<tr><td>${person(r.full_name || "—", r.phone || r.email)}</td><td>${t(r.role)}</td><td>${fmtDate(r.requested_at)}</td><td>${fmtDate(r.delete_after)}</td>
           <td class="num">${money(r.balance)}${Number(r.open_payouts) ? ` · ${r.open_payouts} ${t("payouts")}` : ""}</td><td class="hide-sm num">${r.upcoming_lessons || 0}</td>
           <td class="actions"><button class="btn bad" data-act="delete-now" data-id="${esc(r.user_id)}">${t("delete_now")}</button></td></tr>`))}</section>` : "";
     return `${delPanel}<section class="panel"><div class="panel-head">${tabsBar("students", ["all", "active", "blocked"], countBy(rows, "status", ["active", "blocked"]))}<span style="flex:1"></span>${searchBox("students")}</div>
-      ${table([{ label: t("name") }, { label: t("role") }, { label: t("level"), cls: "hide-sm" }, { label: t("city"), cls: "hide-sm" }, { label: t("balance") }, { label: t("joined"), cls: "hide-sm" }, { label: t("status") }, { label: "" }],
+      ${S.err.students ? loadErr("students") : table([{ label: t("name") }, { label: t("role") }, { label: t("level"), cls: "hide-sm" }, { label: t("city"), cls: "hide-sm" }, { label: t("balance") }, { label: t("joined"), cls: "hide-sm" }, { label: t("status") }, { label: "" }],
         list.map((r) => `<tr>
           <td>${person(r.full_name || "—", r.phone || r.email)}</td><td>${t(r.role)}</td><td class="hide-sm">${esc(levelName(r.level_id))}</td>
           <td class="hide-sm">${esc(r.city || "—")}</td><td class="num">${money(r.balance)}</td><td class="hide-sm">${fmtDate(r.created_at)}</td>
@@ -662,15 +679,26 @@
     ["pay_to_mtn_cash", "s_pay_mtn", "text", "s_pay_h"], ["pay_to_bank", "s_pay_bank", "text", "s_pay_h"],
     ["usd_to_syp", "s_rate", "num", "s_rate_h"], ["display_currency", "s_currency", "text", "s_currency_h"],
     ["earnings_hold_hours", "s_hold", "int", "s_hold_h"], ["bookable_without_hours", "s_no_hours", "bool", "s_no_hours_h"],
+    ["chat_calls_anytime", "s_calls", "calls", "s_calls_h"], ["chat_call_grace_minutes", "s_calls_grace", "int", "s_calls_grace_h"],
     ["min_app_build", "s_min_build", "int"],
     ["terms_version", "s_terms_version", "int"], ["phone_signin", "s_phone_signin", "text"],
   ];
+  // Round I1b (1.2): who changed "Calls in chat" last, and when.
+  function callsHistory() {
+    const h = (S.data.calls_history || [])[0];
+    if (!h) return "";
+    const v = h.value === true || h.value === "true";
+    return `<small class="muted">${t("changed_by")} ${esc(h.changed_by)} · ${fmtDateTime(h.changed_at)} → ${t(v ? "calls_any_time" : "calls_lesson_only")}</small>`;
+  }
   function pageConfig() {
     const s = S.data.settings || {};
     return `<form class="panel" id="settings-form"><div class="panel-head"><h2>${t("config")}</h2></div><div class="panel-body form-grid">
       ${SETTINGS.map(([key, label, kind, help]) => {
         const v = s[key];
-        const input = kind === "bool"
+        const on = v === true || v === "true";
+        const input = kind === "calls"
+          ? `<select class="input" id="set-${key}" name="${key}"><option value="false" ${on ? "" : "selected"}>${t("calls_lesson_only")}</option><option value="true" ${on ? "selected" : ""}>${t("calls_any_time")}</option></select>${callsHistory()}`
+          : kind === "bool"
           ? `<select class="input" id="set-${key}" name="${key}"><option value="true" ${v === true || v === "true" ? "selected" : ""}>✓</option><option value="false" ${v === false || v === "false" ? "selected" : ""}>✗</option></select>`
           : `<input class="input" id="set-${key}" name="${key}" ${kind === "text" ? 'dir="ltr"' : 'type="number" step="any" min="0"'} value="${esc(kind === "pct" ? Math.round(Number(v) * 1000) / 10 : v ?? "")}">`;
         const h = help ? t(help) : t(label + "_h");
@@ -868,7 +896,7 @@
     const c = navCounts();
     const item = (p) => `<button class="nav-item ${S.page === p ? "on" : ""}" data-act="nav" data-page="${p}">${icon(p)}<span>${t(p)}</span>${c[p] ? `<span class="count num">${c[p]}</span>` : ""}</button>`;
     const groups = [["g_ops", ["overview", "tutors", "students", "lessons", "live"]], ["g_money", ["payments", "payouts"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "leads"]], ["g_setup", ["catalog", "config"]]];
-    const body = S.busy && !hasData() ? `<div class="empty">…</div>` : RENDER[S.page]();
+    const body = S.busy && !hasData() ? `<div class="empty">…</div>` : pageErrors() + RENDER[S.page]();
     return `<div class="shell">
       <aside class="side ${S.navOpen ? "open" : ""}" aria-label="${esc(t("menu"))}">
         <div class="brand"><span class="brand-mark">د<i></i></span><div><b>${t("brand")}</b><small>${t("console")}</small></div></div>
@@ -972,7 +1000,26 @@
       case "reject": ask({ title: t("reject"), label: t("reject_reason"), confirm: t("reject"), danger: true, required: true, run: (v) => act(() => api.verifyTutor(id, "rejected", v), ["tutors"]) }); break;
       case "block": act(() => api.setUserStatus(id, el.dataset.status), ["students", "tutors"]); break;
       case "password": ask({ title: t("set_password"), label: t("new_password"), hint: t("pw_hint"), confirm: t("save"), pw: true, required: true, run: (v) => act(() => api.setPassword(id, v), [], t("pw_saved")) }); break;
-      case "adjust": ask({ title: t("adjust"), label: t("adjust_note"), hint: t("wallet_hint"), confirm: t("save"), amount: true, required: true, run: (v, amt) => act(() => api.walletAdjust(id, amt, v), ["students"]) }); break;
+      case "adjust": {
+        // Round I1b (1.7): typed in Syrian pounds when a rate is set (it was dollars without saying so:
+        // typing 2400 added $2,400). Both amounts are shown, then a second confirm; a large one must be ticked.
+        const rate = sypRate();
+        const who = ((S.data.students || []).find((r) => r.id === id) || {}).full_name || "";
+        ask({ title: t("adjust"), label: t("adjust_note"), hint: t("wallet_hint"), confirm: t("next"), amount: true, required: true,
+          amountLabel: rate > 0 ? t("adjust_amount_syp") : t("adjust_amount_usd"),
+          run: (note, typed) => {
+            const usdAmt = M.sypToUsd(typed, rate);
+            if (!usdAmt) return toast(t("adjust_too_small"), true);
+            const large = M.isLargeAdjust(usdAmt);
+            ask({ title: t("adjust_check"), noText: true, danger: large || usdAmt < 0, confirm: t(usdAmt < 0 ? "adjust_deduct" : "adjust_add"),
+              info: `<p>${esc(who)}</p><p style="font-size:1.3em"><b>${usdAmt > 0 ? "+" : "−"}${money(Math.abs(usdAmt))}</b></p>
+                ${rate > 0 ? `<p class="small muted">${esc(t("adjust_typed"))}: ${Number(typed).toLocaleString("en-US")} ${S.lang === "ar" ? "ل.س" : "SYP"} = ${usd(usdAmt)}</p>` : ""}
+                <p class="small muted">${esc(t("adjust_note"))}: ${esc(note)}</p>
+                ${large ? `<label class="row" style="gap:8px"><input type="checkbox" id="dlg-large" required> <span>${esc(t("adjust_large"))}</span></label>` : ""}`,
+              run: () => act(() => api.walletAdjust(id, usdAmt, note), ["students"]) });
+          } });
+        break;
+      }
       case "refund": ask({ title: t("refund"), label: t("refund_note"), confirm: t("refund"), danger: true, run: (v) => act(() => api.refundLesson(id, v), ["lessons", "reports", "payments"]) }); break;
       case "release": ask({ title: t("release"), label: t("release_note"), confirm: t("release"), run: (v) => act(() => api.releaseLesson(id, v), ["lessons", "reports"]) }); break;
       case "pay-ok": {
@@ -1049,10 +1096,15 @@
       const out = {};
       SETTINGS.forEach(([key, , kind]) => {
         const raw = document.getElementById("set-" + key).value;
-        out[key] = kind === "pct" ? Number(raw) / 100 : kind === "int" ? (parseInt(raw, 10) || 0) : kind === "num" ? (Number(raw) || 0) : kind === "bool" ? raw === "true" : raw.trim();
+        out[key] = kind === "pct" ? Number(raw) / 100 : kind === "int" ? (parseInt(raw, 10) || 0) : kind === "num" ? (Number(raw) || 0) : (kind === "bool" || kind === "calls") ? raw === "true" : raw.trim();
       });
       if (!["off", "sms", "whatsapp"].includes(out.phone_signin)) out.phone_signin = "off";
-      act(() => api.saveSettings(out), ["settings"], t("saved"));
+      // save only what changed, so the audit log (who changed what, when) stays readable
+      const old = S.data.settings || {};
+      const same = (a, b) => String(a ?? "") === String(b ?? "");
+      const changed = Object.fromEntries(Object.entries(out).filter(([k, v]) => !same(old[k], v)));
+      if (!Object.keys(changed).length) return toast(t("saved"));
+      act(() => api.saveSettings(changed), ["settings", "calls_history"], t("saved"));
     } else if (f.id === "login-form") {
       const email = document.getElementById("login-email").value, password = document.getElementById("login-pass").value;
       const { data, error } = await sb.auth.signInWithPassword({ email, password });

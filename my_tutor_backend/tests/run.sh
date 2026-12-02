@@ -11,7 +11,7 @@ sed '/^create role/d;/^grant anon, authenticated, service_role to authenticator/
 for f in "$HERE"/supabase/migrations/*.sql "$HERE/supabase/seed.sql"; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f"; done
 # The older test files were written before Round F: they book tutors that never saved working hours and pay out
 # earnings at once. They run with those two rules relaxed; tests/round_f.sql switches them back and tests them.
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update app_settings set value = 'true' where key = 'bookable_without_hours'; update app_settings set value = '0' where key = 'earnings_hold_hours';"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update app_settings set value = 'true' where key = 'bookable_without_hours'; update app_settings set value = '0' where key = 'earnings_hold_hours'; update app_settings set value = 'true' where key = 'chat_calls_anytime'; update app_settings set value = 'true' where key = 'allow_admin_booking';"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/flows.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/week_fixes.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/retest_fixes.sql"
@@ -27,12 +27,14 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_g.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_g2.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_h2_crash.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1b.sql"
 # Edge functions turn-credentials and push-notifications (fakes for Cloudflare / Firebase / Supabase; Node 22+)
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then
   node --experimental-strip-types --no-warnings "$HERE/tests/turn_credentials.test.mjs" \
     || { echo "FAIL: turn-credentials tests"; exit 1; }
   node --experimental-strip-types --no-warnings "$HERE/tests/push_notifications.test.mjs" \
     || { echo "FAIL: push-notifications tests"; exit 1; }
+  node "$HERE/tests/admin_dashboard.test.mjs" || { echo "FAIL: admin dashboard tests"; exit 1; }
 else
   echo "skip edge-function tests (Node 22+ not found)"
 fi

@@ -18,6 +18,7 @@ import '../../widgets/common.dart';
 import '../../widgets/media.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../student/booking_screen.dart';
+import '../../services/call_window.dart';
 import 'call_screen.dart';
 import 'chat_logic.dart';
 
@@ -50,6 +51,24 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _held = false;
   bool _slid = false;
   Future<void>? _holdStart;
+  // Round I1b (1.2): calls only during the lesson
+  CallWindow _calls = CallWindow.unknown;
+  Timer? _callsFlip;
+
+  Future<void> _loadCalls() async {
+    final w = await _app.chatCallWindow(widget.conversation.id);
+    if (!mounted) return;
+    setState(() => _calls = w);
+    _callsFlip?.cancel();
+    final at = w.nextChange(DateTime.now());
+    if (at != null) {
+      final wait = at.difference(DateTime.now()) + const Duration(seconds: 2);
+      // the next lesson starts (or the running one closes) while the chat is open
+      if (wait < const Duration(hours: 12)) _callsFlip = Timer(wait, _loadCalls);
+    }
+  }
+
+  void _callsClosed(BuildContext context) => toast(context, callsClosedText(_calls, ar: context.isAr));
 
   @override
   void initState() {
@@ -64,7 +83,11 @@ class _ChatScreenState extends State<ChatScreen> {
     _ctrl.text = _app.draftOf(c); // Round G3: what I typed last time and did not send
     _linkTyping();
     _loadLastSeen();
-    _seenTimer = Timer.periodic(const Duration(seconds: 60), (_) => _loadLastSeen());
+    _loadCalls();
+    _seenTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      _loadLastSeen();
+      _loadCalls(); // re-checked every minute
+    });
   }
 
   void _linkTyping() {
@@ -91,6 +114,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _timer?.cancel();
     _typingOff?.cancel();
     _seenTimer?.cancel();
+    _callsFlip?.cancel();
     final link = _typingLink;
     if (link != null) unawaited(link.close());
     // Leaving the chat while recording: stop the microphone and drop the clip.
@@ -450,19 +474,26 @@ class _ChatScreenState extends State<ChatScreen> {
         ]),
         actions: [
           IconButton(
-            tooltip: context.tr('voice_call'),
-            onPressed: () => app.live ? app.startCall(c, video: false) : Navigator.push(context, MaterialPageRoute(builder: (_) => CallScreen(name: c.name, color: c.color))),
-            icon: const Icon(Icons.call_outlined, color: AppColors.primary),
+            key: const Key('chatVoiceCall'),
+            tooltip: _calls.allowed ? context.tr('voice_call') : callsClosedText(_calls, ar: context.isAr),
+            onPressed: !_calls.allowed
+                ? () => _callsClosed(context)
+                : () => app.live ? app.startCall(c, video: false) : Navigator.push(context, MaterialPageRoute(builder: (_) => CallScreen(name: c.name, color: c.color))),
+            icon: Icon(Icons.call_outlined, color: _calls.allowed ? AppColors.primary : AppColors.text3),
           ),
           IconButton(
-            tooltip: context.tr('video_call'),
-            onPressed: () => app.live ? app.startCall(c, video: true) : Navigator.push(context, MaterialPageRoute(builder: (_) => CallScreen(name: c.name, color: c.color))),
-            icon: const Icon(Icons.videocam_outlined, color: AppColors.primary),
+            key: const Key('chatVideoCall'),
+            tooltip: _calls.allowed ? context.tr('video_call') : callsClosedText(_calls, ar: context.isAr),
+            onPressed: !_calls.allowed
+                ? () => _callsClosed(context)
+                : () => app.live ? app.startCall(c, video: true) : Navigator.push(context, MaterialPageRoute(builder: (_) => CallScreen(name: c.name, color: c.color))),
+            icon: Icon(Icons.videocam_outlined, color: _calls.allowed ? AppColors.primary : AppColors.text3),
           ),
           PopupMenuButton<String>(
             onSelected: (v) async {
               if (v == 'meeting') {
                 final link = await app.createMeeting(c);
+                if (link == null) return;
                 await Clipboard.setData(ClipboardData(text: link));
                 if (context.mounted) toast(context, context.tr('meeting_created'));
               } else if (v == 'mute') {
