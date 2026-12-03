@@ -94,7 +94,8 @@ export function messagePush(m: MessageRow, senderName: string, lang: Lang, now =
   if (!m.sender_id || m.kind === "system") return null; // system notes are shown inside the chat only
   const name = senderName.trim() || "Dars";
   const created = m.created_at ? Date.parse(m.created_at) : now;
-  const base = { conversation_id: String(m.conversation_id), name, message_id: String(m.id) };
+  // Round I1c: who sent it, so a phone signed in as the sender never rings for its own call.
+  const base = { conversation_id: String(m.conversation_id), name, message_id: String(m.id), sender_id: String(m.sender_id) };
   const body = (m.body ?? "").trim();
   const call = /^(voice|video):(.+)$/.exec(body);
   if (m.kind === "call" && call) {
@@ -285,6 +286,8 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   for (const tk of tokens) {
     const p = build(tk.lang === "en" ? "en" : "ar");
     if (!p) continue;
+    // Round I1c: who it is for; the app drops it if another account is signed in on that phone now.
+    p.data = { ...p.data, for_user: userId };
     const r = await d.send(fcmMessage(tk.token, p));
     if (r.status >= 200 && r.status < 300) sent++;
     else if (deadToken(r.status, r.body)) await d.dropToken(tk.token);

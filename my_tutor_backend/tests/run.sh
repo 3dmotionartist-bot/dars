@@ -28,6 +28,9 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_g2.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_h2_crash.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1b.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1c.sql"
+# Round I1c: the migration is safe to run a second time
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261203000027_round_i1c.sql" >/dev/null && echo "ok   round I1c migration runs twice without error"
 # Edge functions turn-credentials and push-notifications (fakes for Cloudflare / Firebase / Supabase; Node 22+)
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then
   node --experimental-strip-types --no-warnings "$HERE/tests/turn_credentials.test.mjs" \

@@ -13,7 +13,12 @@ const ok = (cond, label) => { assert.ok(cond, label); n++; console.log("ok   " +
 ok(M.usdToSyp(24.33, 150) === 3650 && M.usdToSyp(24.330000000000002, 150) === 3650 && M.usdToSyp(24.329999999999998, 150) === 3650,
   "24.33 $ × 150 = 3,649.5 → 3,650 whatever the float noise (was 3,649 on one screen, 3,650 on another)");
 ok(M.usdToSyp(-24.33, 150) === -3650 && M.usdToSyp(0, 150) === 0, "negative amounts round the same way");
-ok(M.sypToUsd(2400, 150) === 16 && M.sypToUsd(1000, 150) === 6.67, "2,400 pounds typed → $16 stored (was $2,400)");
+ok(M.sypToUsd(2400, 150) === 16 && M.sypToUsd(1000, 150) === 6.666667, "2,400 pounds typed → $16 stored (was $2,400); 1,000 → $6.666667 (6 decimals)");
+ok(M.usdToSyp(24.33 + M.sypToUsd(500, 150), 150) === 4150 && M.usdToSyp(M.sypToUsd(500, 150), 150) === 500,
+  "Round I1c: 3,650 + 500 pounds shows 4,150 (was 4,149), and 500 pounds round-trips");
+ok(/storageKey: ADMIN_KEY/.test(app) && /const ADMIN_KEY = "dars-admin-auth"/.test(app),
+  "Round I1c: the dashboard keeps its sign-in under its own name, apart from the web app on the same site");
+ok(/\$\{usdAmt > 0 \? "\+" : ""\}\$\{money\(usdAmt\)\}/.test(app), "Round I1c: a deduction shows its minus sign in both amounts");
 ok(M.sypToUsd(25, 0) === 25, "with no rate the amount is in dollars");
 ok(M.isLargeAdjust(150) && M.isLargeAdjust(-150) && !M.isLargeAdjust(100), "over $100 (15,000 pounds at 150) needs the extra tick");
 ok(html.indexOf('src="money.js"') > 0 && html.indexOf('src="money.js"') < html.indexOf('src="app.js"'), "money.js loads before app.js");

@@ -25,13 +25,12 @@ String _grouped(int n) {
   return b.toString();
 }
 
-/// Round I1b: the one rounding for pounds, used by every screen. The dollar amount is first taken to whole
-/// cents (so 24.33 and 24.330000000000002 are the same), then × rate, then halves go up: 24.33 × 150 =
-/// 3,649.5 → 3,650 everywhere (before, float noise gave 3,649 on one screen and 3,650 on another).
+/// Round I1b/I1c: the one rounding for pounds, used by every screen (the dashboard's usdToSyp is the same).
+/// × rate, then to hundredths of a pound (absorbs float noise and the 6th-decimal remainder of exact pound
+/// amounts), then halves away from zero: 24.33 × 150 = 3,649.5 → 3,650; 27.663333 × 150 → 4,150.
 int sypOf(num dollars) {
-  final cents = (dollars * 100).round();
-  final x = cents * Money.sypPerUsd / 100;
-  return (x + (x >= 0 ? 1e-7 : -1e-7)).round();
+  final x = (dollars * Money.sypPerUsd * 100).round() / 100;
+  return (x + (x >= 0 ? 1e-9 : -1e-9)).round();
 }
 
 /// Pounds for a dollar amount ("125,000 ل.س"), or dollars when no rate is set.
