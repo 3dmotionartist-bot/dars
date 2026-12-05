@@ -19,6 +19,14 @@ sed -i 's/"ProductName", "my_tutor_app"/"ProductName", "Dars"/' "$R"
 grep -n 'BINARY_NAME "' windows/CMakeLists.txt
 grep -n 'L"Dars"' windows/runner/main.cpp
 
+# Batch 2 (11.1): one Dars only, and "Dars.exe --tray" (Windows sign-in) starts hidden in the tray.
+python tool/patch_windows_runner.py
+grep -n 'DarsSingleInstance' windows/runner/main.cpp
+grep -n -- '--tray' windows/runner/flutter_window.cpp
+
 # The Dars icon (same picture as the website's favicon).
 python -m pip install --quiet pillow
 python tool/make_windows_icon.py windows/runner/resources/app_icon.ico
+
+# Batch 2 (11.1): the tray icons (assets/tray/), the same picture with a red dot for unread.
+python tool/make_tray_icons.py

@@ -62,7 +62,8 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
       child: Scaffold(
         backgroundColor: const Color(0xFF0B1220),
         body: SafeArea(
-          child: Column(
+          // Batch 2 (11.3): in the Windows app's small corner window the page is a compact card.
+          child: LayoutBuilder(builder: (context, box) => box.maxHeight < 420 ? _compact(context, initial) : Column(
             children: [
               const Spacer(flex: 2),
               AnimatedBuilder(
@@ -124,19 +125,78 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
                 ),
               ),
             ],
-          ),
+          )),
         ),
       ),
     );
   }
+
+  Widget _compact(BuildContext context, String initial) => Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          children: [
+            Row(children: [
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: const LinearGradient(colors: [Color(0xFF13B39E), AppColors.primary]),
+                ),
+                child: Text(initial, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(widget.name,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Row(children: [
+                    Icon(widget.video ? Icons.videocam_rounded : Icons.call_rounded, color: const Color(0xFF9FB0C8), size: 16),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(context.tr(widget.video ? 'incoming_video' : 'incoming_voice'),
+                          overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF9FB0C8), fontSize: 14)),
+                    ),
+                  ]),
+                ]),
+              ),
+            ]),
+            const Spacer(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _RoundButton(
+                  key: const Key('call-decline'),
+                  color: AppColors.danger,
+                  icon: Icons.call_end_rounded,
+                  label: context.tr('decline'),
+                  size: 58,
+                  onTap: () => _finish(widget.onDecline),
+                ),
+                _RoundButton(
+                  key: const Key('call-answer'),
+                  color: AppColors.success,
+                  icon: widget.video ? Icons.videocam_rounded : Icons.call_rounded,
+                  label: context.tr('answer'),
+                  size: 58,
+                  onTap: () => _finish(widget.onAccept),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.color, required this.icon, required this.label, required this.onTap});
+  const _RoundButton({super.key, required this.color, required this.icon, required this.label, required this.onTap, this.size = 74});
   final Color color;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -148,7 +208,7 @@ class _RoundButton extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: SizedBox(width: 74, height: 74, child: Icon(icon, color: Colors.white, size: 34)),
+              child: SizedBox(width: size, height: size, child: Icon(icon, color: Colors.white, size: size * 0.46)),
             ),
           ),
           const SizedBox(height: 10),

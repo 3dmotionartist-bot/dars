@@ -12,14 +12,17 @@ import 'screens/shared/update_required_screen.dart';
 import 'screens/student/student_shell.dart';
 import 'screens/tutor/tutor_shell.dart';
 import 'services/crash_report.dart';
+import 'services/desktop_shell.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   CrashReport.install(); // Round H2: errors on users' phones reach the admins
   // Round G polish: the app stays upright on phones (sideways, the keyboard hid the chat box); calls may turn.
   if (!kIsWeb) SystemChrome.setPreferredOrientations(uprightOnly);
+  // Batch 2 (11.1): Windows app — tray icon, close-to-tray, Windows notifications (nothing elsewhere).
+  await DesktopShell.I.init(args);
   runApp(ChangeNotifierProvider(create: (_) => AppState(), child: const DarsApp()));
 }
 

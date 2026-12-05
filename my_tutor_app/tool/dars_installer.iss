@@ -27,7 +27,8 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-CloseApplications=yes
+; Dars may be waiting in the tray (closing its window only hides it): setup ends it to update it.
+CloseApplications=force
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -44,6 +45,14 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 [Icons]
 Name: "{group}\Dars"; Filename: "{app}\Dars.exe"
 Name: "{autodesktop}\Dars"; Filename: "{app}\Dars.exe"; Tasks: desktopicon
+
+; Batch 2: "Start Dars when the computer starts" and the Start-menu entry Windows notifications need are
+; removed again when Dars is uninstalled.
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Dars"; Flags: uninsdeletevalue dontcreatekey
+
+[UninstallDelete]
+Type: files; Name: "{userprograms}\Dars.lnk"
 
 [Run]
 Filename: "{app}\Dars.exe"; Description: "{cm:LaunchProgram,Dars}"; Flags: nowait postinstall skipifsilent

@@ -4,13 +4,15 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import 'call_logic.dart' show CallSetup;
+import 'desktop_shell.dart';
 import 'platform_caps.dart';
 import 'ringer_web_stub.dart' if (dart.library.js_interop) 'ringer_web.dart' as web;
 
 /// Rings the phone for incoming calls and shows message notifications.
 /// Android: real system notification with the phone's ringtone + vibration (also on the lock screen).
 /// Web app: a ringing tone in the tab + a browser notification.
-/// Windows app (Round W): the computer's alert sound, repeated while a call rings (the app shows the call).
+/// Windows app (Round W): the computer's alert sound, repeated while a call rings (the app shows the call);
+/// Batch 2: Windows notifications (toasts) instead of a bare sound, and silence with "Do not disturb".
 class Ringer {
   static const _ch = MethodChannel('dars/ring');
   static Timer? _deskRing;
@@ -83,6 +85,9 @@ class Ringer {
 
   /// A "Missed call" in the phone's notification bar (Android; same notification as the missed-call push).
   static Future<void> missedCall({required String title, required String body, required String conversationId}) async {
+    if (Caps.desktop) {
+      return DesktopShell.I.toast(title, body, data: {if (conversationId.isNotEmpty) 'conversation_id': conversationId, 'call': true});
+    }
     if (kIsWeb) return;
     try {
       await _ch.invokeMethod('missedCall', {'title': title, 'body': body, 'conversation_id': conversationId});
@@ -102,6 +107,7 @@ class Ringer {
   }) async {
     if (Caps.desktop) {
       _deskStop();
+      if (DesktopShell.I.dnd) return;
       SystemSound.play(SystemSoundType.alert);
       _deskRing = Timer.periodic(const Duration(seconds: 2), (_) => SystemSound.play(SystemSoundType.alert));
       _deskRingEnd = Timer(const Duration(seconds: 60), _deskStop); // never rings forever
@@ -146,8 +152,10 @@ class Ringer {
     } catch (_) {}
   }
 
-  static Future<void> notify({required String title, required String body}) async {
-    if (Caps.desktop) return SystemSound.play(SystemSoundType.alert);
+  /// [data]: what the notification is about (conversation_id, lesson_id…), so clicking the Windows
+  /// notification opens it.
+  static Future<void> notify({required String title, required String body, Map<String, dynamic> data = const {}}) async {
+    if (Caps.desktop) return DesktopShell.I.toast(title, body, data: data);
     try {
       if (kIsWeb) {
         web.notify(title, body);
