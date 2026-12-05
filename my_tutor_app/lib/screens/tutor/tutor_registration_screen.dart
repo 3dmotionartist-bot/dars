@@ -9,6 +9,7 @@ import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../services/safe_picker.dart';
 import 'tutor_documents_screen.dart';
 
 /// Tutor sign-up: About you (photo) → Subjects → Fees per level → Profile (ID, certificate, CV, video) →
@@ -105,7 +106,7 @@ class _TutorRegistrationScreenState extends State<TutorRegistrationScreen> {
 
   Future<void> _pickPhoto() async {
     final app = context.read<AppState>();
-    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 640, maxHeight: 640, imageQuality: 85);
+    final f = await SafePicker.run(() => ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 640, maxHeight: 640, imageQuality: 85));
     if (f == null || !mounted) return;
     setState(() => _photoBusy = true);
     final ok = !app.live || await app.setProfilePhoto(await f.readAsBytes(), f.name, f.mimeType ?? 'image/jpeg');
@@ -117,7 +118,7 @@ class _TutorRegistrationScreenState extends State<TutorRegistrationScreen> {
 
   Future<void> _pickVideo() async {
     final app = context.read<AppState>();
-    final f = await ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 3));
+    final f = await SafePicker.run(() => ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 3)));
     if (f == null || !mounted) return;
     setState(() => _videoBusy = true);
     final ok = !app.live || await app.setIntroVideo(await f.readAsBytes(), name: f.name.isEmpty ? 'intro.mp4' : f.name, mime: f.mimeType ?? 'video/mp4');

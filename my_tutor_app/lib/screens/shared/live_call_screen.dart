@@ -288,8 +288,19 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     final gen = _gen;
     final pc = await createPeerConnection({'iceServers': _ice, 'sdpSemantics': 'unified-plan'});
     await _openBoardChannel(pc);
-    for (final t in _stream?.getTracks() ?? const <MediaStreamTrack>[]) {
-      final sender = await pc.addTrack(t, _stream!);
+    // 7.0 (crash 30 Nov, build 55: "addTrack(): track is null"): the camera stream can be replaced or
+    // stopped while the connection is being rebuilt. Use one stream for the whole loop, skip a track that
+    // is gone, and never let one track stop the call (the next rebuild adds it again).
+    final stream = _stream;
+    for (final t in stream?.getTracks() ?? const <MediaStreamTrack>[]) {
+      if (stream == null || t.id == null) continue;
+      final RTCRtpSender sender;
+      try {
+        sender = await pc.addTrack(t, stream);
+      } catch (e) {
+        _note('addTrack', e);
+        continue;
+      }
       final screen = _screen;
       if (t.kind == 'video' && _sharing && screen != null && screen.getVideoTracks().isNotEmpty) {
         await sender.replaceTrack(screen.getVideoTracks().first);

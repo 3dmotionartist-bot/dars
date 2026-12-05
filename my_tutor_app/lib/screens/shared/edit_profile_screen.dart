@@ -9,6 +9,7 @@ import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/media.dart';
+import '../../services/safe_picker.dart';
 
 /// Edit my profile: photo and name for everyone; tutors also edit their public profile and intro video.
 class EditProfileScreen extends StatefulWidget {
@@ -40,7 +41,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 640, maxHeight: 640, imageQuality: 85);
+    final f = await SafePicker.run(() => ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 640, maxHeight: 640, imageQuality: 85));
     if (f == null || !mounted) return;
     setState(() => _photoBusy = true);
     await _app.setProfilePhoto(await f.readAsBytes(), f.name, f.mimeType ?? 'image/jpeg');
@@ -48,7 +49,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickVideo() async {
-    final f = await ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 3));
+    final f = await SafePicker.run(() => ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 3)));
     if (f == null || !mounted) return;
     setState(() => _videoBusy = true);
     final bytes = await f.readAsBytes();
