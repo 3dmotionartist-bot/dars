@@ -34,6 +34,8 @@ import '../services/session_guard.dart';
 import '../services/teach_rule.dart';
 import '../services/platform_caps.dart';
 import '../services/browser_signals.dart';
+import '../services/desktop_rules.dart';
+import '../services/desktop_shell.dart';
 import '../services/pay_from_balance.dart';
 import '../services/call_window.dart';
 import 'poll_policy.dart';
@@ -53,6 +55,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   AppState() {
     WidgetsBinding.instance.addObserver(this);
     unawaited(ServerText.loadCache()); // Arabic for server texts, from the last start (Round H1)
+    if (Caps.desktop) {
+      // Batch 2 (11.1–11.2): the Windows app's tray (red dot + count) and its notifications' clicks.
+      DesktopShell.I.onOpen = _openFromDesktop;
+      DesktopShell.I.onChanged = notifyListeners;
+      addListener(_deskBadge);
+    }
     if (live) _boot();
   }
 
@@ -60,7 +68,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState s) {
     _foreground = s == AppLifecycleState.resumed;
     _presenceTick(); // Round G2: "last seen" only while Dars is open
-    if (!_foreground) {
+    // Batch 2 (11.1): the Windows app keeps its 90-second safety reload while it waits in the tray.
+    if (!_foreground && !Caps.desktop) {
       // No reloading while in the background (saves the server and the battery); one reload on return.
       _poll?.cancel();
       _poll = null;
@@ -69,6 +78,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   bool _foreground = true;
+
+  /// Dars is on screen and in use: the app window (Windows: focused, not hidden in the tray) or the phone app.
+  bool get _onScreen => Caps.desktop ? DesktopShell.I.focused : _foreground;
 
   /// Coming back to the app: wake the sign-in up again and fetch anything missed.
   Future<void> _resume() async {
@@ -1141,7 +1153,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           final data = r['data'];
           if (data is Map && data['type'] == 'missed_call') _ringCancelled('${data['room'] ?? ''}');
           // With push on, the phone shows it itself (also when the app is closed): don't show it twice.
-          if ((!_foreground || kIsWeb) && !_pushReady) Ringer.notify(title: _t(n.title.ar, n.title.en), body: _t(n.body.ar, n.body.en));
+          if ((!_onScreen || kIsWeb) && !_pushReady && _deskAllows(data is Map && data['type'] == 'reminder' ? DeskEvent.reminder : DeskEvent.notification)) {
+            Ringer.notify(title: _t(n.title.ar, n.title.en), body: _t(n.body.ar, n.body.en), data: n.data);
+          }
           final title = '${r['title']}';
           if (title.isNotEmpty) say(_t(n.title.ar, n.title.en));
           if (RegExp(r'book|cancel|Payment|Payout|Refund|approved|changes|review|Missed|rescheduled', caseSensitive: false).hasMatch(title)) {
@@ -1183,7 +1197,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void _schedulePoll() {
     _poll?.cancel();
     _poll = null;
-    final every = fallbackReloadEvery(foreground: _foreground, realtimeConnected: _realtimeUp);
+    final every = fallbackReloadEvery(foreground: _foreground || Caps.desktop, realtimeConnected: _realtimeUp);
     if (every == null || _b.uid == null) return;
     _poll = Timer(every, () async {
       await _fallbackReload();
@@ -2842,7 +2856,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       final inv = Calls.parse(m.text);
       if (inv == null) return;
       if (inv.meet) {
-        if (!_pushReady || kIsWeb) Ringer.notify(title: who, body: _t('أرسل رابط اجتماع', 'sent a meeting link'));
+        if ((!_pushReady || kIsWeb) && _deskAllows(DeskEvent.message, chat: c)) {
+          Ringer.notify(title: who, body: _t('أرسل رابط اجتماع', 'sent a meeting link'), data: {'conversation_id': c.id});
+        }
         return;
       }
       if (live) {
@@ -2858,7 +2874,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     if (isMuted(c)) return; // Round G3: a muted chat makes no notification (calls above still ring)
-    if ((!_foreground || kIsWeb) && !_pushReady) {
+    if ((!_onScreen || kIsWeb) && !_pushReady && _deskAllows(DeskEvent.message, chat: c)) {
       final body = switch (m.type) {
         MsgType.voice => _t('🎤 رسالة صوتية', '🎤 Voice message'),
         MsgType.file => _t('📎 ملف', '📎 File'),
@@ -2866,8 +2882,80 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         MsgType.video => _t('🎬 فيديو', '🎬 Video'),
         _ => m.text,
       };
-      Ringer.notify(title: who, body: body);
+      Ringer.notify(title: who, body: body, data: {'conversation_id': c.id});
     }
+  }
+
+  /// Batch 2 (11.2): the Windows app follows the same switches as the phone (messages / calls / reminders,
+  /// muted chats) and the tray's "Do not disturb". Always true in the phone and web apps.
+  bool _deskAllows(DeskEvent e, {Conversation? chat}) =>
+      !Caps.desktop ||
+      deskToastAllowed(e,
+          focused: false, // the callers already checked that Dars is not on screen
+          dnd: DesktopShell.I.dnd,
+          messagesOn: notifyMessages,
+          callsOn: notifyCalls,
+          remindersOn: notifyReminders,
+          chatMuted: chat != null && isMuted(chat));
+
+  // ---- Windows app (Batch 2, 11.1–11.2) ----
+  void _deskBadge() => DesktopShell.I.setUnread(loggedIn ? unreadMessages + unreadNotifications : 0, ar: locale.languageCode == 'ar');
+
+  /// A Windows notification was clicked: open the chat / lesson it is about.
+  void _openFromDesktop(Map<String, dynamic> data) {
+    if (!loggedIn || data.isEmpty) return;
+    unawaited(openNotification(
+        AppNotification(const L('', ''), const L('', ''), DateTime.now(), Icons.notifications_rounded, const Color(0xFF0E8F7E), read: true, data: data)));
+  }
+
+  /// "Start Dars when the computer starts" (Account → Notification settings in the Windows app).
+  bool get startWithWindows => DesktopShell.I.startWithWindowsOn;
+  Future<void> setStartWithWindows(bool on) => DesktopShell.I.setStartWithWindowsPref(on);
+
+  /// "Do not disturb" on this computer (also in the tray menu).
+  bool get deskDnd => DesktopShell.I.dnd;
+  Future<void> setDeskDnd(bool on) => DesktopShell.I.setDnd(on);
+
+  static const _deskRemindedKey = 'dars_desk_reminded';
+
+  Future<void> _deskSetup() async {
+    if (!live || !loggedIn) return;
+    await DesktopShell.I.applyAutostartDefault(tutor: role == UserRole.tutor);
+    _deskBadge();
+    await _deskMissedReminders();
+  }
+
+  /// Reminders that fell while the computer was off or Dars was closed: shown once when Dars starts
+  /// ("Your lesson started at 18:00"). While Dars runs, the server's reminders arrive as notifications.
+  Future<void> _deskMissedReminders() async {
+    if (!notifyReminders) return;
+    final mine = role == UserRole.tutor ? tutorLessons : lessons;
+    final list = <DeskLesson>[
+      for (final l in mine)
+        if (l.status == LessonStatus.upcoming) (id: l.id, start: l.start, minutes: l.minutes),
+    ];
+    if (list.isEmpty) return;
+    try {
+      final p = await SharedPreferences.getInstance();
+      final shown = (p.getStringList(_deskRemindedKey) ?? const <String>[]).toSet();
+      final now = DateTime.now();
+      final due = lessonsToRemind(list, now, shown, lead: const Duration(minutes: 10));
+      if (due.isEmpty) return;
+      final ar = locale.languageCode == 'ar';
+      for (final d in due) {
+        shown.add(d.id);
+        final l = mine.firstWhere((x) => x.id == d.id);
+        final t = reminderText(d, now, ar: ar, subject: _t(l.subject.ar, l.subject.en));
+        if (DesktopShell.I.focused) {
+          say('${t.title}: ${t.body}');
+        } else {
+          unawaited(DesktopShell.I.toast(t.title, t.body, data: {'lesson_id': d.id}));
+        }
+      }
+      final keep = shown.toList();
+      if (keep.length > 200) keep.removeRange(0, keep.length - 200);
+      await p.setStringList(_deskRemindedKey, keep);
+    } catch (_) {}
   }
 
   String _ringingConv = '';
@@ -2877,7 +2965,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     debugPrint('[dars-ring] ring: room=$room chat=$conversationId caller="$who" me=${_b.uid}');
     if (_ringing != null || _inCall) return; // already ringing / already in a call
     if (_endedRooms.contains(room)) return; // declined / cancelled / missed already
-    if (!mayRingCall(callsOn: notifyCalls, foreground: _foreground)) return; // "Calls" off, Dars not on screen
+    if (!mayRingCall(callsOn: notifyCalls, foreground: _onScreen)) return; // "Calls" off, Dars not on screen
+    if (Caps.desktop && !deskRingAllowed(dnd: DesktopShell.I.dnd, callsOn: notifyCalls, focused: _onScreen)) {
+      // Batch 2: "Do not disturb" on this computer — no ringing, only a missed-call entry.
+      _endedRooms.add(room);
+      _addLocalNotification(L('مكالمة فائتة', 'Missed call'), L('من $who', 'From $who'), Icons.phone_missed_rounded, const Color(0xFFE5484D),
+          {if (conversationId.isNotEmpty) 'conversation_id': conversationId, 'call': true});
+      return;
+    }
     _ringing = (room: room, video: video, who: who);
     _ringingConv = conversationId;
     if (conversationId.isNotEmpty) _roomConvId[room] = conversationId;
@@ -2891,6 +2986,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       conversationId: conversationId,
     );
     _watchRinging(room);
+    // Batch 2 (11.3): Windows — a small always-on-top window in the corner (also when Dars waits in the tray),
+    // plus a Windows notification with "Answer" / "Decline".
+    if (Caps.desktop) {
+      unawaited(DesktopShell.I.callCorner(
+        who: who,
+        video: video,
+        ar: locale.languageCode == 'ar',
+        onAnswer: () {
+          if (_ringing?.room == room) _answer(true);
+        },
+        onDecline: () {
+          if (_ringing?.room == room) _answer(false);
+        },
+      ));
+    }
     final nav = navigatorKey.currentState;
     if (nav == null) return;
     _ringRoute = MaterialPageRoute<void>(
@@ -2922,9 +3032,19 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (r != null && r.isActive) navigatorKey.currentState?.removeRoute(r);
     final ch = _ringWatch;
     _ringWatch = null;
+    if (Caps.desktop) unawaited(DesktopShell.I.callCornerEnd(answered: accept && call != null));
     if (accept && call != null) {
-      if (ch != null) _b.closeChannel(ch);
-      joinCall(room: call.room, video: call.video, peer: call.who, direct: true);
+      if (ch == null) {
+        joinCall(room: call.room, video: call.video, peer: call.who, direct: true);
+      } else {
+        // Batch 2 (11.3): tell this account's other phone / computer that the call was answered here, so it
+        // stops ringing; then leave the ringing channel before the call opens the same room.
+        unawaited(() async {
+          await _sendPickedUp(ch);
+          await _b.closeChannel(ch);
+          joinCall(room: call.room, video: call.video, peer: call.who, direct: true);
+        }());
+      }
     } else {
       if (call != null) _endedRooms.add(call.room);
       if (ch != null) {
@@ -2934,6 +3054,26 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       }
       Ringer.callEnded(); // declined / missed: lock-screen access ends here
     }
+  }
+
+  /// This app, for "answered on another device" (a new id each start is enough).
+  static final String _deviceId = '${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(Object())}';
+
+  Future<void> _sendPickedUp(RealtimeChannel ch) async {
+    try {
+      await ch.sendBroadcastMessage(event: 'picked-up', payload: {
+        'payload': {'by': _b.uid ?? '', 'device': _deviceId},
+      }).timeout(const Duration(milliseconds: 1500));
+    } catch (_) {}
+  }
+
+  /// The same account answered this call on its other phone / computer: stop ringing here (not a missed call).
+  void _pickedUpElsewhere(String room, Map<String, dynamic> payload) {
+    if (!pickedUpElsewhere(payload, me: _b.uid, myDevice: _deviceId)) return;
+    _endedRooms.add(room);
+    if (_ringing?.room != room) return;
+    _answer(false, tellCaller: false);
+    say(_t('تم الرد على المكالمة من جهاز آخر', 'The call was answered on another device'));
   }
 
   Future<void> _sendDecline(RealtimeChannel ch) async {
@@ -2964,6 +3104,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       ch
           .onBroadcast(event: 'cancel', callback: (_) => _ringCancelled(room))
           .onBroadcast(event: 'bye', callback: (_) => _ringCancelled(room))
+          .onBroadcast(event: 'picked-up', callback: (p) => _pickedUpElsewhere(room, p))
           .subscribe();
     } catch (_) {}
   }
@@ -3034,6 +3175,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Saves this phone's push token for the signed-in account (Android with Firebase set up in the build).
   Future<void> _setupPush() async {
+    if (Caps.desktop) unawaited(_deskSetup());
     CallNative.onIncomingCall = (call) => _openPushedCall({...call, 'action': 'open'});
     CallNative.onDeclined = (room) {
       _endedRooms.add(room);

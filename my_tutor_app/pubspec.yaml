@@ -27,6 +27,11 @@ dependencies:
   # Round G2: open chat documents in a viewer app
   open_filex: ^4.5.0
   path_provider: ^2.1.4
+  # Batch 2 (11.1–11.3): the Windows app keeps running in the tray, shows Windows notifications and a
+  # small always-on-top window for incoming calls. These plugins are only used on Windows.
+  window_manager: ^0.4.3
+  tray_manager: ^0.2.3
+  local_notifier: ^0.1.6
 
 dev_dependencies:
   flutter_test:
@@ -35,6 +40,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/tray/
   fonts:
     - family: Cairo
       fonts:

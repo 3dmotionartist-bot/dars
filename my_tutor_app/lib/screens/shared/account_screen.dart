@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../data/mock_data.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
+import '../../services/platform_caps.dart';
 import '../../services/ringer.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
@@ -307,6 +308,23 @@ class AccountScreen extends StatelessWidget {
                 title: Text(ar ? 'تذكير بالدروس' : 'Lesson reminders'),
                 subtitle: Text(ar ? 'قبل الدرس بيوم وبساعة وبعشر دقائق' : '1 day, 1 hour and 10 minutes before'),
               ),
+              // Batch 2 (11.1): the Windows app only.
+              if (Caps.desktop) ...[
+                SwitchListTile(
+                  key: const Key('desk-autostart'),
+                  value: a.startWithWindows,
+                  onChanged: (v) => a.setStartWithWindows(v),
+                  title: Text(ar ? 'تشغيل درس عند تشغيل الكمبيوتر' : 'Start Dars when the computer starts'),
+                  subtitle: Text(ar ? 'يبقى درس بجانب الساعة ليصلك كل شيء' : 'Dars waits next to the clock, so nothing is missed'),
+                ),
+                SwitchListTile(
+                  key: const Key('desk-dnd'),
+                  value: a.deskDnd,
+                  onChanged: (v) => a.setDeskDnd(v),
+                  title: Text(ar ? 'عدم الإزعاج على هذا الكمبيوتر' : 'Do not disturb on this computer'),
+                  subtitle: Text(ar ? 'لا إشعارات ولا رنين؛ المكالمات تظهر كفائتة' : 'No notifications or ringing; calls show as missed'),
+                ),
+              ],
               const SizedBox(height: 12),
             ]),
           );
