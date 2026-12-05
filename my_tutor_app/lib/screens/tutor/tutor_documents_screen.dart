@@ -1,8 +1,13 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n.dart';
+import '../../services/platform_caps.dart';
+import '../../services/safe_picker.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -19,17 +24,73 @@ class _TutorDocsPanelState extends State<TutorDocsPanel> {
   final Set<String> _busy = {};
   final Set<String> _demo = {};
 
+  /// 1.6: the ID photo was refused with no clear reason. Now: take a photo (camera), choose a photo, or
+  /// choose a PDF; the file type is read from its bytes; HEIC / too-big files get a clear way out; a failed
+  /// upload shows the real reason in a box the owner can screenshot.
   Future<void> _pick(String kind) async {
+    if (SafePicker.busy) return;
+    final ar = context.isAr;
+    final src = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (Caps.cameraPhoto)
+            ListTile(key: const Key('doc-camera'), leading: const Icon(Icons.photo_camera_outlined), title: Text(ar ? 'التقاط صورة' : 'Take a photo'), onTap: () => Navigator.pop(ctx, 'camera')),
+          ListTile(key: const Key('doc-gallery'), leading: const Icon(Icons.photo_library_outlined), title: Text(ar ? 'اختيار صورة' : 'Choose a photo'), onTap: () => Navigator.pop(ctx, 'gallery')),
+          ListTile(key: const Key('doc-pdf'), leading: const Icon(Icons.picture_as_pdf_outlined), title: Text(ar ? 'اختيار ملف PDF' : 'Choose a PDF'), onTap: () => Navigator.pop(ctx, 'pdf')),
+        ]),
+      ),
+    );
+    if (src == null || !mounted) return;
     final app = context.read<AppState>();
-    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2200, maxHeight: 2200, imageQuality: 85);
-    if (f == null || !mounted) return;
+    Uint8List? bytes;
+    var name = '';
+    try {
+      if (src == 'pdf') {
+        final r = await SafePicker.run(() => FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf'], withData: true));
+        final f = r == null || r.files.isEmpty ? null : r.files.first;
+        bytes = f?.bytes;
+        name = f?.name ?? '';
+      } else {
+        // a camera photo is always JPEG; a gallery photo is re-saved as JPEG at most 2200 px
+        final f = await SafePicker.run(() => ImagePicker().pickImage(
+            source: src == 'camera' ? ImageSource.camera : ImageSource.gallery, maxWidth: 2200, maxHeight: 2200, imageQuality: 85));
+        if (f != null) {
+          bytes = await f.readAsBytes();
+          name = f.name;
+        }
+      }
+    } catch (e) {
+      if (mounted) _showProblem(ar ? 'تعذّر فتح الملف: $e' : 'Could not open the file: $e');
+      return;
+    }
+    if (bytes == null || !mounted) return;
+    final problem = docProblem(bytes, ar: ar);
+    if (problem != null) {
+      _showProblem(problem);
+      return;
+    }
+    final mime = sniffMime(bytes);
     setState(() => _busy.add(kind));
-    final ok = await app.addTutorDocument(kind, await f.readAsBytes(), f.name, f.mimeType ?? 'image/jpeg');
+    final err = await app.addTutorDocumentWhy(kind, bytes, name.isEmpty ? '$kind.${extForMime(mime)}' : name, mime);
     if (!mounted) return;
     setState(() {
       _busy.remove(kind);
-      if (ok && !app.live) _demo.add(kind);
+      if (err == null && !app.live) _demo.add(kind);
     });
+    if (err != null) _showProblem(err);
+  }
+
+  void _showProblem(String text) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const Key('doc-problem'),
+        title: Text(context.isAr ? 'لم يُرفع الملف' : 'The file was not uploaded'),
+        content: SelectableText(text),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.isAr ? 'حسناً' : 'OK'))],
+      ),
+    );
   }
 
   @override

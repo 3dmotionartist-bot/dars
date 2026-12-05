@@ -9,6 +9,7 @@ import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../services/pay_from_balance.dart';
 import '../../widgets/common.dart';
+import '../../services/safe_picker.dart';
 
 /// Paying by transfer: the student sends money to the Dars account (Sham Cash, Syriatel Cash,
 /// MTN Cash or bank), writes the reference in the note, and uploads a screenshot of the transfer.
@@ -324,7 +325,7 @@ class _TransferScreenState extends State<TransferScreen> {
   Future<void> _upload(AppState app) async {
     XFile? f;
     try {
-      f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 80);
+      f = await SafePicker.run(() => ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 80));
     } catch (_) {
       if (mounted) toast(context, context.isAr ? 'تعذّر فتح المعرض' : 'Could not open the gallery', icon: Icons.error_outline);
       return;

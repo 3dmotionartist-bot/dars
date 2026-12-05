@@ -28,6 +28,7 @@ import '../services/media_bridge.dart';
 import '../services/push.dart';
 import '../services/ringer.dart';
 import '../services/server_text.dart';
+import '../services/safe_picker.dart';
 import '../services/session_guard.dart';
 import '../services/pay_from_balance.dart';
 import '../services/call_window.dart';
@@ -1662,6 +1663,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Round E2: a verification document (kind 'id' | 'certificate' | 'cv') uploaded to the private tutor-docs bucket.
+  /// 1.6: like [addTutorDocument], but returns the real reason when it fails (null = uploaded), so the
+  /// documents screen can show it in a box instead of a pop-up that disappears.
+  Future<String?> addTutorDocumentWhy(String kind, Uint8List bytes, String name, String mime) async {
+    if (!live) return null;
+    try {
+      await _b.addTutorDocument(kind, bytes, mime.isEmpty ? _ext(name, 'jpg') : extForMime(mime), mime.isEmpty ? 'image/jpeg' : mime);
+      tutorDocs = await _b.myTutorDocuments();
+      notifyListeners();
+      return null;
+    } catch (e) {
+      debugPrint('[dars-doc] upload failed: kind=$kind mime=$mime bytes=${bytes.length} error=$e');
+      return '${Backend.errorText(e)}\n\n(${e.runtimeType}: $e)';
+    }
+  }
+
   Future<bool> addTutorDocument(String kind, Uint8List bytes, String name, String mime) async {
     if (!live) return true;
     if (bytes.length > 10 * 1024 * 1024) {
@@ -2642,6 +2658,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   String _nameOf(L n) => locale.languageCode == 'ar' ? n.ar : n.en;
 
   bool _inCall = false;
+  Route<void>? _callRoute; // 1.3: the open call screen, to tell a real call from a stale flag
 
   /// Round I1b (1.2): when this chat's call buttons work — only during a booked lesson between the two
   /// people, unless the admin chose "Any time". Old servers without the rule → [CallWindow.unknown].
@@ -2675,16 +2692,31 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Opens the call screen inside the app. Both people open the same room to talk.
   Future<void> joinCall({required String room, required bool video, String peer = '', bool outgoing = false, bool direct = false}) async {
     final nav = navigatorKey.currentState;
-    if (nav == null || _inCall) return;
+    // 1.3: "Join lesson" must never do nothing. A call flag left on by a call screen that is no longer open
+    // is cleared; a real call in progress says so.
+    if (_inCall && !(_callRoute?.isActive ?? false)) {
+      debugPrint('[dars-call] cleared a stale in-call flag');
+      _inCall = false;
+    }
+    if (nav == null || _inCall) {
+      say(_inCall ? _t('أنت في مكالمة الآن. أنهِها أولاً.', 'You are already in a call. End it first.') : _t('تعذّر فتح شاشة المكالمة. أعد فتح التطبيق.', 'Could not open the call screen. Reopen the app.'), bad: true);
+      return;
+    }
     _inCall = true;
     try {
       // fetched while the call opens (no wait): the call is told when the lesson time is over
       final window = _roomWindow(room).catchError((_) => null);
-      await nav.push(MaterialPageRoute<void>(
+      final route = MaterialPageRoute<void>(
         fullscreenDialog: true,
         builder: (_) => LiveCallScreen(room: room, video: video, peerName: peer, myName: name, outgoing: outgoing, direct: direct, callWindow: window),
-      ));
+      );
+      _callRoute = route;
+      await nav.push(route);
+    } catch (e) {
+      debugPrint('[dars-call] could not open the call: $e');
+      _error(e);
     } finally {
+      _callRoute = null;
       _inCall = false;
       Ringer.callEnded(); // the app stops showing over the lock screen
     }

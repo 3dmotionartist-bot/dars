@@ -19,6 +19,7 @@ import '../../widgets/media.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../student/booking_screen.dart';
 import '../../services/call_window.dart';
+import '../../services/safe_picker.dart';
 import 'call_screen.dart';
 import 'chat_logic.dart';
 
@@ -349,8 +350,8 @@ class _ChatScreenState extends State<ChatScreen> {
     XFile? f;
     try {
       f = choice == 'video'
-          ? await picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 5))
-          : await picker.pickImage(source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery, maxWidth: 1600, imageQuality: 80);
+          ? await SafePicker.run(() => picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 5)))
+          : await SafePicker.run(() => picker.pickImage(source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery, maxWidth: 1600, imageQuality: 80));
     } catch (_) {
       if (mounted) toast(context, context.isAr ? 'تعذّر فتح المعرض/الكاميرا' : 'Could not open the gallery/camera', icon: Icons.error_outline);
       return;
@@ -381,7 +382,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _attachFile(AppState app) async {
     PlatformFile? f;
     try {
-      final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: docMimes.keys.toList(), withData: true);
+      final res = await SafePicker.run(() => FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: docMimes.keys.toList(), withData: true));
       f = res == null || res.files.isEmpty ? null : res.files.first;
     } catch (_) {
       if (mounted) toast(context, context.isAr ? 'تعذّر فتح الملفات' : 'Could not open your files', icon: Icons.error_outline);
