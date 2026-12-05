@@ -30,6 +30,8 @@ ok(/\["chat_calls_anytime", "s_calls", "calls", "s_calls_h"\]/.test(app) && (app
 ok(/rpc\("admin_setting_history", \{ p_key: "chat_calls_anytime"/.test(app), "…shows who changed it and when");
 ok(/Promise\.allSettled/.test(app) && !/await Promise\.all\(missing/.test(app), "one failing list no longer empties the whole page");
 ok(/S\.err\.deletions \?/.test(app) && /S\.err\.students \? loadErr\("students"\)/.test(app), "the Students page shows each panel's own error");
+ok(/\["tutor_lessons_computer_only", "s_comp_only", "bool", "s_comp_only_h"\]/.test(app) && /case "phone-lessons"/.test(app)
+  && (app.match(/phone_lessons_on: "/g) || []).length === 2, "Batch 2: Settings switch 'Tutors teach from the computer' + per-tutor exception button");
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
 console.log(`${n} dashboard checks passed`);

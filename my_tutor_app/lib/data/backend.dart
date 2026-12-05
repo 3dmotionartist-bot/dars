@@ -435,7 +435,26 @@ class Backend {
   Future<void> unblockUser(String userId) => db.rpc('unblock_user', params: {'p_user': userId});
 
   /// Join / leave of a lesson's video room (kept for the Dars team, e.g. no-show disputes).
-  Future<void> logAttendance(String lessonId, String event) => db.rpc('log_lesson_attendance', params: {'p_lesson': lessonId, 'p_event': event});
+  Future<void> logAttendance(String lessonId, String event, {String? device}) async {
+    if (device != null) {
+      try {
+        // Batch 2: which device joined (older servers don't have this form: then the plain one below)
+        await db.rpc('log_lesson_attendance', params: {'p_lesson': lessonId, 'p_event': event, 'p_device': device});
+        return;
+      } catch (_) {}
+    }
+    await db.rpc('log_lesson_attendance', params: {'p_lesson': lessonId, 'p_event': event});
+  }
+
+  /// Batch 2 (11.0): must this tutor teach lessons from the computer? (false on older servers)
+  Future<bool> tutorComputerOnly() async {
+    try {
+      final r = await db.rpc('my_teaching_rule');
+      return r is Map && r['computer_only'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Round E4: the Terms version to accept and a deletion waiting ({version, accepted, deletion}).
   Future<Map<String, dynamic>?> termsStatus() async {

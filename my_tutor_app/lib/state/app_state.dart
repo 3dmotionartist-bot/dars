@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase/supabase.dart' show PostgrestException, RealtimeChannel;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../data/backend.dart';
@@ -30,6 +31,9 @@ import '../services/ringer.dart';
 import '../services/server_text.dart';
 import '../services/safe_picker.dart';
 import '../services/session_guard.dart';
+import '../services/teach_rule.dart';
+import '../services/platform_caps.dart';
+import '../services/browser_signals.dart';
 import '../services/pay_from_balance.dart';
 import '../services/call_window.dart';
 import 'poll_policy.dart';
@@ -2771,12 +2775,55 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Video room for a booked lesson — the student and the tutor both join from "Join lesson".
+  /// Batch 2 (11.0): the device this app runs on, for the teaching rule and the attendance log.
+  TeachDevice get teachDevice => teachDeviceOf(Caps.kind, Caps.kind == AppKind.web ? browserSignals() : const {});
+
+  /// Batch 2 (11.0): may this tutor join a lesson here? Asked from the server each time (the admin can
+  /// change the rule or add an exception at any moment).
+  Future<bool> mayTeachHere() async {
+    if (!live || role != UserRole.tutor) return true;
+    return mayTeachFrom(teachDevice, computerOnly: await _b.tutorComputerOnly());
+  }
+
   Future<void> joinLesson(Lesson l) async {
+    if (role == UserRole.tutor && !await mayTeachHere()) {
+      _teachFromComputerNotice();
+      return;
+    }
     final other = role == UserRole.tutor ? _nameOf(l.studentName) : _nameOf(l.tutor.name);
-    // Round E3: join / leave times of both sides are kept for the Dars team (no-show disputes).
-    if (live) unawaited(_b.logAttendance(l.id, 'join').catchError((_) {}));
+    final device = teachDeviceName(teachDevice);
+    // Round E3: join / leave times of both sides are kept for the Dars team (no-show disputes); Batch 2: + device.
+    if (live) unawaited(_b.logAttendance(l.id, 'join', device: device).catchError((_) {}));
     await joinCall(room: 'lesson-${l.id}', video: true, peer: other);
-    if (live) unawaited(_b.logAttendance(l.id, 'leave').catchError((_) {}));
+    if (live) unawaited(_b.logAttendance(l.id, 'leave', device: device).catchError((_) {}));
+  }
+
+  void _teachFromComputerNotice() {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) {
+      say(_t('تُقدَّم الدروس من تطبيق درس على الكمبيوتر.', 'Lessons are taught from the Dars app on your computer.'), bad: true);
+      return;
+    }
+    showDialog<void>(
+      context: ctx,
+      builder: (c) => AlertDialog(
+        key: const Key('teachFromComputer'),
+        title: Text(_t('الدرس من الكمبيوتر', 'Teach from your computer')),
+        content: Text(_t(
+            'لتكون جودة الدرس الأفضل للطالب، تُقدَّم الدروس من تطبيق درس لويندوز على الكمبيوتر (أو من موقع درس على متصفح الكمبيوتر). باقي الأمور — الرسائل والحجوزات والمحفظة — تعمل من الهاتف كالمعتاد.',
+            'So the lesson is the best it can be for the student, lessons are taught from the Dars app for Windows on your computer (or the Dars web app in a computer browser). Everything else — messages, bookings, wallet — works from your phone as usual.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(_t('حسناً', 'OK'))),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(c);
+              unawaited(launchUrl(Uri.parse(DarsConfig.windowsSetupUrl), mode: LaunchMode.externalApplication));
+            },
+            child: Text(_t('تحميل تطبيق ويندوز', 'Download the Windows app')),
+          ),
+        ],
+      ),
+    );
   }
 
   // ---- ringing & notifications ----
