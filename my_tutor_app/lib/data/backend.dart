@@ -1,7 +1,7 @@
-import 'dart:typed_data';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' show Random;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +10,7 @@ import 'package:supabase/supabase.dart';
 import '../config.dart';
 import '../l10n.dart';
 import '../services/server_text.dart';
+import '../services/session_guard.dart';
 import 'mock_data.dart';
 import 'models.dart';
 
@@ -49,6 +50,17 @@ class Backend {
     _ready = true;
     _authSub = db.auth.onAuthStateChange.listen((s) async {
       final p = await SharedPreferences.getInstance();
+      // Round I1c: on the web, another tab of the same site (the admin dashboard of older builds) could push its
+      // sign-in into this app. A sign-in or sign-out this app did not ask for puts our own sign-in back.
+      if (isForeignAuthEvent(
+          savedUid: savedUid,
+          newUid: s.session?.user.id,
+          signedOut: s.event == AuthChangeEvent.signedOut,
+          ownCalls: _ownCalls,
+          restoring: _restoring)) {
+        unawaited(_putBackOwnSession());
+        return;
+      }
       if (s.session != null) {
         hasSavedSession = true;
         savedUid = s.session!.user.id;
@@ -72,6 +84,43 @@ class Backend {
   }
 
   bool _restoring = false;
+
+  /// Auth calls this app is making right now (sign-in, sign-up, codes, sign-out, restore).
+  int _ownCalls = 0;
+
+  /// Called after our own sign-in was put back, so the app reloads everything as the right person.
+  void Function()? onSessionPutBack;
+
+  Future<T> _own<T>(Future<T> Function() call) async {
+    _ownCalls++;
+    try {
+      return await call();
+    } finally {
+      // the auth event of this call arrives just after it returns
+      Future<void>.delayed(const Duration(seconds: 2), () => _ownCalls--);
+    }
+  }
+
+  Future<void> _putBackOwnSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_sessionKey);
+    _restoring = true;
+    try {
+      if (saved == null) throw StateError('no own sign-in');
+      await db.auth.recoverSession(saved);
+    } catch (_) {
+      // nothing to put back (or it was refused): sign out here rather than act as someone else
+      hasSavedSession = false;
+      savedUid = null;
+      await prefs.remove(_sessionKey);
+      try {
+        await db.auth.signOut(scope: SignOutScope.local);
+      } catch (_) {}
+    } finally {
+      _restoring = false;
+    }
+    onSessionPutBack?.call();
+  }
 
   /// Re-activates the saved sign-in. Returns true when signed in. A network problem keeps the
   /// saved sign-in (we simply try again later); only a rejected/expired-for-good token removes it.
@@ -117,32 +166,32 @@ class Backend {
       ? OtpChannel.whatsapp
       : OtpChannel.sms;
 
-  Future<void> sendPhoneCode(String phone, UserRole role) => db.auth.signInWithOtp(
+  Future<void> sendPhoneCode(String phone, UserRole role) => _own(() => db.auth.signInWithOtp(
         phone: e164(phone),
         channel: _otpChannel,
         data: {'role': role.name},
-      );
+      ));
 
   /// Round E5: add a phone number to the signed-in account (a code is sent to it; then [verifyLinkedPhone]).
   Future<void> linkPhone(String phone) => db.auth.updateUser(UserAttributes(phone: e164(phone)));
 
   Future<void> verifyLinkedPhone(String phone, String code) async {
-    await db.auth.verifyOTP(phone: e164(phone), token: code, type: OtpType.phoneChange);
+    await _own(() => db.auth.verifyOTP(phone: e164(phone), token: code, type: OtpType.phoneChange));
   }
 
   Future<void> verifyPhoneCode(String phone, String code) async {
-    await db.auth.verifyOTP(phone: e164(phone), token: code, type: OtpType.sms);
+    await _own(() => db.auth.verifyOTP(phone: e164(phone), token: code, type: OtpType.sms));
   }
 
   /// Email + password (handy for testers before WhatsApp/SMS is connected).
   Future<void> emailSignIn(String email, String password, UserRole role, {required bool create}) async {
     if (create) {
-      final r = await db.auth.signUp(email: email.trim(), password: password, data: {'role': role.name});
+      final r = await _own(() => db.auth.signUp(email: email.trim(), password: password, data: {'role': role.name}));
       if (r.session == null) {
         throw AuthException('Check your inbox to confirm your email, then sign in. (Admins can turn off "Confirm email" in Supabase → Authentication.)');
       }
     } else {
-      await db.auth.signInWithPassword(email: email.trim(), password: password);
+      await _own(() => db.auth.signInWithPassword(email: email.trim(), password: password));
     }
   }
 
@@ -152,7 +201,7 @@ class Backend {
     final p = await SharedPreferences.getInstance();
     await p.remove(_sessionKey);
     try {
-      await db.auth.signOut();
+      await _own(() => db.auth.signOut());
     } catch (_) {}
   }
 

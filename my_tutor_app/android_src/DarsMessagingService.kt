@@ -39,6 +39,15 @@ class DarsMessagingService : FirebaseMessagingService() {
         // Signed out here: the server may still have this phone's address (sign-out while offline), but the
         // old account's calls and messages must not show on it.
         if (out) return
+        // Round I1c: a push for another account (this phone switched accounts) or a call this account made
+        // itself never shows or rings. Older servers send neither field, and then nothing changes.
+        val me = DarsNotify.prefs(this).getString("account", null) ?: ""
+        val forUser = d["for_user"] ?: ""
+        val sender = d["sender_id"] ?: ""
+        if (me.isNotEmpty() && ((forUser.isNotEmpty() && forUser != me) || (type == "call" && sender.isNotEmpty() && sender == me))) {
+            android.util.Log.i("DarsPush", "dropped: for=$forUser sender=$sender me=$me")
+            return
+        }
         when (type) {
             "call" -> {
                 val room = d["room"] ?: return

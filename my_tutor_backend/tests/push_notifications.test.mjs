@@ -165,4 +165,13 @@ const msg = (over = {}) => ({ id: 7, conversation_id: CONV, sender_id: STU, kind
   ok(r.sent === 2 && calls.dropped.length === 0, "a missed call passes a Firebase that rejects reserved keys (both phones)");
 }
 
+{ // Round I1c: a phone never rings for its own call, nor for a call meant for another account
+  const { d, calls } = deps();
+  await handle(hook("messages", msg({ kind: "call", body: "video:" + ROOM, created_at: new Date(NOW - 2000).toISOString() })), d);
+  const sent = calls.sent.map((m) => m.data);
+  ok(sent.length === 2 && sent.every((x) => x.sender_id === STU && x.for_user === TUT && x.room === ROOM),
+    "a call push says who sent it (sender_id) and who it is for (for_user), so the app can drop it on the wrong account");
+  ok(sent.every((x) => !("from" in x) && !("to" in x)), "no Firebase-reserved key is used for that");
+}
+
 if (failed) { console.log(failed + " FAILED"); process.exit(1); }

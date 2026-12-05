@@ -38,6 +38,7 @@ class _BookingScreenState extends State<BookingScreen> {
   String? _method; // transfer method (pay-to key) when credit does not cover the booking
   bool _terms = true;
   bool _processing = false;
+  String? _bookError; // Round I1c: why the last press was refused, shown above the button
   final _notes = TextEditingController();
 
   // The price the server will charge (per 60 minutes at my level + real package discounts).
@@ -517,7 +518,18 @@ class _BookingScreenState extends State<BookingScreen> {
           decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.line))),
           child: MaxWidth(
             max: 640,
-            child: Row(children: [
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            // Round I1c: a refused booking keeps its reason on screen (the 3 Dec test only saw the button reset)
+            if (_bookError != null)
+              Container(
+                key: const Key('bookError'),
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: const Color(0xFFFDECEC), borderRadius: BorderRadius.circular(10)),
+                child: Text(_bookError!, style: const TextStyle(color: Color(0xFFB42318), fontWeight: FontWeight.w700)),
+              ),
+            Row(children: [
               Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(context.tr('total'), style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),
                 Text(money(double.parse(total.toStringAsFixed(2))), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
@@ -532,7 +544,10 @@ class _BookingScreenState extends State<BookingScreen> {
                             setState(() => _step++);
                             return;
                           }
-                          setState(() => _processing = true);
+                          setState(() {
+                            _processing = true;
+                            _bookError = null;
+                          });
                           if (!app.live) await Future.delayed(const Duration(milliseconds: 1600));
                           if (!mounted) return;
                           final start = _slot ?? _dayDate(1).add(const Duration(hours: 18));
@@ -555,8 +570,14 @@ class _BookingScreenState extends State<BookingScreen> {
                               trial: _trial,
                             );
                           } catch (e) {
-                            if (mounted) setState(() => _processing = false);
-                            app.say(Backend.errorText(e), bad: true);
+                            final why = Backend.errorText(e);
+                            if (mounted) {
+                              setState(() {
+                                _processing = false;
+                                _bookError = why;
+                              });
+                            }
+                            app.say(why, bad: true);
                             return;
                           }
                           if (!mounted) return;
@@ -587,6 +608,7 @@ class _BookingScreenState extends State<BookingScreen> {
                           : (dueNow <= 0 || !app.live ? (ar ? 'تأكيد الحجز' : 'Confirm booking') : (ar ? 'احجز وادفع بالتحويل' : 'Book & pay by transfer'))),
                 ),
               ),
+            ]),
             ]),
           ),
         ),

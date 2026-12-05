@@ -28,6 +28,7 @@ import '../services/media_bridge.dart';
 import '../services/push.dart';
 import '../services/ringer.dart';
 import '../services/server_text.dart';
+import '../services/session_guard.dart';
 import '../services/pay_from_balance.dart';
 import '../services/call_window.dart';
 import 'poll_policy.dart';
@@ -248,6 +249,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       _error(e);
     }
+    _b.onSessionPutBack = () => unawaited(_onSessionPutBack());
     await _loadChatPrefs();
     if (live) {
       CrashReport.build = DarsConfig.build;
@@ -322,6 +324,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Keeps trying to wake the saved sign-in up (e.g. the phone was offline when the app opened).
+  /// Round I1c: another tab of the same site pushed its sign-in into this app and the backend put ours back
+  /// (or signed out when it could not). Reload everything as the right person; nothing from the other
+  /// account stays on screen.
+  Future<void> _onSessionPutBack() async {
+    if (!loggedIn) return;
+    if (!_b.hasSavedSession) {
+      await logout();
+      say(_t('تم تسجيل خروجك لأن حساباً آخر سجّل الدخول في نفس المتصفح.', 'You were signed out because another account signed in in this browser.'), bad: true);
+      return;
+    }
+    try {
+      if (await _loadProfile()) await _saveProfileCache();
+    } catch (_) {}
+    _startRealtime();
+    await refresh();
+  }
+
   void _scheduleRestore() {
     if (_restoreTimer?.isActive ?? false) return;
     _restoreTimer = Timer.periodic(const Duration(seconds: 10), (t) async {
@@ -2775,6 +2794,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   String _ringingConv = '';
 
   void _incomingCall(String who, String room, bool video, {String conversationId = ''}) {
+    // Round I1c: one line per ring (web console / adb logcat), so an unexpected ring shows where it came from.
+    debugPrint('[dars-ring] ring: room=$room chat=$conversationId caller="$who" me=${_b.uid}');
     if (_ringing != null || _inCall) return; // already ringing / already in a call
     if (_endedRooms.contains(room)) return; // declined / cancelled / missed already
     if (!mayRingCall(callsOn: notifyCalls, foreground: _foreground)) return; // "Calls" off, Dars not on screen
@@ -2908,6 +2929,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final video = '${call['video']}' != 'false';
     final who = '${call['name'] ?? ''}';
     final conv = '${call['conversation_id'] ?? ''}';
+    // Round I1c: never ring for our own call, or for a call meant for another account on this phone.
+    if (!pushedCallIsForMe(call, _b.uid)) {
+      debugPrint('[dars-ring] dropped pushed call: sender=${call['sender_id']} for=${call['for_user']} me=${_b.uid}');
+      return;
+    }
     if (conv.isNotEmpty) _roomConvId[room] = conv;
     if (call['action'] == 'join') {
       if (_ringing?.room == room) {

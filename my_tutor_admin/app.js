@@ -1012,7 +1012,7 @@
             if (!usdAmt) return toast(t("adjust_too_small"), true);
             const large = M.isLargeAdjust(usdAmt);
             ask({ title: t("adjust_check"), noText: true, danger: large || usdAmt < 0, confirm: t(usdAmt < 0 ? "adjust_deduct" : "adjust_add"),
-              info: `<p>${esc(who)}</p><p style="font-size:1.3em"><b>${usdAmt > 0 ? "+" : "−"}${money(Math.abs(usdAmt))}</b></p>
+              info: `<p>${esc(who)}</p><p style="font-size:1.3em"><b>${usdAmt > 0 ? "+" : ""}${money(usdAmt)}</b></p>
                 ${rate > 0 ? `<p class="small muted">${esc(t("adjust_typed"))}: ${Number(typed).toLocaleString("en-US")} ${S.lang === "ar" ? "ل.س" : "SYP"} = ${usd(usdAmt)}</p>` : ""}
                 <p class="small muted">${esc(t("adjust_note"))}: ${esc(note)}</p>
                 ${large ? `<label class="row" style="gap:8px"><input type="checkbox" id="dlg-large" required> <span>${esc(t("adjust_large"))}</span></label>` : ""}`,
@@ -1132,8 +1132,18 @@
       S.mode = "live";
       try {
         await loadScript(SUPABASE_CDN);
+        // Round I1c: the dashboard keeps its sign-in under its own name. With the default name it shared one
+        // sign-in channel with the Dars web app on the same site, so signing in here (or a token refresh)
+        // silently switched an open web-app tab to the admin account, and the other way round.
+        const ADMIN_KEY = "dars-admin-auth";
+        const OLD_KEY = "sb-" + new URL(CFG.supabaseUrl).hostname.split(".")[0] + "-auth-token";
+        try {
+          const old = localStorage.getItem(OLD_KEY);
+          if (old && !localStorage.getItem(ADMIN_KEY)) localStorage.setItem(ADMIN_KEY, old); // stay signed in once
+          if (old) localStorage.removeItem(OLD_KEY);
+        } catch (_) {}
         sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
-          auth: { persistSession: true, autoRefreshToken: true },
+          auth: { persistSession: true, autoRefreshToken: true, storageKey: ADMIN_KEY },
         });
         api = liveApi(sb);
         S.ready = true;
