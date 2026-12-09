@@ -10,6 +10,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/media.dart';
 import '../../services/safe_picker.dart';
+import 'account_security.dart';
 
 /// Edit my profile: photo and name for everyone; tutors also edit their public profile and intro video.
 class EditProfileScreen extends StatefulWidget {
@@ -145,6 +146,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           Center(child: TextButton(onPressed: _photoBusy ? null : _pickPhoto, child: Text(context.tr('change_photo')))),
           const SizedBox(height: 8),
           TextField(controller: _name, textInputAction: TextInputAction.next, decoration: _dec(context.tr('your_name'))),
+          // Batch 3 (3.3): the year of birth (changes are checked by the server)
+          if (app.live) ...[const SizedBox(height: 14), const BirthYearCard()],
           if (tutor) ...[
             const SizedBox(height: 14),
             TextField(controller: _headline, maxLength: 80, decoration: _dec(context.tr('headline_label'))),

@@ -195,6 +195,53 @@ class Backend {
     }
   }
 
+  // ---- Batch 3 (3.2): forgot / change password ----
+
+  /// The email this account signs in with (null for phone-only accounts).
+  String? get accountEmail => _ready ? db.auth.currentUser?.email : null;
+
+  /// Sends the reset link. Supabase answers the same whether the email exists or not.
+  Future<void> sendPasswordReset(String email) =>
+      db.auth.resetPasswordForEmail(email.trim(), redirectTo: DarsConfig.webAppUrl);
+
+  /// Web app opened from the reset link: signs in with the link's one-time session.
+  Future<bool> takeRecoveryLink(Uri url) async {
+    final r = await _own(() => db.auth.getSessionFromUrl(url));
+    final s = r.session;
+    hasSavedSession = true;
+    savedUid = s.user.id;
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_sessionKey, jsonEncode(s.toJson()));
+    return db.auth.currentUser != null;
+  }
+
+  /// After the reset link: the new password.
+  Future<void> setNewPassword(String password) => _own(() => db.auth.updateUser(UserAttributes(password: password)));
+
+  /// Account → Change password: the current password is checked first; other devices are signed out.
+  Future<void> changePassword({required String email, required String current, required String next}) async {
+    await _own(() => db.auth.signInWithPassword(email: email.trim(), password: current));
+    await _own(() => db.auth.updateUser(UserAttributes(password: next)));
+    try {
+      await db.auth.signOut(scope: SignOutScope.others);
+    } catch (_) {}
+  }
+
+  /// Phone-only accounts: add an email first (Supabase sends a confirmation link to it).
+  Future<void> addEmail(String email) => _own(() => db.auth.updateUser(UserAttributes(email: email.trim())));
+
+  // ---- Batch 3 (3.3): year of birth ----
+  Future<Map<String, dynamic>> changeBirthYear(int year) async =>
+      Map<String, dynamic>.from(await db.rpc('change_birth_year', params: {'p_year': year}) as Map);
+  Future<void> cancelAgeChange() => db.rpc('cancel_age_change');
+  Future<void> decideAgeChange(int id, bool approve) => db.rpc('decide_age_change', params: {'p_id': id, 'p_approve': approve});
+
+  /// Waiting year-of-birth changes this person can see: his own, and (parents) his linked children's.
+  Future<List<Map<String, dynamic>>> waitingAgeChanges() async {
+    final rows = await db.from('age_changes').select('id, user_id, old_year, new_year, approver, created_at').eq('status', 'waiting');
+    return [for (final r in rows) Map<String, dynamic>.from(r)];
+  }
+
   Future<void> signOut() async {
     hasSavedSession = false;
     savedUid = null;
@@ -230,8 +277,10 @@ class Backend {
     bool packages = false,
     bool inPerson = false,
     List<String>? interests,
+    String? level,
+    String? curriculum,
   }) async {
-    final r = await db.rpc('search_tutors', params: {
+    final params = <String, dynamic>{
       if (query != null && query.trim().isNotEmpty) 'p_query': query.trim(),
       if (subject != null) 'p_subject': subject,
       if (gender != null && gender != 'all') 'p_gender': gender,
@@ -245,7 +294,21 @@ class Backend {
       if (packages) 'p_packages': true,
       if (inPerson) 'p_in_person': true,
       if (interests != null && interests.isNotEmpty) 'p_interests': interests,
-    });
+      // Batch 3 (8.4): study level and curriculum
+      if (level != null && level.isNotEmpty && level != 'all') 'p_level': level,
+      if (curriculum != null && curriculum.isNotEmpty && curriculum != 'all') 'p_curriculum': curriculum,
+    };
+    dynamic r;
+    try {
+      r = await db.rpc('search_tutors', params: params);
+    } on PostgrestException catch (e) {
+      // a server without the Batch 3 step does not know the two filters yet: search without them
+      if (!(params.containsKey('p_level') || params.containsKey('p_curriculum')) || e.code != 'PGRST202') rethrow;
+      params
+        ..remove('p_level')
+        ..remove('p_curriculum');
+      r = await db.rpc('search_tutors', params: params);
+    }
     return [for (final x in (r as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
   }
 

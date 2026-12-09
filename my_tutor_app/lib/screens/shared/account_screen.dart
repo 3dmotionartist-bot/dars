@@ -13,6 +13,7 @@ import '../../widgets/common.dart';
 import '../student/tutor_profile_screen.dart';
 import '../tutor/my_students_screen.dart';
 import '../tutor/tutor_settings_screen.dart';
+import 'account_security.dart';
 import 'call_setup_screen.dart';
 import 'edit_profile_screen.dart';
 import 'family_screen.dart';
@@ -122,6 +123,22 @@ class AccountScreen extends StatelessWidget {
             onTap: () => _notificationSettings(context, app),
           ),
           MenuRow(icon: Icons.language_rounded, title: context.tr('language'), trailing: context.isAr ? 'العربية' : 'English', onTap: app.toggleLocale),
+          // Batch 3 (3.2 / 3.3)
+          if (app.live)
+            MenuRow(
+              key: const Key('change-password'),
+              icon: Icons.lock_reset_rounded,
+              title: context.tr('pw_change_t'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
+            ),
+          if (app.role == UserRole.parent && app.ageApprovals.isNotEmpty)
+            MenuRow(
+              key: const Key('age-approvals'),
+              icon: Icons.cake_outlined,
+              title: context.tr('age_approvals'),
+              badge: app.ageApprovals.length,
+              onTap: () => showModalBottomSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => const AgeApprovalsSheet()),
+            ),
         ]),
         const SizedBox(height: 12),
         AppCard(

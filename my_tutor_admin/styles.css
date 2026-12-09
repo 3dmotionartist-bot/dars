@@ -213,3 +213,9 @@ tr.row-alert td { background: color-mix(in srgb, var(--bad-soft) 60%, transparen
 .alarm .btn.primary { background: var(--ink); color: #fff; }
 @keyframes alarm-flash { from { filter: brightness(1); } to { filter: brightness(1.18); } }
 @media (prefers-reduced-motion: reduce) { .alarm, .live-dot { animation: none; } }
+
+/* Batch 3 (3.1): password eye */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap .input { padding-inline-end: 42px; width: 100%; }
+.pw-eye { position: absolute; top: 50%; transform: translateY(-50%); right: 8px; background: none; border: 0; cursor: pointer; font-size: 18px; opacity: .55; line-height: 1; padding: 4px; }
+.pw-eye.on { opacity: 1; }

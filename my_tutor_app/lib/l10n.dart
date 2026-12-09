@@ -531,7 +531,51 @@ const Map<String, List<String>> _strings = {
   'video_call': ['مكالمة فيديو', 'Video call'],
   'join_call': ['انضم للمكالمة', 'Join call'],
   'lead_need_contact': ['اكتب الاسم ورقم واتساب صحيح', 'Please enter your name and a valid WhatsApp number'],
+  // ---- Batch 3 (8.4) search filters ----
+  'study_level': ['المرحلة الدراسية', 'Study level'],
+  'curriculum': ['المنهج', 'Curriculum'],
+  // ---- Batch 3 (3.2) passwords ----
+  'pw_forgot_q': ['نسيت كلمة المرور؟', 'Forgot password?'],
+  'pw_forgot_t': ['نسيت كلمة المرور', 'Forgot your password'],
+  'pw_forgot_b': ['اكتب بريدك الإلكتروني وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.', 'Type your email and we will send you a link to choose a new password.'],
+  'pw_send_link': ['أرسل الرابط', 'Send the link'],
+  'pw_reset_sent': ['إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابطاً. افتحه خلال ساعة من هذا الجهاز أو من أي جهاز آخر. لم يصلك؟ انظر في مجلد الرسائل غير المرغوب فيها.', 'If an account uses this email, we sent it a link. Open it within an hour, on this device or any other. Nothing arrived? Check the spam folder.'],
+  'pw_new_t': ['كلمة مرور جديدة', 'New password'],
+  'pw_new': ['كلمة المرور الجديدة', 'New password'],
+  'pw_again': ['أعد كتابة كلمة المرور', 'Type it again'],
+  'pw_rule': ['8 أحرف على الأقل', 'At least 8 characters'],
+  'pw_not_same': ['الكلمتان غير متطابقتين', 'The two do not match'],
+  'pw_saved': ['تم حفظ كلمة المرور الجديدة', 'Your new password is saved'],
+  'pw_change_t': ['تغيير كلمة المرور', 'Change password'],
+  'pw_current': ['كلمة المرور الحالية', 'Current password'],
+  'pw_other_devices': ['بعد التغيير سيُطلب تسجيل الدخول من جديد على أجهزتك الأخرى.', 'After the change, your other devices will need to sign in again.'],
+  'pw_changed': ['تم تغيير كلمة المرور', 'Password changed'],
+  'pw_add_email_first': ['حسابك يدخل برمز يصل إلى هاتفك، ولا يملك كلمة مرور. لاستخدام كلمة مرور أضف بريدك الإلكتروني أولاً.', 'Your account signs in with a code sent to your phone and has no password. To use a password, add your email first.'],
+  'pw_add_email': ['أضف البريد', 'Add email'],
+  'pw_email_confirm_sent': ['أرسلنا رابط تأكيد إلى بريدك. بعد تأكيده استخدم «نسيت كلمة المرور؟» لاختيار كلمة مرور.', 'We sent a confirmation link to your email. After confirming, use "Forgot password?" to choose a password.'],
+  'password_8': ['كلمة المرور (8 أحرف على الأقل)', 'Password (at least 8 characters)'],
+  // ---- Batch 3 (3.3) year of birth ----
+  'change': ['تغيير', 'Change'],
+  'age_rule': ['يمكن تغييرها مرة كل 30 يوماً. إذا كان عمرك أقل من 18 وتغيّر إلى 18 أو أكثر، ينتظر التغيير موافقة وليّ أمرك (أو فريق درس).', 'You can change it once every 30 days. Going from under 18 to 18+ waits for your parent\'s approval (or Dars).'],
+  'age_saved': ['تم حفظ سنة الميلاد', 'Year of birth saved'],
+  'age_wait_parent': ['أُرسل الطلب إلى وليّ أمرك للموافقة', 'Sent to your parent for approval'],
+  'age_wait_admin': ['أُرسل الطلب إلى فريق درس للموافقة', 'Sent to the Dars team for approval'],
+  'age_waiting_parent': ['تغيير سنة الميلاد إلى {y} بانتظار موافقة وليّ أمرك.', 'Changing the year of birth to {y} is waiting for your parent.'],
+  'age_waiting_admin': ['تغيير سنة الميلاد إلى {y} بانتظار موافقة فريق درس.', 'Changing the year of birth to {y} is waiting for the Dars team.'],
+  'age_cancel': ['إلغاء الطلب', 'Cancel the request'],
+  'age_approvals': ['تغيير العمر بانتظار موافقتك', 'Age changes to approve'],
+  'age_none': ['لا يوجد شيء بانتظارك', 'Nothing is waiting for you'],
+  'age_ask': ['{name} يريد تغيير سنة الميلاد من {old} إلى {new}.', '{name} wants to change the year of birth from {old} to {new}.'],
+  'age_approve': ['موافقة', 'Approve'],
+  'age_refuse': ['رفض', 'Refuse'],
 };
+
+/// A text in one language without a BuildContext (tests, the server texts).
+String trOf(String key, String lang) {
+  final v = _strings[key];
+  if (v == null) return key;
+  return lang == 'ar' ? v[0] : v[1];
+}
 
 extension Tr on BuildContext {
   bool get isAr => Localizations.localeOf(this).languageCode == 'ar';

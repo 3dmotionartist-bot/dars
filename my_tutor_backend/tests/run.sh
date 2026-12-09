@@ -30,6 +30,9 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1b.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1c.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch2.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch3.sql"
+# Batch 3: the migration is safe to run a second time
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261209000029_batch3.sql" >/dev/null && echo "ok   batch 3 migration runs twice without error"
 # Round I1c: the migration is safe to run a second time
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261203000027_round_i1c.sql" >/dev/null && echo "ok   round I1c migration runs twice without error"
 # Edge functions turn-credentials and push-notifications (fakes for Cloudflare / Firebase / Supabase; Node 22+)
