@@ -148,5 +148,12 @@
     { id: 1, message_id: 4, conversation_id: cv(1), sender_id: T1, sender_name: "أ. سامر الحلبي", sender_role: "tutor", sender_phone: "+963 944 000 011", kind: "phone", matched: "0944 555 666", excerpt: "كلميني على واتساب أسهل ٠٩٤٤ ٥٥٥ ٦٦٦", status: "reviewed", student_name: "ليان", student_role: "student", tutor_name: "أ. سامر الحلبي", created_at: iso(now - 1 * H) },
   ];
 
-  window.DARS_DEMO = { subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, conversations, flags, messages };
+  // Batch 3: curricula (Admin → Settings shows which are offered)
+  const curricula = [["syrian", "المنهج السوري", "Syrian curriculum"], ["saudi", "المنهج السعودي", "Saudi curriculum"], ["uae", "المنهج الإماراتي", "UAE curriculum"],
+    ["egyptian", "المنهج المصري", "Egyptian curriculum"], ["jordanian", "المنهج الأردني", "Jordanian curriculum"], ["american", "المنهج الأمريكي", "American curriculum"],
+    ["british", "المنهج البريطاني IG", "British IGCSE"], ["ib", "البكالوريا الدولية IB", "International Baccalaureate"], ["other", "غير ذلك", "Other"]]
+    .map(([id, name_ar, name_en], i) => ({ id, name_ar, name_en, sort: i + 1 }));
+  settings.app_font = "tajawal";
+  settings.hidden_curricula = ["saudi", "uae", "egyptian", "jordanian", "american"];
+  window.DARS_DEMO = { curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, conversations, flags, messages };
 })();

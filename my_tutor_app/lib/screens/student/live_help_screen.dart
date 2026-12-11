@@ -205,7 +205,7 @@ class _LiveHelpScreenState extends State<LiveHelpScreen> with SingleTickerProvid
             selectedColor: AppColors.primary,
             backgroundColor: Colors.white,
             side: BorderSide(color: _subject == s.id ? AppColors.primary : AppColors.line),
-            labelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600, color: _subject == s.id ? Colors.white : AppColors.ink),
+            labelStyle: TextStyle(fontWeight: FontWeight.w600, color: _subject == s.id ? Colors.white : AppColors.ink),
             onSelected: (_) => setState(() => _subject = s.id),
           ),
       ]),

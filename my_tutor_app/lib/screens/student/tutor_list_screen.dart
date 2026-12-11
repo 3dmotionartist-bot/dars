@@ -19,6 +19,9 @@ class TutorFilters {
   bool instantOnly = false;
   bool hasPackages = false;
   String mode = 'all'; // all | online | in_person
+  // Batch 3 (8.4): study level and curriculum ('all' = any)
+  String level = 'all';
+  String curriculum = 'all';
 
   int get activeCount =>
       (gender != 'all' ? 1 : 0) +
@@ -26,7 +29,9 @@ class TutorFilters {
       (availableNow ? 1 : 0) +
       (instantOnly ? 1 : 0) +
       (hasPackages ? 1 : 0) +
-      (mode != 'all' ? 1 : 0);
+      (mode != 'all' ? 1 : 0) +
+      (level != 'all' ? 1 : 0) +
+      (curriculum != 'all' ? 1 : 0);
 
   TutorFilters copy() => TutorFilters()
     ..gender = gender
@@ -34,7 +39,9 @@ class TutorFilters {
     ..availableNow = availableNow
     ..instantOnly = instantOnly
     ..hasPackages = hasPackages
-    ..mode = mode;
+    ..mode = mode
+    ..level = level
+    ..curriculum = curriculum;
 }
 
 /// Search results: query, subject chips, sort (best match: rating, availability, your subjects / price / rating) and filter sheet.
@@ -65,6 +72,12 @@ class _TutorListScreenState extends State<TutorListScreen> {
   void initState() {
     super.initState();
     _subject = widget.initialSubject;
+    // Batch 3 (8.4): a student starts on his own level and curriculum (he can change them in the filters).
+    final app = context.read<AppState>();
+    if (app.live && app.role == UserRole.student) {
+      _f.level = app.levelId;
+      _f.curriculum = app.curriculumId;
+    }
     _scroll.addListener(_onScroll);
     if (_server) WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
   }
@@ -121,6 +134,8 @@ class _TutorListScreenState extends State<TutorListScreen> {
             instant: _f.instantOnly,
             packages: _f.hasPackages,
             inPerson: _f.mode == 'in_person',
+            level: _f.level,
+            curriculum: _f.curriculum,
           );
       if (!mounted || req != _request) return;
       setState(() {
@@ -357,7 +372,7 @@ class _TutorListScreenState extends State<TutorListScreen> {
         selectedColor: AppColors.primary,
         backgroundColor: Colors.white,
         side: BorderSide(color: selected ? AppColors.primary : AppColors.line),
-        labelStyle: TextStyle(color: selected ? Colors.white : AppColors.ink, fontWeight: FontWeight.w600, fontFamily: 'Cairo'),
+        labelStyle: TextStyle(color: selected ? Colors.white : AppColors.ink, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         onSelected: (_) => onTap(),
       ),
@@ -409,8 +424,29 @@ class _FilterSheetState extends State<_FilterSheet> {
             showCheckmark: false,
             selectedColor: AppColors.primarySoft,
             side: BorderSide(color: value == o[0] ? AppColors.primary : AppColors.line),
-            labelStyle: TextStyle(color: value == o[0] ? AppColors.primary : AppColors.ink, fontWeight: FontWeight.w600, fontFamily: 'Cairo'),
+            labelStyle: TextStyle(color: value == o[0] ? AppColors.primary : AppColors.ink, fontWeight: FontWeight.w600),
             onSelected: (_) => setState(() => onChanged(o[0])),
+          ),
+      ]),
+      const SizedBox(height: 18),
+    ]);
+  }
+
+  /// Batch 3 (8.4): chips whose labels come from the lists (levels, curricula).
+  Widget _pick(String title, Key key, List<(String, String)> opts, String value, ValueChanged<String> onChanged) {
+    return Column(key: key, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 6, children: [
+        for (final o in opts)
+          ChoiceChip(
+            label: Text(o.$2),
+            selected: value == o.$1,
+            showCheckmark: false,
+            selectedColor: AppColors.primarySoft,
+            side: BorderSide(color: value == o.$1 ? AppColors.primary : AppColors.line),
+            labelStyle: TextStyle(color: value == o.$1 ? AppColors.primary : AppColors.ink, fontWeight: FontWeight.w600),
+            onSelected: (_) => setState(() => onChanged(o.$1)),
           ),
       ]),
       const SizedBox(height: 18),
@@ -433,6 +469,14 @@ class _FilterSheetState extends State<_FilterSheet> {
               TextButton(onPressed: () => setState(() => f = TutorFilters()), child: Text(context.tr('reset'))),
             ]),
             const SizedBox(height: 10),
+            _pick(context.tr('study_level'), const Key('filter-level'), [
+              ('all', context.tr('all')),
+              for (final l in MockData.levels) (l.id, l.name.of(context)),
+            ], f.level, (v) => f.level = v),
+            _pick(context.tr('curriculum'), const Key('filter-curriculum'), [
+              ('all', context.tr('all')),
+              for (final c in MockData.curricula) (c.id, c.name.of(context)),
+            ], f.curriculum, (v) => f.curriculum = v),
             _seg(context.tr('gender'), [['all', 'all'], ['m', 'male'], ['f', 'female']], f.gender, (v) => f.gender = v),
             _seg(context.tr('teaching_mode'), [['all', 'all'], ['online', 'online'], ['in_person', 'in_person']], f.mode, (v) => f.mode = v),
             Text('${context.tr('price_range')}: ${money(f.price.start.round())} – ${money(f.price.end.round())}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),

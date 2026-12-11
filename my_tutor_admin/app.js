@@ -4,6 +4,8 @@
   "use strict";
   const CFG = window.DARS_CONFIG || {};
   const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+  // Batch 3 (05.1): the browser refuses the library if the CDN ever serves different bytes (same hash as the call page).
+  const SUPABASE_SRI = "sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o";
 
   // ------------------------------------------------------------------ i18n
   const I18N = {
@@ -58,6 +60,8 @@
       s_turn_user: "TURN — اسم المستخدم", s_turn_user_h: "من حسابك المجاني في Metered أو Cloudflare",
       s_turn_pass: "TURN — كلمة المرور (credential)", s_turn_pass_h: "تُرسل للتطبيق عند المكالمة فقط",
       s_guarantee: "ضمان الساعة الأولى", s_guarantee_h: "استرداد كامل عند عدم الرضا",
+      s_font: "خط التطبيق", s_font_h: "يُطبَّق عند فتح التطبيق في المرة التالية.", s_curricula: "المناهج المعروضة", s_curricula_h: "المنهج غير المحدَّد يختفي من التسجيل والبحث، ويبقى عند من اختاره من قبل.",
+      pw_show: "إظهار كلمة المرور", pw_hide: "إخفاء كلمة المرور", age_changes: "تغيير سنة الميلاد (من أقل من 18 إلى 18+)", age_from_to: "من → إلى", age_waits_for: "بانتظار", age_by_parent: "وليّ الأمر (لم يقرّر بعد)", age_by_admin: "فريق درس", age_refuse_q: "تبقى سنة الميلاد القديمة ويُبلَّغ المستخدم.", parent: "وليّ الأمر",
       saved: "تم الحفظ", done: "تم", error: "حدث خطأ", login_t: "دخول الإدارة", email: "البريد الإلكتروني", password: "كلمة المرور", signin: "دخول",
       not_admin: "هذا الحساب ليس حساب مدير", menu: "القائمة", ago_now: "الآن", ago_m: "د", ago_h: "س", ago_d: "يوم",
       wallet_hint: "يظهر في محفظة المستخدم مع السبب", lessons_count: "دروس", open_tutor: "فتح الملف",
@@ -123,6 +127,8 @@
       s_turn_user: "TURN username", s_turn_user_h: "From your free Metered or Cloudflare account",
       s_turn_pass: "TURN credential", s_turn_pass_h: "Sent to the app only when a call starts",
       s_guarantee: "First-hour guarantee", s_guarantee_h: "Full refund if not satisfied",
+      s_font: "App font", s_font_h: "Used the next time the app is opened.", s_curricula: "Curricula offered", s_curricula_h: "An unticked curriculum disappears from sign-up and search, and stays for those who chose it before.",
+      pw_show: "Show password", pw_hide: "Hide password", age_changes: "Year-of-birth changes (under 18 → 18+)", age_from_to: "From → to", age_waits_for: "Waiting for", age_by_parent: "Parent (not decided yet)", age_by_admin: "Dars team", age_refuse_q: "The old year stays and the user is told.", parent: "Parent",
       saved: "Saved", done: "Done", error: "Something went wrong", login_t: "Admin sign in", email: "Email", password: "Password", signin: "Sign in",
       not_admin: "This account is not an admin", menu: "Menu", ago_now: "now", ago_m: "m", ago_h: "h", ago_d: "d",
       wallet_hint: "Shows in the user's wallet with the reason", lessons_count: "lessons", open_tutor: "Open profile",
@@ -252,6 +258,7 @@
       },
       async verifyTutor(id, status, reason) { const x = find("tutors", id, "user_id"); x.verification = status; x.rejection_reason = status === "rejected" ? reason : null; return wait(); },
       async deleteNow(id) { DB.deletions = (DB.deletions || []).filter((d) => d.user_id !== id); return wait(); },
+      async decideAge(id) { DB.agechanges = (DB.agechanges || []).filter((d) => String(d.id) !== String(id)); return wait(); },
       async reviewChanges(id, ok) { const x = find("tutors", id, "user_id"); if (ok && x.pending_changes) Object.assign(x, x.pending_changes); x.pending_changes = null; return wait(); },
       async setUserStatus(id, status) { const x = find("students", id) || find("tutors", id, "user_id"); if (x.account_status !== undefined) x.account_status = status; else x.status = status; return wait(); },
       async setPassword() { return wait(); },
@@ -304,6 +311,8 @@
       conversations: () => sb.from("admin_conversations").select("*").order("last_message_at", { ascending: false }).limit(500),
       flags: () => sb.from("admin_message_flags").select("*").order("created_at", { ascending: false }).limit(500),
       deletions: () => sb.from("admin_account_deletions").select("*").eq("status", "waiting").order("delete_after"),
+      curricula: () => sb.from("curricula").select("*").order("sort"),
+      agechanges: () => sb.from("admin_age_changes").select("*").eq("status", "waiting").order("created_at"),
     };
     return {
       async load(name) {
@@ -318,6 +327,9 @@
           const rows = must(await sb.from("reports").select("*, reporter:profiles!reporter_id(full_name)").order("created_at", { ascending: false }).limit(300));
           return rows.map((r) => ({ ...r, reporter_name: r.reporter?.full_name, target_label: r.target_type === "lesson" ? "#" + r.target_id.slice(0, 8) : r.target_id.slice(0, 8) }));
         }
+        if (name.startsWith("hist_")) {
+          try { return await rpc("admin_setting_history", { p_key: name.slice(5), p_limit: 1 }); } catch (_) { return []; }
+        }
         if (name === "calls_history") {
           try { return await rpc("admin_setting_history", { p_key: "chat_calls_anytime", p_limit: 1 }); } catch (_) { return []; } // before the Round I1b database step
         }
@@ -329,6 +341,7 @@
       },
       stats: () => rpc("admin_dashboard_stats", { p_days: 30 }),
       deleteNow: (id) => rpc("admin_delete_account_now", { p_user: id }),
+      decideAge: (id, ok) => rpc("decide_age_change", { p_id: Number(id), p_approve: ok }),
       verifyTutor: (id, status, reason) => rpc("admin_set_tutor_verification", { p_tutor: id, p_status: status, p_reason: reason || null }),
       reviewChanges: (id, ok, reason) => rpc("admin_review_tutor_changes", { p_tutor: id, p_approve: ok, p_reason: reason || null }),
       setUserStatus: (id, status) => rpc("admin_set_user_status", { p_user: id, p_status: status }),
@@ -364,9 +377,9 @@
 
   // ------------------------------------------------------------------ loading
   const NEEDS = {
-    overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions"], lessons: ["lessons", "subjects", "settings"],
+    overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
-    leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "calls_history"],
+    leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "calls_history", "hist_app_font", "hist_hidden_curricula", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
   async function loadPage(force) {
@@ -510,7 +523,7 @@
   // Round I1b (1.5): the reason a list could not be loaded, shown in its own panel.
   const loadErr = (n) => S.err[n] ? `<div class="empty" role="alert" style="color:var(--bad,#e5484d)">⚠ ${esc(t("load_failed"))} (${esc(t(n))}): ${esc(S.err[n])}</div>` : "";
   // Lists of the page that failed and that the page does not show in a panel of its own.
-  const OWN_ERR = { students: ["students", "deletions"] };
+  const OWN_ERR = { students: ["students", "deletions", "agechanges"] };
   const pageErrors = () => (NEEDS[S.page] || []).filter((n) => S.err[n] && !(OWN_ERR[S.page] || []).includes(n))
     .map((n) => `<section class="panel">${loadErr(n)}</section>`).join("");
 
@@ -524,7 +537,15 @@
         dels.map((r) => `<tr><td>${person(r.full_name || "—", r.phone || r.email)}</td><td>${t(r.role)}</td><td>${fmtDate(r.requested_at)}</td><td>${fmtDate(r.delete_after)}</td>
           <td class="num">${money(r.balance)}${Number(r.open_payouts) ? ` · ${r.open_payouts} ${t("payouts")}` : ""}</td><td class="hide-sm num">${r.upcoming_lessons || 0}</td>
           <td class="actions"><button class="btn bad" data-act="delete-now" data-id="${esc(r.user_id)}">${t("delete_now")}</button></td></tr>`))}</section>` : "";
-    return `${delPanel}<section class="panel"><div class="panel-head">${tabsBar("students", ["all", "active", "blocked"], countBy(rows, "status", ["active", "blocked"]))}<span style="flex:1"></span>${searchBox("students")}</div>
+    // Batch 3 (3.3): year-of-birth changes from under 18 to 18+ that wait for Dars (no linked parent),
+    // and the ones a parent has not decided yet (an admin may decide those too).
+    const ages = S.data.agechanges || [];
+    const agePanel = S.err.agechanges ? `<section class="panel"><div class="panel-head"><h3 style="margin:0">${t("age_changes")}</h3></div>${loadErr("agechanges")}</section>` : ages.length ? `<section class="panel" id="age-changes"><div class="panel-head"><h3 style="margin:0">${t("age_changes")}</h3></div>
+      ${table([{ label: t("name") }, { label: t("age_from_to") }, { label: t("age_waits_for") }, { label: t("requested") }, { label: "" }],
+        ages.map((r) => `<tr><td>${person(r.full_name || "—", r.parent_name ? `${t("parent")}: ${r.parent_name}` : "")}</td><td class="num">${esc(r.old_year)} → ${esc(r.new_year)}</td>
+          <td>${t(r.approver === "parent" ? "age_by_parent" : "age_by_admin")}</td><td>${fmtDate(r.created_at)}</td>
+          <td class="actions"><button class="btn good" data-act="age-ok" data-id="${esc(r.id)}">${t("approve")}</button><button class="btn bad" data-act="age-no" data-id="${esc(r.id)}">${t("reject")}</button></td></tr>`))}</section>` : "";
+    return `${agePanel}${delPanel}<section class="panel"><div class="panel-head">${tabsBar("students", ["all", "active", "blocked"], countBy(rows, "status", ["active", "blocked"]))}<span style="flex:1"></span>${searchBox("students")}</div>
       ${S.err.students ? loadErr("students") : table([{ label: t("name") }, { label: t("role") }, { label: t("level"), cls: "hide-sm" }, { label: t("city"), cls: "hide-sm" }, { label: t("balance") }, { label: t("joined"), cls: "hide-sm" }, { label: t("status") }, { label: "" }],
         list.map((r) => `<tr>
           <td>${person(r.full_name || "—", r.phone || r.email)}</td><td>${t(r.role)}</td><td class="hide-sm">${esc(levelName(r.level_id))}</td>
@@ -682,6 +703,8 @@
     ["earnings_hold_hours", "s_hold", "int", "s_hold_h"], ["bookable_without_hours", "s_no_hours", "bool", "s_no_hours_h"], ["tutor_lessons_computer_only", "s_comp_only", "bool", "s_comp_only_h"],
     ["chat_calls_anytime", "s_calls", "calls", "s_calls_h"], ["chat_call_grace_minutes", "s_calls_grace", "int", "s_calls_grace_h"],
     ["min_app_build", "s_min_build", "int"],
+    // Batch 3: the app font and the curricula offered (each with "last change: name · time")
+    ["app_font", "s_font", "font", "s_font_h"], ["hidden_curricula", "s_curricula", "curricula", "s_curricula_h"],
     ["terms_version", "s_terms_version", "int"], ["phone_signin", "s_phone_signin", "text"],
   ];
   // Round I1b (1.2): who changed "Calls in chat" last, and when.
@@ -697,13 +720,32 @@
     const on = phoneExceptions().includes(String(id));
     return `<button class="btn${on ? " good" : ""}" data-act="phone-lessons" data-id="${esc(id)}" title="${esc(t("phone_lessons_h"))}">${t(on ? "phone_lessons_on" : "phone_lessons_off")}</button>`;
   }
+  // Batch 3: who changed a setting last, and when (app font, curricula).
+  function lastChange(key, show) {
+    const h = (S.data["hist_" + key] || [])[0];
+    return h ? `<small class="muted">${t("changed_by")} ${esc(h.changed_by)} · ${fmtDateTime(h.changed_at)}${show ? " → " + esc(show(h.value)) : ""}</small>` : "";
+  }
+  const FONTS = [["tajawal", "Tajawal"], ["plex", "IBM Plex Sans Arabic"]];
+  const fontName = (v) => (FONTS.find((f) => f[0] === String(v ?? "").replace(/"/g, "")) || FONTS[0])[1];
+  const hiddenCurricula = () => { const v = (S.data.settings || {}).hidden_curricula; return Array.isArray(v) ? v.map(String) : []; };
+  function curriculaBoxes(key) {
+    const hidden = hiddenCurricula();
+    const list = S.data.curricula || [];
+    if (!list.length) return `<div id="set-${key}" class="muted small">${S.err.curricula ? esc(S.err.curricula) : "—"}</div>`;
+    return `<div id="set-${key}" class="checks" style="display:flex;flex-wrap:wrap;gap:6px 16px">${list.map((c) =>
+      `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-cur="${esc(c.id)}" ${hidden.includes(String(c.id)) ? "" : "checked"}>${esc(S.lang === "ar" ? c.name_ar : c.name_en)}</label>`).join("")}</div>`;
+  }
   function pageConfig() {
     const s = S.data.settings || {};
     return `<form class="panel" id="settings-form"><div class="panel-head"><h2>${t("config")}</h2></div><div class="panel-body form-grid">
       ${SETTINGS.map(([key, label, kind, help]) => {
         const v = s[key];
         const on = v === true || v === "true";
-        const input = kind === "calls"
+        const input = kind === "font"
+          ? `<select class="input" id="set-${key}" name="${key}">${FONTS.map(([id, name]) => `<option value="${id}" ${fontName(v) === name ? "selected" : ""}>${name}</option>`).join("")}</select>${lastChange(key, fontName)}`
+          : kind === "curricula"
+          ? `${curriculaBoxes(key)}${lastChange(key)}`
+          : kind === "calls"
           ? `<select class="input" id="set-${key}" name="${key}"><option value="false" ${on ? "" : "selected"}>${t("calls_lesson_only")}</option><option value="true" ${on ? "selected" : ""}>${t("calls_any_time")}</option></select>${callsHistory()}`
           : kind === "bool"
           ? `<select class="input" id="set-${key}" name="${key}"><option value="true" ${v === true || v === "true" ? "selected" : ""}>✓</option><option value="false" ${v === false || v === "false" ? "selected" : ""}>✗</option></select>`
@@ -931,6 +973,10 @@
   }
   const hasData = () => (NEEDS[S.page] || []).every((n) => S.data[n] !== undefined);
 
+  // Batch 3 (3.1): a password box with the show / hide eye (hidden by default).
+  function pwInput(attrs) {
+    return `<span class="pw-wrap"><input class="input" type="password" dir="ltr" ${attrs}><button type="button" class="pw-eye" data-act="eye" aria-label="${esc(t("pw_show"))}" title="${esc(t("pw_show"))}">👁</button></span>`;
+  }
   function dialogHtml() {
     const d = S.dialog;
     return `<div class="scrim" data-act="dialog-cancel"></div><form class="dialog" id="dialog-form" role="dialog" aria-modal="true">
@@ -938,7 +984,7 @@
       ${d.info || ""}
       ${d.amount ? `<label class="field"><span>${esc(d.amountLabel || t("adjust_amount"))}</span><input class="input" id="dlg-amount" type="number" step="0.01" required${d.amountValue != null ? ` value="${esc(d.amountValue)}"` : ""}></label>` : ""}
       ${d.noText ? "" : `<label class="field"><span>${esc(d.label)}</span>${d.pw
-        ? `<input class="input" id="dlg-text" type="text" minlength="10" required autocomplete="new-password" dir="ltr" spellcheck="false">`
+        ? pwInput('id="dlg-text" minlength="10" required autocomplete="new-password" spellcheck="false"')
         : `<textarea class="input" id="dlg-text" rows="3" ${d.required ? "required" : ""}></textarea>`}${d.hint ? `<small class="muted">${esc(d.hint)}</small>` : ""}</label>`}
       <div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-act="dialog-cancel">${t("cancel")}</button><button class="btn ${d.danger ? "bad" : "primary"}" type="submit">${esc(d.confirm)}</button></div>
     </form>`;
@@ -950,7 +996,7 @@
       <div class="brand" style="color:var(--ink);padding:0"><span class="brand-mark">د<i></i></span><div><b style="color:var(--ink)">${t("brand")}</b><small style="color:var(--text-3)">${t("console")}</small></div></div>
       <h2>${t("login_t")}</h2>
       <label class="field"><span>${t("email")}</span><input class="input" id="login-email" type="email" autocomplete="username" required dir="ltr"></label>
-      <label class="field"><span>${t("password")}</span><input class="input" id="login-pass" type="password" autocomplete="current-password" required dir="ltr"></label>
+      <label class="field"><span>${t("password")}</span>${pwInput('id="login-pass" autocomplete="current-password" required')}</label>
       ${err ? `<div class="pill bad">${esc(err)}</div>` : ""}
       <button class="btn primary" type="submit" style="justify-content:center">${t("signin")}</button>
       <button class="btn" type="button" data-act="lang" style="justify-content:center">${t("lang")}</button>
@@ -985,6 +1031,14 @@
     const a = el.dataset.act, id = el.dataset.id;
     if (el.tagName === "TR" && e.target.closest("button, select, input")) return;
     switch (a) {
+      case "eye": {
+        const inp = el.parentElement.querySelector("input");
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        el.setAttribute("aria-label", t(show ? "pw_hide" : "pw_show")); el.title = t(show ? "pw_hide" : "pw_show");
+        el.classList.toggle("on", show);
+        break;
+      }
       case "nav": go(el.dataset.page); break;
       case "goto": go(el.dataset.page, el.dataset.tab); break;
       case "nav-open": S.navOpen = true; render(); break;
@@ -1001,6 +1055,8 @@
       case "alarm-reviewed": { const a = S.alarm; stopSiren(); flashTitle(false); S.alarm = null; if (a) act(() => api.setFlag(a.id, "reviewed").then(async () => { try { S.openFlags = await api.flagCount(); } catch (e2) { /* ignore */ } }), ["flags", "conversations"]); else render(); break; }
       case "tutor": S.drawer = { type: "tutor", id }; render(); break;
       case "approve": act(() => api.verifyTutor(id, "approved"), ["tutors"]); break;
+      case "age-ok": act(() => api.decideAge(id, true), ["agechanges", "students"], t("saved")); break;
+      case "age-no": ask({ title: t("age_changes"), label: t("age_refuse_q"), confirm: t("reject"), danger: true, noText: true, run: () => act(() => api.decideAge(id, false), ["agechanges"], t("saved")) }); break;
       case "delete-now": ask({ title: t("delete_now"), label: t("delete_now_q"), confirm: t("delete_now"), danger: true, run: () => act(() => api.deleteNow(id), ["deletions", "students"]) }); break;
       case "changes-ok": act(() => api.reviewChanges(id, true), ["tutors"]); break;
       case "changes-no": ask({ title: t("reject_changes"), label: t("reject_reason"), confirm: t("reject_changes"), danger: true, required: true, run: (v) => act(() => api.reviewChanges(id, false, v), ["tutors"]) }); break;
@@ -1108,16 +1164,21 @@
     } else if (f.id === "settings-form") {
       const out = {};
       SETTINGS.forEach(([key, , kind]) => {
+        if (kind === "curricula") {
+          const boxes = [...document.querySelectorAll(`#set-${key} input[data-cur]`)];
+          if (boxes.length) out[key] = boxes.filter((b) => !b.checked).map((b) => b.dataset.cur);
+          return;
+        }
         const raw = document.getElementById("set-" + key).value;
         out[key] = kind === "pct" ? Number(raw) / 100 : kind === "int" ? (parseInt(raw, 10) || 0) : kind === "num" ? (Number(raw) || 0) : (kind === "bool" || kind === "calls") ? raw === "true" : raw.trim();
       });
       if (!["off", "sms", "whatsapp"].includes(out.phone_signin)) out.phone_signin = "off";
       // save only what changed, so the audit log (who changed what, when) stays readable
       const old = S.data.settings || {};
-      const same = (a, b) => String(a ?? "") === String(b ?? "");
+      const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "") || String(a ?? "") === String(b ?? "");
       const changed = Object.fromEntries(Object.entries(out).filter(([k, v]) => !same(old[k], v)));
       if (!Object.keys(changed).length) return toast(t("saved"));
-      act(() => api.saveSettings(changed), ["settings", "calls_history"], t("saved"));
+      act(() => api.saveSettings(changed), ["settings", "calls_history", "hist_app_font", "hist_hidden_curricula"], t("saved"));
     } else if (f.id === "login-form") {
       const email = document.getElementById("login-email").value, password = document.getElementById("login-pass").value;
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -1128,8 +1189,12 @@
   window.addEventListener("hashchange", () => { const p = location.hash.slice(1); if (p && p !== S.page) go(p); });
 
   // ------------------------------------------------------------------ boot
-  function loadScript(src) {
-    return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src)); document.head.appendChild(s); });
+  function loadScript(src, integrity) {
+    return new Promise((res, rej) => {
+      const s = document.createElement("script"); s.src = src;
+      if (integrity) { s.integrity = integrity; s.crossOrigin = "anonymous"; }
+      s.onload = res; s.onerror = () => rej(new Error("Could not load " + src)); document.head.appendChild(s);
+    });
   }
   async function afterLogin(user) {
     const { data: prof, error } = await sb.from("profiles").select("role, full_name").eq("id", user.id).maybeSingle();
@@ -1144,7 +1209,7 @@
     if (CFG.supabaseUrl && CFG.supabaseAnonKey) {
       S.mode = "live";
       try {
-        await loadScript(SUPABASE_CDN);
+        await loadScript(SUPABASE_CDN, SUPABASE_SRI);
         // Round I1c: the dashboard keeps its sign-in under its own name. With the default name it shared one
         // sign-in channel with the Dars web app on the same site, so signing in here (or a token refresh)
         // silently switched an open web-app tab to the admin account, and the other way round.

@@ -100,7 +100,7 @@ class _HelpMeFindScreenState extends State<HelpMeFindScreen> {
             selected: _subject == s.id,
             showCheckmark: false,
             selectedColor: AppColors.primary,
-            labelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600, color: _subject == s.id ? Colors.white : AppColors.ink),
+            labelStyle: TextStyle(fontWeight: FontWeight.w600, color: _subject == s.id ? Colors.white : AppColors.ink),
             onSelected: (_) => setState(() => _subject = s.id),
           ),
       ]),

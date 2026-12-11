@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'services/app_font.dart';
+
 /// Dars brand palette. Own identity (teal + amber) — not a copy of Modarby's coral.
 class AppColors {
   static const primary = Color(0xFF0E8F7E);
@@ -30,7 +32,7 @@ ThemeData buildTheme() {
 
   final base = ThemeData(
     useMaterial3: true,
-    fontFamily: 'Cairo',
+    fontFamily: AppFont.family,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       primary: AppColors.primary,
@@ -60,7 +62,7 @@ ThemeData buildTheme() {
         minimumSize: const Size(0, 52),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 16),
+        textStyle: TextStyle(fontFamily: AppFont.family, fontWeight: FontWeight.w700, fontSize: 16),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -69,13 +71,13 @@ ThemeData buildTheme() {
         minimumSize: const Size(0, 52),
         side: const BorderSide(color: AppColors.primary),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 16),
+        textStyle: TextStyle(fontFamily: AppFont.family, fontWeight: FontWeight.w700, fontSize: 16),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.primary,
-        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700),
+        textStyle: TextStyle(fontFamily: AppFont.family, fontWeight: FontWeight.w700),
       ),
     ),
   );

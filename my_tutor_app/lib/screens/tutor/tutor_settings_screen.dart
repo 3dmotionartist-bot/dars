@@ -29,7 +29,7 @@ class TutorSettingsScreen extends StatelessWidget {
           bottom: TabBar(
             labelColor: AppColors.primary,
             indicatorColor: AppColors.primary,
-            labelStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800),
+            labelStyle: const TextStyle(fontWeight: FontWeight.w800),
             tabs: [Tab(text: context.tr('availability')), Tab(text: context.tr('packages'))],
           ),
         ),

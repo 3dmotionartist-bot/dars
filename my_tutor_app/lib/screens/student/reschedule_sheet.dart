@@ -171,7 +171,7 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
                 selectedColor: AppColors.primary,
                 backgroundColor: Colors.white,
                 side: BorderSide(color: _slot == x.time ? AppColors.primary : AppColors.line),
-                labelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, color: _slot == x.time ? Colors.white : AppColors.ink),
+                labelStyle: TextStyle(fontWeight: FontWeight.w700, color: _slot == x.time ? Colors.white : AppColors.ink),
                 onSelected: (_) => setState(() => _slot = x.time),
               ),
           ]),

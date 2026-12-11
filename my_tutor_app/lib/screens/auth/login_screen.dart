@@ -12,6 +12,9 @@ import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../services/password_rules.dart';
+import '../../widgets/password_field.dart';
+import '../shared/account_security.dart';
 import '../shared/legal_screens.dart';
 import '../onboarding/student_wizard_screen.dart';
 import '../tutor/tutor_registration_screen.dart';
@@ -114,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: DropdownButton<String>(
                       value: _code,
                       items: [
-                        for (final c in _countries) DropdownMenuItem(value: c[1], child: Text('${c[0]}  ${c[1]}', style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600))),
+                        for (final c in _countries) DropdownMenuItem(value: c[1], child: Text('${c[0]}  ${c[1]}', style: const TextStyle(fontWeight: FontWeight.w600))),
                       ],
                       onChanged: (v) => setState(() => _code = v ?? _code),
                     ),
@@ -433,7 +436,8 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final valid = _email.text.contains('@') && _password.text.length >= 6;
+    // Batch 3: new passwords need 8 characters; signing in still accepts the older 6-character ones.
+    final valid = _email.text.contains('@') && _password.text.length >= (_create ? minNewPassword : minSignInPassword);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(backgroundColor: Colors.white, surfaceTintColor: Colors.white),
@@ -454,15 +458,23 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 10),
-            TextField(
+            PasswordField(
+              fieldKey: const Key('sign-in-password'),
               controller: _password,
-              obscureText: true,
-              textDirection: TextDirection.ltr,
-              autofillHints: const [AutofillHints.password],
-              decoration: InputDecoration(hintText: context.tr('password_6'), prefixIcon: const Icon(Icons.lock_outline_rounded)),
+              hint: context.tr(_create ? 'password_8' : 'password_6'),
+              autofillHints: _create ? const [AutofillHints.newPassword] : const [AutofillHints.password],
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => valid && !_busy ? _submit() : null,
             ),
+            if (!_create)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  key: const Key('forgot-password'),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ForgotPasswordScreen(email: _email.text.trim()))),
+                  child: Text(context.tr('pw_forgot_q')),
+                ),
+              ),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: valid && !_busy ? _submit : null,

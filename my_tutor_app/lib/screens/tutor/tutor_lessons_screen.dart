@@ -34,7 +34,7 @@ class TutorLessonsScreen extends StatelessWidget {
               labelColor: AppColors.primary,
               unselectedLabelColor: AppColors.text2,
               indicatorColor: AppColors.primary,
-              labelStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800),
+              labelStyle: const TextStyle(fontWeight: FontWeight.w800),
               tabs: [Tab(text: '${context.tr('tab_upcoming')} (${up.length})'), Tab(text: context.tr('tab_past'))],
             ),
             Expanded(

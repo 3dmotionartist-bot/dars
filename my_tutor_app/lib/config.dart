@@ -30,6 +30,9 @@ class DarsConfig {
   static String legalUrl(String doc, String lang) => '$siteUrl$lang/legal/$doc/';
 
   /// Voice / video call page (published with the website). Calls open there in the phone's browser.
+  /// Batch 3 (3.2): password-reset links open the web app (works on a phone and a laptop).
+  static const webAppUrl = '${siteUrl}app/';
+
   static const callPageUrl = 'https://3dmotionartist-bot.github.io/dars/call/';
 
   /// Build number set by the build server (--dart-define=DARS_BUILD=<run number>); 0 for local / older builds.

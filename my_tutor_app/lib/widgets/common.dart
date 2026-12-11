@@ -93,7 +93,7 @@ void toast(BuildContext context, String text, {IconData icon = Icons.check_circl
       content: Row(children: [
         Icon(icon, color: Colors.white, size: 20),
         const SizedBox(width: 10),
-        Expanded(child: Text(text, style: const TextStyle(fontFamily: 'Cairo'))),
+        Expanded(child: Text(text, style: const TextStyle())),
       ]),
     ));
 }

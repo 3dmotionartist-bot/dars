@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase/supabase.dart' show PostgrestException, RealtimeChannel;
+import 'package:supabase/supabase.dart' show AuthException, PostgrestException, RealtimeChannel;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
@@ -38,6 +38,10 @@ import '../services/desktop_rules.dart';
 import '../services/desktop_shell.dart';
 import '../services/pay_from_balance.dart';
 import '../services/call_window.dart';
+import '../services/app_font.dart';
+import '../services/password_rules.dart';
+import '../services/url_fragment.dart';
+import '../screens/shared/account_security.dart';
 import 'poll_policy.dart';
 import 'tutor_lookup.dart';
 import '../widgets/common.dart' show Money;
@@ -221,7 +225,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     messengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(text, style: const TextStyle(fontFamily: 'Cairo')),
+        content: Text(text, style: const TextStyle()),
         backgroundColor: bad ? const Color(0xFFE5484D) : null,
         behavior: SnackBarBehavior.floating,
       ));
@@ -273,6 +277,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       CrashReport.send = _b.reportError;
     }
     checkAppVersion();
+    unawaited(_loadLook()); // Batch 3: font and curricula chosen in Admin → Settings
+    await _takeRecoveryLink(); // Batch 3 (3.2): the web app was opened from a password-reset link
     try {
       await _loadTutors();
     } catch (_) {/* offline — retried on refresh */}
@@ -309,6 +315,187 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       _setupPush();
     }
     Future.delayed(const Duration(milliseconds: 1500), checkLaunchLink);
+    if (_recovery != RecoveryLink.none) Future.delayed(const Duration(milliseconds: 600), _showRecovery);
+    if (loggedIn) unawaited(loadAgeChanges());
+  }
+
+  // ---- Batch 3 (3.4 / 05.3): look chosen in Admin → Settings ----
+  Future<void> _loadLook() async {
+    try {
+      await AppFont.remember(await _b.setting('app_font')); // used from the next opening
+    } catch (_) {}
+    try {
+      final hidden = await _b.setting('hidden_curricula');
+      if (hidden is List) {
+        MockData.curricula = MockData.curriculaShown([for (final h in hidden) '$h'], keep: [curriculumId]);
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  // ---- Batch 3 (3.2): password reset link (web app) ----
+  RecoveryLink _recovery = RecoveryLink.none;
+
+  Future<void> _takeRecoveryLink() async {
+    if (!kIsWeb || !live) return;
+    final link = recoveryLinkOf(Uri.base);
+    if (link == RecoveryLink.none) return;
+    _recovery = link;
+    if (link == RecoveryLink.ok) {
+      try {
+        await _b.takeRecoveryLink(Uri.base);
+      } catch (e) {
+        debugPrint('[dars-pw] reset link: $e');
+        _recovery = RecoveryLink.failed;
+      }
+    }
+    clearUrlFragment(); // the token must not stay in the address bar / history
+  }
+
+  void _showRecovery() {
+    final nav = navigatorKey.currentState;
+    final ctx = navigatorKey.currentContext;
+    if (nav == null || ctx == null) return;
+    final link = _recovery;
+    _recovery = RecoveryLink.none;
+    if (link == RecoveryLink.ok && loggedIn) {
+      nav.push(MaterialPageRoute<void>(builder: (_) => const NewPasswordScreen()));
+      return;
+    }
+    showDialog<void>(
+      context: ctx,
+      builder: (c) => AlertDialog(
+        key: const Key('reset-link-problem'),
+        title: Text(_t('رابط تغيير كلمة المرور', 'Password reset link')),
+        content: Text(link == RecoveryLink.expired
+            ? _t('انتهت صلاحية هذا الرابط أو استُخدم من قبل. اطلب رابطاً جديداً من «نسيت كلمة المرور؟».',
+                'This link has expired or was already used. Ask for a new one from "Forgot password?".')
+            : _t('تعذّر فتح هذا الرابط. اطلب رابطاً جديداً من «نسيت كلمة المرور؟».',
+                'This link could not be opened. Ask for a new one from "Forgot password?".')),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(_t('حسناً', 'OK')))],
+      ),
+    );
+  }
+
+  /// The email this account signs in with (null: phone-only account).
+  String? get accountEmail => live ? _b.accountEmail : null;
+
+  /// "Forgot password?": always the same answer, so nobody learns whether an email has an account.
+  Future<bool> sendPasswordReset(String email) async {
+    try {
+      await _b.sendPasswordReset(email);
+      return true;
+    } on AuthException catch (e) {
+      if ((e.statusCode ?? '') == '429' || e.message.toLowerCase().contains('rate')) {
+        say(_t('طلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.', 'Too many requests. Wait a minute and try again.'), bad: true);
+        return false;
+      }
+      return true; // e.g. unknown email: same answer as success
+    } catch (e) {
+      _error(e);
+      return false;
+    }
+  }
+
+  Future<bool> setNewPassword(String password) async {
+    try {
+      await _b.setNewPassword(password);
+      return true;
+    } catch (e) {
+      _error(e);
+      return false;
+    }
+  }
+
+  Future<bool> changePassword(String current, String next) async {
+    final email = accountEmail;
+    if (email == null) return false;
+    try {
+      await _b.changePassword(email: email, current: current, next: next);
+      return true;
+    } on AuthException catch (e) {
+      final m = e.message.toLowerCase();
+      say(m.contains('invalid') || m.contains('credentials')
+          ? _t('كلمة المرور الحالية غير صحيحة.', 'The current password is not correct.')
+          : Backend.errorText(e), bad: true);
+      return false;
+    } catch (e) {
+      _error(e);
+      return false;
+    }
+  }
+
+  Future<bool> addEmail(String email) async {
+    try {
+      await _b.addEmail(email);
+      return true;
+    } catch (e) {
+      _error(e);
+      return false;
+    }
+  }
+
+  // ---- Batch 3 (3.3): year of birth changes ----
+  /// My own waiting change (null: none).
+  Map<String, dynamic>? myAgeChange;
+
+  /// Parents: their linked children's changes waiting for them.
+  List<Map<String, dynamic>> ageApprovals = const [];
+
+  Future<void> loadAgeChanges() async {
+    if (!live || !loggedIn) return;
+    try {
+      final rows = await _b.waitingAgeChanges();
+      final me = _b.uid;
+      myAgeChange = rows.where((r) => r['user_id'] == me).firstOrNull;
+      ageApprovals = [for (final r in rows) if (r['user_id'] != me && r['approver'] == 'parent') r];
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Returns 'saved', 'parent' or 'admin' (waiting for them), or null when refused (the reason is shown).
+  Future<String?> changeBirthYear(int year) async {
+    try {
+      final r = await _b.changeBirthYear(year);
+      if (r['saved'] == true) {
+        birthYear = year;
+        await loadAgeChanges();
+        return 'saved';
+      }
+      await loadAgeChanges();
+      return '${r['approver'] ?? 'admin'}';
+    } catch (e) {
+      _error(e);
+      return null;
+    }
+  }
+
+  Future<void> cancelAgeChange() async {
+    try {
+      await _b.cancelAgeChange();
+    } catch (e) {
+      _error(e);
+    }
+    await loadAgeChanges();
+  }
+
+  Future<bool> decideAgeChange(int id, bool approve) async {
+    try {
+      await _b.decideAgeChange(id, approve);
+      await loadAgeChanges();
+      return true;
+    } catch (e) {
+      _error(e);
+      return false;
+    }
+  }
+
+  /// A linked child's name for an age change (parents).
+  String childName(String userId) {
+    for (final c in childAccounts) {
+      if ('${c['id'] ?? c['student_id'] ?? ''}' == userId) return '${c['full_name'] ?? c['name'] ?? ''}';
+    }
+    return '';
   }
 
   // ---- staying signed in ----
@@ -386,6 +573,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (!live || _b.uid == null) return;
     try {
       await Future.wait([_loadTutors(), _loadWallet(), _loadNotifications()]);
+      unawaited(loadAgeChanges()); // Batch 3 (3.3)
       await _loadLessons();
       await _loadConversations();
       if (role == UserRole.tutor) {
@@ -511,8 +699,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     bool instant = false,
     bool packages = false,
     bool inPerson = false,
+    String? level,
+    String? curriculum,
   }) async {
     final rows = await _b.searchTutors(
+      level: level,
+      curriculum: curriculum,
       query: query,
       subject: subject,
       gender: gender,
@@ -2061,6 +2253,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     nav.popUntil((r) => r.isFirst);
     final d = n.data;
     final tutor = role == UserRole.tutor;
+    // Batch 3 (3.3): a year-of-birth change — parents decide it, the child sees the result in Edit profile.
+    if (d['type'] == 'age_change') {
+      await loadAgeChanges();
+      final ctx = navigatorKey.currentContext;
+      if (ctx != null && role == UserRole.parent && ctx.mounted) {
+        showModalBottomSheet<void>(context: ctx, showDragHandle: true, isScrollControlled: true, builder: (_) => const AgeApprovalsSheet());
+      }
+      return;
+    }
     final convId = '${d['conversation_id'] ?? ''}';
     if (convId.isNotEmpty) {
       Conversation? c;

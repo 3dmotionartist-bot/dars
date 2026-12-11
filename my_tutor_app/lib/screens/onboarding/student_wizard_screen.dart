@@ -21,7 +21,7 @@ class StudentWizardScreen extends StatefulWidget {
 class _StudentWizardScreenState extends State<StudentWizardScreen> {
   int _step = 0;
   String _level = 'high';
-  String _curriculum = 'syrian';
+  String _curriculum = MockData.curricula.first.id;
   final Set<String> _subjects = {};
   final _name = TextEditingController();
   int? _birthYear; // Round E3: students only (parents are adults)

@@ -32,6 +32,20 @@ ok(/Promise\.allSettled/.test(app) && !/await Promise\.all\(missing/.test(app), 
 ok(/S\.err\.deletions \?/.test(app) && /S\.err\.students \? loadErr\("students"\)/.test(app), "the Students page shows each panel's own error");
 ok(/\["tutor_lessons_computer_only", "s_comp_only", "bool", "s_comp_only_h"\]/.test(app) && /case "phone-lessons"/.test(app)
   && (app.match(/phone_lessons_on: "/g) || []).length === 2, "Batch 2: Settings switch 'Tutors teach from the computer' + per-tutor exception button");
+// Batch 3
+const call = readFileSync(new URL("../my_tutor_call/index.html", here), "utf8");
+const sri = (call.match(/supabase\.js" integrity="(sha384-[A-Za-z0-9+/=]+)"/) || [])[1];
+ok(sri && app.includes(`const SUPABASE_SRI = "${sri}"`) && /loadScript\(SUPABASE_CDN, SUPABASE_SRI\)/.test(app) && /s\.integrity = integrity; s\.crossOrigin = "anonymous"/.test(app),
+  "Batch 3 (05.1): the Supabase library is loaded with the same integrity hash as the call page");
+ok(!/type="password"[^>]*id="login-pass"|id="login-pass"[^>]*type="password"/.test(app) && /pwInput\('id="login-pass"/.test(app) && /pwInput\('id="dlg-text"/.test(app)
+  && /case "eye":/.test(app) && (app.match(/pw_show: "/g) || []).length === 2, "Batch 3 (3.1): every password box has the show / hide eye");
+ok(/agechanges: \(\) => sb\.from\("admin_age_changes"\)/.test(app) && /rpc\("decide_age_change", \{ p_id: Number\(id\), p_approve: ok \}\)/.test(app)
+  && /case "age-ok"/.test(app) && /case "age-no"/.test(app) && (app.match(/age_changes: "/g) || []).length === 2,
+  "Batch 3 (3.3): Students page lists year-of-birth changes waiting for Dars, with Approve / Refuse");
+ok(/\["app_font", "s_font", "font", "s_font_h"\]/.test(app) && /\["hidden_curricula", "s_curricula", "curricula", "s_curricula_h"\]/.test(app)
+  && /\["tajawal", "Tajawal"\], \["plex", "IBM Plex Sans Arabic"\]/.test(app) && /rpc\("admin_setting_history", \{ p_key: name\.slice\(5\)/.test(app)
+  && (app.match(/s_font: "/g) || []).length === 2 && (app.match(/s_curricula: "/g) || []).length === 2,
+  "Batch 3: Settings → App font (Tajawal / IBM Plex Sans Arabic) and the curricula offered, each with the last change");
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
 console.log(`${n} dashboard checks passed`);

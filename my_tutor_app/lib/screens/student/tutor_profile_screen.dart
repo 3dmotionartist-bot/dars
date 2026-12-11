@@ -200,7 +200,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
             showCheckmark: false,
             selectedColor: AppColors.primarySoft,
             side: BorderSide(color: _level == l.id ? AppColors.primary : AppColors.line),
-            labelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600, color: _level == l.id ? AppColors.primary : AppColors.ink),
+            labelStyle: TextStyle(fontWeight: FontWeight.w600, color: _level == l.id ? AppColors.primary : AppColors.ink),
             onSelected: (_) => setState(() => _level = l.id),
           ),
       ]),
