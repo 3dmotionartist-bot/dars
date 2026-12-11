@@ -4,6 +4,8 @@ import 'package:flutter/services.dart' show DeviceOrientation, SystemChrome;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
+import 'config.dart';
+import 'data/backend.dart';
 import 'data/models.dart';
 import 'screens/onboarding/welcome_screen.dart';
 import 'screens/shared/legal_screens.dart';
@@ -26,6 +28,13 @@ Future<void> main(List<String> args) async {
   await DesktopShell.I.init(args);
   // Batch 3 (3.4): the font chosen in Admin → Settings at the last start (Tajawal by default).
   await AppFont.load(query: kIsWeb ? Uri.base.queryParameters : const {});
+  // Batch 3-fix (E.11): …and the one chosen now, when the server answers quickly.
+  if (DarsConfig.live) {
+    await AppFont.fetchNow(() async {
+      await Backend.I.init();
+      return Backend.I.setting('app_font');
+    });
+  }
   runApp(ChangeNotifierProvider(create: (_) => AppState(), child: const DarsApp()));
 }
 

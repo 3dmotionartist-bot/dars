@@ -38,9 +38,21 @@ class AdaptiveShell extends StatelessWidget {
     final body = IndexedStack(index: index, children: pages);
 
     if (!wide) {
+      final scheme = Theme.of(context).colorScheme;
+      final size = navLabelSize(MediaQuery.of(context).size.width, destinations.length);
       return Scaffold(
         body: body,
-        bottomNavigationBar: NavigationBar(
+        // Batch 3-fix (E.12): on a narrow phone the labels keep to one line ("مساعدة فورية" wrapped at 360 px).
+        bottomNavigationBar: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+                  fontSize: size,
+                  letterSpacing: 0,
+                  fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+                  color: s.contains(WidgetState.selected) ? scheme.onSurface : scheme.onSurfaceVariant,
+                )),
+          ),
+          child: NavigationBar(
           selectedIndex: index,
           onDestinationSelected: onSelect,
           backgroundColor: Colors.white,
@@ -52,6 +64,7 @@ class AdaptiveShell extends StatelessWidget {
             for (int i = 0; i < destinations.length; i++)
               NavigationDestination(icon: _icon(destinations[i], false), selectedIcon: _icon(destinations[i], true), label: destinations[i].label),
           ],
+        ),
         ),
       );
     }
@@ -114,3 +127,7 @@ class AdaptiveShell extends StatelessWidget {
     );
   }
 }
+
+/// Batch 3-fix (E.12): bottom-bar label size — 12 normally, 11 when each tab is narrower than 80 px
+/// (5 tabs on a 360 px phone = 72 px; "مساعدة فورية" is 70 px in bold Tajawal at 11, 76 px at 12).
+double navLabelSize(double screenWidth, int tabs) => tabs > 0 && screenWidth / tabs < 80 ? 11 : 12;

@@ -382,9 +382,12 @@
     leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "calls_history", "hist_app_font", "hist_hidden_curricula", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
-  async function loadPage(force) {
+  // Batch 3-fix (E.7): requests other people send while the dashboard is open (year-of-birth changes, account
+  // deletions) are loaded again every time their page is opened, and when the dashboard tab comes back to the front.
+  const FRESH = ["agechanges", "deletions"];
+  async function loadPage(force, fresh) {
     const need = NEEDS[S.page] || [];
-    const missing = need.filter((n) => force || S.data[n] === undefined);
+    const missing = need.filter((n) => force || S.data[n] === undefined || (fresh && FRESH.includes(n)));
     if (!missing.length) return render();
     S.busy = true; render();
     try {
@@ -1021,8 +1024,11 @@
     S.page = page; S.navOpen = false; S.drawer = null;
     if (tab) S.tab[page] = tab;
     if (location.hash.slice(1) !== page) history.replaceState(null, "", "#" + page);
-    loadPage(false);
+    loadPage(false, true);
   }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && S.user && (NEEDS[S.page] || []).some((n) => FRESH.includes(n))) loadPage(false, true);
+  });
 
   document.addEventListener("click", async (e) => {
     if (S.mode === "live" && S.user) unlockAudio();

@@ -787,6 +787,18 @@ class Backend {
     });
   }
 
+  /// Batch 3-fix (B.3): every change of my wallet (top-up, admin add / deduct, booking, refund, earning) as it
+  /// happens. A channel of its own, so an older server without it never stops the chat channel.
+  RealtimeChannel listenWallet(void Function() onChange) => db
+      .channel('dars-wallet-${uid ?? 'anon'}')
+      .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'wallet_transactions',
+          filter: uid == null ? null : PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'user_id', value: uid!),
+          callback: (_) => onChange())
+      .subscribe();
+
   Future<void> unlisten(RealtimeChannel ch) async {
     await Future<void>.delayed(Duration.zero); // see [closeChannel]
     await db.removeChannel(ch);

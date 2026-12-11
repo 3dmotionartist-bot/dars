@@ -76,7 +76,8 @@ class DarsMessagingService : FirebaseMessagingService() {
             )
             else -> if (!open) DarsNotify.notice(
                 this, DarsNotify.GENERAL, 60000 + (d["notification_id"] ?: body).hashCode().and(0xffff),
-                title, body, d["urgent"] == "true", mapOf("dars_open" to "notifications"),
+                // Batch 3-fix (E.6): which notification was tapped, so "age change to approve" opens the approval sheet.
+                title, body, d["urgent"] == "true", mapOf("dars_open" to "notifications", "dars_notification" to (d["notification_id"] ?: "")),
             )
         }
     }

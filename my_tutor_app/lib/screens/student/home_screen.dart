@@ -162,7 +162,7 @@ class HomeScreen extends StatelessWidget {
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 8,
-                childAspectRatio: 0.82,
+                childAspectRatio: subjectTileAspect, // Batch 3-fix (E.12): room for two-line names
                 children: [
                   for (final s in MockData.subjects.take(wide ? 16 : 8)) SubjectTile(s, onTap: () => shell?.go(1, subject: s.id)),
                 ],

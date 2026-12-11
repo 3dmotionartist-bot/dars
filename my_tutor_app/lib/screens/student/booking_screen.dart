@@ -195,7 +195,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: _optionBox(
+                    child: bookingOption(
                       selected: _hours == h,
                       onTap: () => setState(() => _hours = h),
                       top: '$h',
@@ -211,7 +211,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: _optionBox(
+                    child: bookingOption(
                       selected: _minutes == m,
                       onTap: () => setState(() => _minutes = m),
                       top: '$m ${context.tr('min')}',
@@ -617,23 +617,6 @@ class _BookingScreenState extends State<BookingScreen> {
 
   Widget _label(String s) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)));
 
-  Widget _optionBox({required bool selected, required VoidCallback onTap, required String top, required String bottom}) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primarySoft : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? AppColors.primary : AppColors.line, width: selected ? 1.6 : 1),
-          ),
-          child: Column(children: [
-            Text(top, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            Text(bottom, style: TextStyle(color: selected ? AppColors.primary : AppColors.text2, fontWeight: FontWeight.w700)),
-          ]),
-        ),
-      );
-
   Widget _line(String k, String v, {bool bold = false, Color? color}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [
@@ -739,3 +722,24 @@ List<({DateTime time, bool taken})> freeStartsOn(TutorSchedule? s, DateTime day,
   }
   return out;
 }
+
+/// One choice box of the booking steps (hours of a package, or minutes with the price).
+Widget bookingOption({required bool selected, required VoidCallback onTap, required String top, required String bottom}) => InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        // Batch 3-fix (E.12): a little room at the sides; a long price ("12,500 ل.س") shrinks instead of touching the edge.
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primarySoft : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: selected ? AppColors.primary : AppColors.line, width: selected ? 1.6 : 1),
+        ),
+        child: Column(children: [
+          FittedBox(fit: BoxFit.scaleDown, child: Text(top, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+          FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(bottom, key: const Key('option-price'), maxLines: 1, style: TextStyle(color: selected ? AppColors.primary : AppColors.text2, fontWeight: FontWeight.w700))),
+        ]),
+      ),
+    );

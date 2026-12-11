@@ -46,6 +46,11 @@ ok(/\["app_font", "s_font", "font", "s_font_h"\]/.test(app) && /\["hidden_curric
   && /\["tajawal", "Tajawal"\], \["plex", "IBM Plex Sans Arabic"\]/.test(app) && /rpc\("admin_setting_history", \{ p_key: name\.slice\(5\)/.test(app)
   && (app.match(/s_font: "/g) || []).length === 2 && (app.match(/s_curricula: "/g) || []).length === 2,
   "Batch 3: Settings → App font (Tajawal / IBM Plex Sans Arabic) and the curricula offered, each with the last change");
+// Batch 3-fix
+ok(/const FRESH = \["agechanges", "deletions"\]/.test(app) && /\(fresh && FRESH\.includes\(n\)\)/.test(app) && /loadPage\(false, true\);\n  \}/.test(app),
+  "Batch 3-fix (E.7): year-of-birth changes and deletion requests load again every time the Students page opens");
+ok(/addEventListener\("visibilitychange"[\s\S]{0,200}FRESH\.includes\(n\)\)\) loadPage\(false, true\)/.test(app),
+  "…and when the dashboard tab comes back to the front");
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
 console.log(`${n} dashboard checks passed`);

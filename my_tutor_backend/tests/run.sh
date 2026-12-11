@@ -31,6 +31,7 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1b.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/round_i1c.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch2.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch3.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch3fix.sql"
 # Batch 3: the migration is safe to run a second time
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261209000029_batch3.sql" >/dev/null && echo "ok   batch 3 migration runs twice without error"
 # Round I1c: the migration is safe to run a second time
