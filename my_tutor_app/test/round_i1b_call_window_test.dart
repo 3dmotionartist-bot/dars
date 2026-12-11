@@ -54,7 +54,7 @@ void main() {
     });
     test('no booked lesson', () {
       expect(callsClosedText(const CallWindow(allowed: false), ar: false, now: now),
-          'Calls open at the lesson time. You have no booked lesson with this person.');
+          'Calls open at the lesson time. You have no upcoming lesson with this person.');
     });
     test('the notice in the call when the lesson time is over', () {
       expect(lessonEndedText(10, ar: false), 'The lesson time is over. The call will close in 10 minutes.');

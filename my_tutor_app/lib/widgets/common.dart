@@ -83,6 +83,21 @@ String ago(BuildContext c, DateTime d) {
   return c.isAr ? 'منذ ${h ~/ 24} يوم' : '${h ~/ 24}d';
 }
 
+/// Batch 2-fix: a message that stays on screen until "OK" (a short bar at the bottom was easy to miss).
+Future<void> showNotice(BuildContext context, {required String title, required String text, IconData icon = Icons.info_outline_rounded}) {
+  final ar = Directionality.of(context) == TextDirection.rtl;
+  return showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      key: const Key('notice-dialog'),
+      icon: Icon(icon, color: AppColors.primary, size: 32),
+      title: Text(title, textAlign: TextAlign.center),
+      content: Text(text, textAlign: TextAlign.center, style: const TextStyle(height: 1.5)),
+      actions: [TextButton(key: const Key('notice-ok'), onPressed: () => Navigator.pop(c), child: Text(ar ? 'حسناً' : 'OK'))],
+    ),
+  );
+}
+
 void toast(BuildContext context, String text, {IconData icon = Icons.check_circle_rounded}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

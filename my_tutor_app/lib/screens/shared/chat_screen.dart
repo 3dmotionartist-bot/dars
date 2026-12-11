@@ -69,7 +69,11 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  void _callsClosed(BuildContext context) => toast(context, callsClosedText(_calls, ar: context.isAr));
+  // Batch 2-fix: a clear message in the middle of the screen (the bar at the bottom looked like "nothing happened").
+  void _callsClosed(BuildContext context) => showNotice(context,
+      title: context.isAr ? 'المكالمات مغلقة الآن' : 'Calls are closed now',
+      text: callsClosedText(_calls, ar: context.isAr),
+      icon: Icons.phone_disabled_rounded);
 
   @override
   void initState() {

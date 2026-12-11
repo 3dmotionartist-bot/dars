@@ -44,7 +44,7 @@ import '../services/url_fragment.dart';
 import '../screens/shared/account_security.dart';
 import 'poll_policy.dart';
 import 'tutor_lookup.dart';
-import '../widgets/common.dart' show Money;
+import '../widgets/common.dart' show Money, showNotice;
 
 /// Lets the state show short messages (errors, confirmations) from anywhere.
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -2794,9 +2794,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Posts a message to the server after everything sent before it in this chat.
-  Future<void> _push(Conversation c, Message m) => _inOrder(c, () => _pushNow(c, m));
+  /// Sends a message; true when the server saved it.
+  Future<bool> _push(Conversation c, Message m) => _inOrder(c, () => _pushNow(c, m));
 
-  Future<void> _pushNow(Conversation c, Message m) async {
+  Future<bool> _pushNow(Conversation c, Message m) async {
     // One id per message, kept on every retry, so the server never stores it twice.
     if (m.clientId == null) {
       final i = c.messages.indexOf(m);
@@ -2824,6 +2825,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         c.messages[i] = server.withPreviewOf(m);
       }
       notifyListeners();
+      return true;
     } catch (e) {
       // Kept in the chat with a red "!" — tap to retry (also retried when the connection is back).
       final i = c.messages.indexOf(m);
@@ -2834,6 +2836,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         _refused.add(failed); // retried only when the user taps it
         _error(e);
       }
+      return false;
     }
   }
 
@@ -2895,7 +2898,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> _callsOpen(Conversation c) async {
     if (!live) return true;
     final w = await chatCallWindow(c.id);
-    if (!w.allowed) say(callsClosedText(w, ar: locale.languageCode == 'ar'), bad: true);
+    if (!w.allowed) {
+      final ctx = navigatorKey.currentContext;
+      final text = callsClosedText(w, ar: locale.languageCode == 'ar');
+      if (ctx != null && ctx.mounted) {
+        await showNotice(ctx, title: _t('المكالمات مغلقة الآن', 'Calls are closed now'), text: text, icon: Icons.phone_disabled_rounded);
+      } else {
+        say(text, bad: true);
+      }
+    }
     return w.allowed;
   }
 
@@ -2950,7 +2961,19 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     c.messages.add(m);
     if (conversations.remove(c)) conversations.insert(0, c);
     notifyListeners();
-    if (live) await _push(c, m);
+    // Batch 2-fix: the call screen opens only once the call message is saved; otherwise the other person was
+    // never called and the screen waited for nobody ("preparing" for an hour on 6 Dec).
+    if (live && !await _push(c, m)) {
+      final ctx = navigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        await showNotice(ctx,
+            title: _t('لم يتم الاتصال', 'The call was not made'),
+            text: _t('لم تصل دعوة المكالمة إلى الطرف الآخر. تأكد من الإنترنت ثم حاول مرة أخرى.',
+                'The call did not reach the other person. Check the internet and try again.'),
+            icon: Icons.phone_disabled_rounded);
+      }
+      return;
+    }
     _roomConv[room] = c;
     await joinCall(room: room, video: video, peer: _nameOf(c.name), outgoing: true, direct: true);
   }
