@@ -303,6 +303,10 @@ class RatingRow extends StatelessWidget {
       ]);
 }
 
+/// Width ÷ height of a subject tile: 62 px icon + 6 + two lines of 12.5 px text (height 1.2) fit in a
+/// 74 px-wide tile on a 360 px phone (74 / 0.7 = 105 px ≥ 62 + 6 + 30 + 2).
+const subjectTileAspect = 0.7;
+
 class SubjectTile extends StatelessWidget {
   final Subject subject;
   final VoidCallback onTap;
@@ -323,7 +327,13 @@ class SubjectTile extends StatelessWidget {
           child: Icon(subject.icon, color: subject.color, size: 30),
         ),
         const SizedBox(height: 6),
-        Text(subject.name.of(context), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+        // Batch 3-fix (E.12): long names ("اللغة الإنجليزية", "اختبارات دولية") take two lines instead of "…".
+        Text(subject.name.of(context),
+            key: const Key('subject-name'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.2)),
       ]),
     );
   }

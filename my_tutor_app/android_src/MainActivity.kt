@@ -147,7 +147,11 @@ class MainActivity : FlutterActivity() {
         // A tapped chat / reminder / notice notification: which screen to open.
         val open = i?.getStringExtra("dars_open") ?: ""
         if (open.isNotEmpty()) {
-            pendingOpen = mapOf("open" to open, "conversation_id" to (i?.getStringExtra("conversation_id") ?: ""))
+            pendingOpen = mapOf(
+                "open" to open,
+                "conversation_id" to (i?.getStringExtra("conversation_id") ?: ""),
+                "notification_id" to (i?.getStringExtra("dars_notification") ?: ""),
+            )
         }
     }
 

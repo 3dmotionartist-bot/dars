@@ -20,7 +20,8 @@ class AppFont {
   /// Before the app starts: the font saved at the last start. On the web, "?font=plex" previews a font.
   static Future<void> load({Map<String, String> query = const {}}) async {
     final preview = query['font'];
-    if (preview == tajawal || preview == plex) {
+    previewing = preview == tajawal || preview == plex;
+    if (previewing) {
       family = familyOf(preview);
       return;
     }
@@ -31,6 +32,29 @@ class AppFont {
       family = 'Tajawal';
     }
   }
+
+  /// A web "?font=" preview is shown: the server setting is not used.
+  static bool previewing = false;
+
+  /// Batch 3-fix (E.11): at start, the setting as it is on the server now, so a font chosen in Admin → Settings
+  /// shows at the very next opening (it took two before). Waits at most [wait]; without an answer by then
+  /// (slow or no internet) the saved font is used, and a late answer is kept for the opening after.
+  static Future<void> fetchNow(Future<Object?> Function() read, {Duration wait = startWait}) async {
+    if (previewing) return;
+    final got = read().then<Object?>((v) async {
+      await remember(v);
+      return v;
+    });
+    try {
+      final v = await got.timeout(wait);
+      if (v != null) family = familyOf(v);
+    } catch (_) {
+      got.ignore(); // late or failed: the saved font stays for this opening
+    }
+  }
+
+  /// How long the start waits for the font setting.
+  static const startWait = Duration(milliseconds: 1500);
 
   /// The setting read from the server: kept for the next opening.
   static Future<void> remember(Object? value) async {

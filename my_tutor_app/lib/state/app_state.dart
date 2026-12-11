@@ -39,6 +39,8 @@ import '../services/desktop_shell.dart';
 import '../services/pay_from_balance.dart';
 import '../services/call_window.dart';
 import '../services/app_font.dart';
+import '../services/push_open.dart';
+import '../services/debounce.dart';
 import '../services/password_rules.dart';
 import '../services/url_fragment.dart';
 import '../screens/shared/account_security.dart';
@@ -51,6 +53,9 @@ final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 /// Lets the state show the incoming-call pop-up from anywhere.
 final navigatorKey = GlobalKey<NavigatorState>();
+
+/// Batch 3-fix (B.3): a burst of wallet rows (a booking writes several) is reloaded once, this long after the last.
+const walletReloadDelay = Duration(milliseconds: 600);
 
 /// Single app-wide store.
 /// DEMO mode (config.dart empty): works offline with sample data.
@@ -878,6 +883,20 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Payment method value for a pay-to key ('bank' → 'bank_transfer').
   static String methodValue(String key) => key == 'bank' ? 'bank_transfer' : key;
 
+  /// Batch 3-fix (B.3): the balance and history again (wallet screen opened or pulled, a wallet change came in).
+  /// For every account type: students' balance, tutors' earnings.
+  Future<void> reloadWallet() async {
+    if (!live || _b.uid == null) return;
+    try {
+      await _loadWallet();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// A wallet change arrived live: one reload for a burst of rows (a booking writes several).
+  late final _walletChanged = Debounced(walletReloadDelay, () => unawaited(reloadWallet()));
+  RealtimeChannel? _walletChannel;
+
   /// Reloads the balance (the booking screen calls it so a credit added a moment ago shows at once).
   Future<void> refreshWallet() async {
     if (!live || role == UserRole.tutor) return;
@@ -1381,6 +1400,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         },
       );
     } catch (_) {}
+    try {
+      _walletChannel = _b.listenWallet(() {
+        if (current()) _walletChanged();
+      });
+    } catch (_) {}
     _schedulePoll();
   }
 
@@ -1429,6 +1453,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final ch = _channel;
     _channel = null;
     if (ch != null) _b.unlisten(ch).catchError((_) {});
+    _walletChanged.cancel();
+    final w = _walletChannel;
+    _walletChannel = null;
+    if (w != null) _b.unlisten(w).catchError((_) {});
   }
 
   /// Same message, local copy vs. the server's row (files by their stored path, others by text + kind).
@@ -2255,11 +2283,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final tutor = role == UserRole.tutor;
     // Batch 3 (3.3): a year-of-birth change — parents decide it, the child sees the result in Edit profile.
     if (d['type'] == 'age_change') {
-      await loadAgeChanges();
-      final ctx = navigatorKey.currentContext;
-      if (ctx != null && role == UserRole.parent && ctx.mounted) {
-        showModalBottomSheet<void>(context: ctx, showDragHandle: true, isScrollControlled: true, builder: (_) => const AgeApprovalsSheet());
-      }
+      await openAgeApprovals();
       return;
     }
     final convId = '${d['conversation_id'] ?? ''}';
@@ -2290,6 +2314,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       tutor ? goTutorTab(0) : goTab(0);
     } else if (d['call'] == true) {
       tutor ? goTutorTab(3) : goTab(4);
+    }
+  }
+
+  /// The type saved with one of my notifications (by its server id), null when it is not in the list.
+  String? _notificationType(String id) {
+    for (final n in notifications) {
+      if ('${n.remoteId}' == id) return '${n.data['type'] ?? ''}';
+    }
+    return null;
+  }
+
+  /// Batch 3 (3.3) / 3-fix (E.6): a parent's "age change to approve" — from the bell or the phone's notification.
+  Future<void> openAgeApprovals() async {
+    await loadAgeChanges();
+    final ctx = navigatorKey.currentContext;
+    if (ctx != null && role == UserRole.parent && ctx.mounted) {
+      showModalBottomSheet<void>(context: ctx, showDragHandle: true, isScrollControlled: true, builder: (_) => const AgeApprovalsSheet());
     }
   }
 
@@ -3431,13 +3472,28 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final o = await Push.takeOpen();
     if (o == null || !loggedIn) return;
     final id = o['conversation_id'] ?? '';
-    if (o['open'] == 'chat' && id.isNotEmpty) {
-      for (final c in conversations) {
-        if (c.id == id) {
-          openChatRoute?.call(c);
+    final nid = o['notification_id'] ?? '';
+    if (nid.isNotEmpty && _notificationType(nid) == null) {
+      try {
+        await _loadNotifications(); // opened cold: the list may not be here yet
+      } catch (_) {}
+    }
+    switch (pushOpenTarget(o, _notificationType)) {
+      case PushOpenTarget.chat:
+        for (final c in conversations) {
+          if (c.id == id) {
+            openChatRoute?.call(c);
+            return;
+          }
+        }
+      case PushOpenTarget.ageApprovals:
+        navigatorKey.currentState?.popUntil((r) => r.isFirst);
+        if (role == UserRole.parent) {
+          await openAgeApprovals();
           return;
         }
-      }
+      case PushOpenTarget.notifications:
+        break;
     }
     navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()));
   }

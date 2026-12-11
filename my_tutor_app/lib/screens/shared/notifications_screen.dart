@@ -17,7 +17,13 @@ class NotificationsScreen extends StatelessWidget {
         backgroundColor: AppColors.surface,
         surfaceTintColor: AppColors.surface,
         title: Text(context.tr('notifications'), style: const TextStyle(fontWeight: FontWeight.w800)),
-        actions: [if (app.unreadNotifications > 0) TextButton(onPressed: app.markAllNotificationsRead, child: Text(context.tr('mark_read')))],
+        // Batch 3-fix (E.12): an icon on narrow phones / large system text, so the title is not cut ("الإشعا…").
+        actions: [
+          if (app.unreadNotifications > 0)
+            MediaQuery.of(context).size.width < 420 || MediaQuery.textScalerOf(context).scale(10) > 11
+                ? IconButton(key: const Key('mark-read'), tooltip: context.tr('mark_read'), onPressed: app.markAllNotificationsRead, icon: const Icon(Icons.done_all_rounded))
+                : TextButton(key: const Key('mark-read'), onPressed: app.markAllNotificationsRead, child: Text(context.tr('mark_read'))),
+        ],
       ),
       body: app.notifications.isEmpty
           ? EmptyState(icon: Icons.notifications_off_outlined, title: context.tr('no_notifications'), body: '')

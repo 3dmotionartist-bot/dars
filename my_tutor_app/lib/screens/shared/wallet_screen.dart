@@ -9,8 +9,22 @@ import '../../widgets/common.dart';
 import 'transfer_screens.dart';
 
 /// Student wallet: balance, add credit (transfer + receipt), refund request, payment history.
-class WalletScreen extends StatelessWidget {
+class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
+
+  @override
+  State<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends State<WalletScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Batch 3-fix (B.3): the balance as it is now on the server (an admin deduction a moment ago included).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<AppState>().reloadWallet();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +34,10 @@ class WalletScreen extends StatelessWidget {
       appBar: AppBar(backgroundColor: AppColors.surface, surfaceTintColor: AppColors.surface, title: Text(context.tr('wallet'), style: const TextStyle(fontWeight: FontWeight.w800))),
       body: MaxWidth(
         max: 720,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: RefreshIndicator(
+          key: const Key('wallet-refresh'),
+          onRefresh: app.reloadWallet,
+          child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
@@ -84,6 +101,7 @@ class WalletScreen extends StatelessWidget {
               ),
             ),
         ]),
+        ),
       ),
     );
   }
