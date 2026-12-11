@@ -305,7 +305,6 @@ class _BookingScreenState extends State<BookingScreen> {
                   backgroundColor: Colors.white,
                   side: BorderSide(color: sel ? AppColors.primary : AppColors.line),
                   labelStyle: TextStyle(
-                    fontFamily: 'Cairo',
                     fontWeight: FontWeight.w700,
                     color: sel ? Colors.white : (taken ? AppColors.text3 : AppColors.ink),
                     decoration: taken ? TextDecoration.lineThrough : null,

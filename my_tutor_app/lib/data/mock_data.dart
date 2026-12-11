@@ -28,7 +28,8 @@ class MockData {
     StudyLevel('adult', L('مهنيون وبالغون', 'Adults & professionals'), Icons.work_rounded, 1.3),
   ];
 
-  static const curricula = <Option>[
+  /// Batch 3 (05.3): every curriculum Dars knows (names for old choices); the ones offered are [curricula].
+  static const allCurricula = <Option>[
     Option('syrian', L('المنهج السوري', 'Syrian curriculum')),
     Option('saudi', L('المنهج السعودي', 'Saudi curriculum')),
     Option('uae', L('المنهج الإماراتي', 'UAE curriculum')),
@@ -39,6 +40,19 @@ class MockData {
     Option('ib', L('البكالوريا الدولية IB', 'International Baccalaureate')),
     Option('other', L('غير ذلك', 'Other')),
   ];
+
+  /// Hidden at launch (owner, 10 Dec); Admin → Settings can show them again ("hidden_curricula").
+  static const launchHiddenCurricula = ['saudi', 'uae', 'egyptian', 'jordanian', 'american'];
+
+  /// The curricula offered in sign-up, registration and search (set from the server at start).
+  static List<Option> curricula = curriculaShown(launchHiddenCurricula);
+
+  /// The offered list: all but [hidden]; a curriculum in [keep] (an earlier choice) stays visible.
+  static List<Option> curriculaShown(Iterable<String> hidden, {Iterable<String> keep = const []}) {
+    final h = hidden.toSet()..removeAll(keep);
+    final list = [for (final c in allCurricula) if (!h.contains(c.id)) c];
+    return list.isEmpty ? [for (final c in allCurricula) if (c.id == 'other') c] : list;
+  }
 
   static const popular = <L>[
     L('IELTS', 'IELTS'),

@@ -60,6 +60,7 @@
       s_turn_user: "TURN — اسم المستخدم", s_turn_user_h: "من حسابك المجاني في Metered أو Cloudflare",
       s_turn_pass: "TURN — كلمة المرور (credential)", s_turn_pass_h: "تُرسل للتطبيق عند المكالمة فقط",
       s_guarantee: "ضمان الساعة الأولى", s_guarantee_h: "استرداد كامل عند عدم الرضا",
+      s_font: "خط التطبيق", s_font_h: "يُطبَّق عند فتح التطبيق في المرة التالية.", s_curricula: "المناهج المعروضة", s_curricula_h: "المنهج غير المحدَّد يختفي من التسجيل والبحث، ويبقى عند من اختاره من قبل.",
       pw_show: "إظهار كلمة المرور", pw_hide: "إخفاء كلمة المرور", age_changes: "تغيير سنة الميلاد (من أقل من 18 إلى 18+)", age_from_to: "من → إلى", age_waits_for: "بانتظار", age_by_parent: "وليّ الأمر (لم يقرّر بعد)", age_by_admin: "فريق درس", age_refuse_q: "تبقى سنة الميلاد القديمة ويُبلَّغ المستخدم.", parent: "وليّ الأمر",
       saved: "تم الحفظ", done: "تم", error: "حدث خطأ", login_t: "دخول الإدارة", email: "البريد الإلكتروني", password: "كلمة المرور", signin: "دخول",
       not_admin: "هذا الحساب ليس حساب مدير", menu: "القائمة", ago_now: "الآن", ago_m: "د", ago_h: "س", ago_d: "يوم",
@@ -126,6 +127,7 @@
       s_turn_user: "TURN username", s_turn_user_h: "From your free Metered or Cloudflare account",
       s_turn_pass: "TURN credential", s_turn_pass_h: "Sent to the app only when a call starts",
       s_guarantee: "First-hour guarantee", s_guarantee_h: "Full refund if not satisfied",
+      s_font: "App font", s_font_h: "Used the next time the app is opened.", s_curricula: "Curricula offered", s_curricula_h: "An unticked curriculum disappears from sign-up and search, and stays for those who chose it before.",
       pw_show: "Show password", pw_hide: "Hide password", age_changes: "Year-of-birth changes (under 18 → 18+)", age_from_to: "From → to", age_waits_for: "Waiting for", age_by_parent: "Parent (not decided yet)", age_by_admin: "Dars team", age_refuse_q: "The old year stays and the user is told.", parent: "Parent",
       saved: "Saved", done: "Done", error: "Something went wrong", login_t: "Admin sign in", email: "Email", password: "Password", signin: "Sign in",
       not_admin: "This account is not an admin", menu: "Menu", ago_now: "now", ago_m: "m", ago_h: "h", ago_d: "d",
@@ -309,6 +311,7 @@
       conversations: () => sb.from("admin_conversations").select("*").order("last_message_at", { ascending: false }).limit(500),
       flags: () => sb.from("admin_message_flags").select("*").order("created_at", { ascending: false }).limit(500),
       deletions: () => sb.from("admin_account_deletions").select("*").eq("status", "waiting").order("delete_after"),
+      curricula: () => sb.from("curricula").select("*").order("sort"),
       agechanges: () => sb.from("admin_age_changes").select("*").eq("status", "waiting").order("created_at"),
     };
     return {
@@ -323,6 +326,9 @@
         if (name === "reports") {
           const rows = must(await sb.from("reports").select("*, reporter:profiles!reporter_id(full_name)").order("created_at", { ascending: false }).limit(300));
           return rows.map((r) => ({ ...r, reporter_name: r.reporter?.full_name, target_label: r.target_type === "lesson" ? "#" + r.target_id.slice(0, 8) : r.target_id.slice(0, 8) }));
+        }
+        if (name.startsWith("hist_")) {
+          try { return await rpc("admin_setting_history", { p_key: name.slice(5), p_limit: 1 }); } catch (_) { return []; }
         }
         if (name === "calls_history") {
           try { return await rpc("admin_setting_history", { p_key: "chat_calls_anytime", p_limit: 1 }); } catch (_) { return []; } // before the Round I1b database step
@@ -373,7 +379,7 @@
   const NEEDS = {
     overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
-    leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "calls_history"],
+    leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "calls_history", "hist_app_font", "hist_hidden_curricula", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
   async function loadPage(force) {
@@ -697,6 +703,8 @@
     ["earnings_hold_hours", "s_hold", "int", "s_hold_h"], ["bookable_without_hours", "s_no_hours", "bool", "s_no_hours_h"], ["tutor_lessons_computer_only", "s_comp_only", "bool", "s_comp_only_h"],
     ["chat_calls_anytime", "s_calls", "calls", "s_calls_h"], ["chat_call_grace_minutes", "s_calls_grace", "int", "s_calls_grace_h"],
     ["min_app_build", "s_min_build", "int"],
+    // Batch 3: the app font and the curricula offered (each with "last change: name · time")
+    ["app_font", "s_font", "font", "s_font_h"], ["hidden_curricula", "s_curricula", "curricula", "s_curricula_h"],
     ["terms_version", "s_terms_version", "int"], ["phone_signin", "s_phone_signin", "text"],
   ];
   // Round I1b (1.2): who changed "Calls in chat" last, and when.
@@ -712,13 +720,32 @@
     const on = phoneExceptions().includes(String(id));
     return `<button class="btn${on ? " good" : ""}" data-act="phone-lessons" data-id="${esc(id)}" title="${esc(t("phone_lessons_h"))}">${t(on ? "phone_lessons_on" : "phone_lessons_off")}</button>`;
   }
+  // Batch 3: who changed a setting last, and when (app font, curricula).
+  function lastChange(key, show) {
+    const h = (S.data["hist_" + key] || [])[0];
+    return h ? `<small class="muted">${t("changed_by")} ${esc(h.changed_by)} · ${fmtDateTime(h.changed_at)}${show ? " → " + esc(show(h.value)) : ""}</small>` : "";
+  }
+  const FONTS = [["tajawal", "Tajawal"], ["plex", "IBM Plex Sans Arabic"]];
+  const fontName = (v) => (FONTS.find((f) => f[0] === String(v ?? "").replace(/"/g, "")) || FONTS[0])[1];
+  const hiddenCurricula = () => { const v = (S.data.settings || {}).hidden_curricula; return Array.isArray(v) ? v.map(String) : []; };
+  function curriculaBoxes(key) {
+    const hidden = hiddenCurricula();
+    const list = S.data.curricula || [];
+    if (!list.length) return `<div id="set-${key}" class="muted small">${S.err.curricula ? esc(S.err.curricula) : "—"}</div>`;
+    return `<div id="set-${key}" class="checks" style="display:flex;flex-wrap:wrap;gap:6px 16px">${list.map((c) =>
+      `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-cur="${esc(c.id)}" ${hidden.includes(String(c.id)) ? "" : "checked"}>${esc(S.lang === "ar" ? c.name_ar : c.name_en)}</label>`).join("")}</div>`;
+  }
   function pageConfig() {
     const s = S.data.settings || {};
     return `<form class="panel" id="settings-form"><div class="panel-head"><h2>${t("config")}</h2></div><div class="panel-body form-grid">
       ${SETTINGS.map(([key, label, kind, help]) => {
         const v = s[key];
         const on = v === true || v === "true";
-        const input = kind === "calls"
+        const input = kind === "font"
+          ? `<select class="input" id="set-${key}" name="${key}">${FONTS.map(([id, name]) => `<option value="${id}" ${fontName(v) === name ? "selected" : ""}>${name}</option>`).join("")}</select>${lastChange(key, fontName)}`
+          : kind === "curricula"
+          ? `${curriculaBoxes(key)}${lastChange(key)}`
+          : kind === "calls"
           ? `<select class="input" id="set-${key}" name="${key}"><option value="false" ${on ? "" : "selected"}>${t("calls_lesson_only")}</option><option value="true" ${on ? "selected" : ""}>${t("calls_any_time")}</option></select>${callsHistory()}`
           : kind === "bool"
           ? `<select class="input" id="set-${key}" name="${key}"><option value="true" ${v === true || v === "true" ? "selected" : ""}>✓</option><option value="false" ${v === false || v === "false" ? "selected" : ""}>✗</option></select>`
@@ -1137,16 +1164,21 @@
     } else if (f.id === "settings-form") {
       const out = {};
       SETTINGS.forEach(([key, , kind]) => {
+        if (kind === "curricula") {
+          const boxes = [...document.querySelectorAll(`#set-${key} input[data-cur]`)];
+          if (boxes.length) out[key] = boxes.filter((b) => !b.checked).map((b) => b.dataset.cur);
+          return;
+        }
         const raw = document.getElementById("set-" + key).value;
         out[key] = kind === "pct" ? Number(raw) / 100 : kind === "int" ? (parseInt(raw, 10) || 0) : kind === "num" ? (Number(raw) || 0) : (kind === "bool" || kind === "calls") ? raw === "true" : raw.trim();
       });
       if (!["off", "sms", "whatsapp"].includes(out.phone_signin)) out.phone_signin = "off";
       // save only what changed, so the audit log (who changed what, when) stays readable
       const old = S.data.settings || {};
-      const same = (a, b) => String(a ?? "") === String(b ?? "");
+      const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "") || String(a ?? "") === String(b ?? "");
       const changed = Object.fromEntries(Object.entries(out).filter(([k, v]) => !same(old[k], v)));
       if (!Object.keys(changed).length) return toast(t("saved"));
-      act(() => api.saveSettings(changed), ["settings", "calls_history"], t("saved"));
+      act(() => api.saveSettings(changed), ["settings", "calls_history", "hist_app_font", "hist_hidden_curricula"], t("saved"));
     } else if (f.id === "login-form") {
       const email = document.getElementById("login-email").value, password = document.getElementById("login-pass").value;
       const { data, error } = await sb.auth.signInWithPassword({ email, password });

@@ -105,8 +105,18 @@ select set_config('request.jwt.claims', '{"role":"anon"}', false);
 select t_err(format('select change_birth_year(%s)', :yr - 20), 'permission denied', 'a visitor cannot call it');
 reset role;
 
-\echo '--- Batch 3 (05.3) curricula'
-select t_ok((select bool_and(active) from curricula), 'all curricula are offered until the owner hides some');
+\echo '--- Batch 3 (05.3 / 3.4) curricula and font settings'
+select t_ok((select value from app_settings where key = 'hidden_curricula') = '["saudi", "uae", "egyptian", "jordanian", "american"]'::jsonb,
+  'launch: Syrian, IGCSE, IB and Other are offered; the rest are hidden');
+select t_ok((select value from app_settings where key = 'app_font') = '"tajawal"'::jsonb, 'the app font is Tajawal');
+set role anon;
+select t_ok((select count(*) from app_settings where key in ('hidden_curricula', 'app_font')) = 2, 'a visitor (sign-in screen) can read both');
+reset role;
+select t_as(:'admin'); set role authenticated;
+select admin_set_setting('app_font', '"plex"'::jsonb);
+select t_ok((select changed_by from admin_setting_history('app_font', 1)) = (select full_name from profiles where id = :'admin'), 'a font change shows who made it');
+select admin_set_setting('app_font', '"tajawal"'::jsonb);
+reset role;
 
 \echo '--- Batch 3 (8.4) search by level and curriculum'
 reset role;

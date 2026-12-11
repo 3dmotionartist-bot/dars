@@ -201,7 +201,7 @@ class _TutorRegistrationScreenState extends State<TutorRegistrationScreen> {
                 selected: _subjects.contains(s.id),
                 showCheckmark: false,
                 selectedColor: AppColors.primary,
-                labelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600, color: _subjects.contains(s.id) ? Colors.white : AppColors.ink),
+                labelStyle: TextStyle(fontWeight: FontWeight.w600, color: _subjects.contains(s.id) ? Colors.white : AppColors.ink),
                 onSelected: (v) => setState(() {
                   if (v && _subjects.length < 3) {
                     _subjects.add(s.id);
@@ -215,13 +215,17 @@ class _TutorRegistrationScreenState extends State<TutorRegistrationScreen> {
           Text(context.tr('wiz_curriculum'), style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final c in MockData.curricula)
+            for (final c in [
+              ...MockData.curricula,
+              for (final o in MockData.allCurricula)
+                if (_curricula.contains(o.id) && !MockData.curricula.contains(o)) o, // an earlier, now hidden choice
+            ])
               FilterChip(
                 label: Text(c.name.of(context)),
                 selected: _curricula.contains(c.id),
                 selectedColor: AppColors.primarySoft,
                 checkmarkColor: AppColors.primary,
-                labelStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600),
+                labelStyle: const TextStyle(fontWeight: FontWeight.w600),
                 onSelected: (v) => setState(() => v ? _curricula.add(c.id) : _curricula.remove(c.id)),
               ),
           ]),

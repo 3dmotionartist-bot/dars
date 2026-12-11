@@ -1,6 +1,7 @@
 -- Batch 3 (9 Dec 2026): account and look.
 --   3.3  change the year of birth from Edit profile (under 18 → 18+ waits for a parent / admin approval)
 --   05.3 curricula offered at launch (hidden ones stay for tutors who chose them)
+--   3.4  the app font (Tajawal, or IBM Plex Sans Arabic)
 --   8.4  tutor search: filter by study level and curriculum
 -- Safe to run more than once; deletes no data.
 
@@ -173,9 +174,14 @@ insert into server_texts (id, pattern, ar) values
 on conflict (id) do update set pattern = excluded.pattern, ar = excluded.ar;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 05.3 Curricula offered at launch: hidden ones are not offered any more, but stay for tutors who chose them.
+-- 05.3 Curricula offered at launch (owner, 10 Dec: Syrian, IGCSE, IB, Other) and 3.4 the app font (Tajawal).
+-- Both are settings, changed in Admin → Settings (with "last change: name · time"). A hidden curriculum stays
+-- for the tutors and students who chose it. A second run keeps whatever the admin has set since.
 -- ─────────────────────────────────────────────────────────────────────────────
-alter table curricula add column if not exists active boolean not null default true;
+insert into app_settings (key, value) values
+  ('hidden_curricula', '["saudi", "uae", "egyptian", "jordanian", "american"]'::jsonb),
+  ('app_font', '"tajawal"'::jsonb)
+on conflict (key) do nothing;
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 8.4 Tutor search: study level and curriculum. A tutor with no level prices / no curricula teaches all.

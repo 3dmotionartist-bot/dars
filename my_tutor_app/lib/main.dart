@@ -12,6 +12,7 @@ import 'screens/shared/update_required_screen.dart';
 import 'screens/student/student_shell.dart';
 import 'screens/tutor/tutor_shell.dart';
 import 'services/crash_report.dart';
+import 'services/app_font.dart';
 import 'services/desktop_shell.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
@@ -23,6 +24,8 @@ Future<void> main(List<String> args) async {
   if (!kIsWeb) SystemChrome.setPreferredOrientations(uprightOnly);
   // Batch 2 (11.1): Windows app — tray icon, close-to-tray, Windows notifications (nothing elsewhere).
   await DesktopShell.I.init(args);
+  // Batch 3 (3.4): the font chosen in Admin → Settings at the last start (Tajawal by default).
+  await AppFont.load(query: kIsWeb ? Uri.base.queryParameters : const {});
   runApp(ChangeNotifierProvider(create: (_) => AppState(), child: const DarsApp()));
 }
 

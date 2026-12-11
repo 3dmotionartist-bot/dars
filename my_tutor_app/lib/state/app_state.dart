@@ -38,6 +38,7 @@ import '../services/desktop_rules.dart';
 import '../services/desktop_shell.dart';
 import '../services/pay_from_balance.dart';
 import '../services/call_window.dart';
+import '../services/app_font.dart';
 import '../services/password_rules.dart';
 import '../services/url_fragment.dart';
 import '../screens/shared/account_security.dart';
@@ -224,7 +225,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     messengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(text, style: const TextStyle(fontFamily: 'Cairo')),
+        content: Text(text, style: const TextStyle()),
         backgroundColor: bad ? const Color(0xFFE5484D) : null,
         behavior: SnackBarBehavior.floating,
       ));
@@ -276,6 +277,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       CrashReport.send = _b.reportError;
     }
     checkAppVersion();
+    unawaited(_loadLook()); // Batch 3: font and curricula chosen in Admin → Settings
     await _takeRecoveryLink(); // Batch 3 (3.2): the web app was opened from a password-reset link
     try {
       await _loadTutors();
@@ -315,6 +317,20 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     Future.delayed(const Duration(milliseconds: 1500), checkLaunchLink);
     if (_recovery != RecoveryLink.none) Future.delayed(const Duration(milliseconds: 600), _showRecovery);
     if (loggedIn) unawaited(loadAgeChanges());
+  }
+
+  // ---- Batch 3 (3.4 / 05.3): look chosen in Admin → Settings ----
+  Future<void> _loadLook() async {
+    try {
+      await AppFont.remember(await _b.setting('app_font')); // used from the next opening
+    } catch (_) {}
+    try {
+      final hidden = await _b.setting('hidden_curricula');
+      if (hidden is List) {
+        MockData.curricula = MockData.curriculaShown([for (final h in hidden) '$h'], keep: [curriculumId]);
+        notifyListeners();
+      }
+    } catch (_) {}
   }
 
   // ---- Batch 3 (3.2): password reset link (web app) ----

@@ -117,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: DropdownButton<String>(
                       value: _code,
                       items: [
-                        for (final c in _countries) DropdownMenuItem(value: c[1], child: Text('${c[0]}  ${c[1]}', style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600))),
+                        for (final c in _countries) DropdownMenuItem(value: c[1], child: Text('${c[0]}  ${c[1]}', style: const TextStyle(fontWeight: FontWeight.w600))),
                       ],
                       onChanged: (v) => setState(() => _code = v ?? _code),
                     ),

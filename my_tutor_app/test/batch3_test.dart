@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_tutor_app/data/mock_data.dart';
 import 'package:my_tutor_app/l10n.dart';
+import 'package:my_tutor_app/services/app_font.dart';
 import 'package:my_tutor_app/services/password_rules.dart';
 import 'package:my_tutor_app/widgets/password_field.dart';
 
@@ -72,6 +74,30 @@ void main() {
       expect(needsEmailForPassword(null), isTrue);
       expect(needsEmailForPassword(''), isTrue);
       expect(needsEmailForPassword('a@b.co'), isFalse);
+    });
+  });
+
+  group('3.4 the app font', () {
+    test('Tajawal unless the setting says IBM Plex Sans Arabic', () {
+      expect(AppFont.familyOf('tajawal'), 'Tajawal');
+      expect(AppFont.familyOf('plex'), 'IBMPlexSansArabic');
+      expect(AppFont.familyOf('"plex"'), 'IBMPlexSansArabic');
+      expect(AppFont.familyOf(null), 'Tajawal');
+      expect(AppFont.familyOf('anything'), 'Tajawal');
+    });
+  });
+
+  group('05.3 curricula offered', () {
+    test('at launch: Syrian, IGCSE, IB and Other', () {
+      expect(MockData.curricula.map((c) => c.id), ['syrian', 'british', 'ib', 'other']);
+    });
+    test('an earlier choice stays visible, every name is still known', () {
+      final shown = MockData.curriculaShown(MockData.launchHiddenCurricula, keep: ['saudi']);
+      expect(shown.map((c) => c.id), ['syrian', 'saudi', 'british', 'ib', 'other']);
+      expect(MockData.allCurricula.length, 9);
+    });
+    test('hiding everything still leaves "Other"', () {
+      expect(MockData.curriculaShown(MockData.allCurricula.map((c) => c.id)).map((c) => c.id), ['other']);
     });
   });
 }
