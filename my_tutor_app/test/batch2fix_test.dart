@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_tutor_app/screens/shared/live_call_screen.dart';
+import 'package:my_tutor_app/services/app_font.dart';
 import 'package:my_tutor_app/services/call_window.dart';
+import 'package:my_tutor_app/theme.dart';
 import 'package:my_tutor_app/widgets/common.dart';
 
 // Batch 2-fix: calls closed = a clear message that stays; the call screen never waits for ever.
@@ -32,5 +34,15 @@ void main() {
 
   test('"preparing" gives up after 30 seconds', () {
     expect(callStartTimeoutSeconds, 30);
+  });
+
+  test('the other bundled font draws the signs the main font lacks (→ ✓)', () {
+    final before = AppFont.family;
+    AppFont.family = 'Tajawal';
+    expect(AppFont.fallback, ['IBMPlexSansArabic']);
+    expect(buildTheme().textTheme.bodyMedium?.fontFamilyFallback, ['IBMPlexSansArabic']);
+    AppFont.family = 'IBMPlexSansArabic';
+    expect(AppFont.fallback, ['Tajawal']);
+    AppFont.family = before;
   });
 }

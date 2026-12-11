@@ -362,7 +362,7 @@ class _CodeScaffoldState extends State<_CodeScaffold> {
                           border: Border.all(color: i == code.length ? AppColors.primary : AppColors.line, width: i == code.length ? 2 : 1),
                         ),
                         child: Text(
-                          i < code.length ? (widget.obscure ? '●' : code[i]) : '',
+                          i < code.length ? (widget.obscure ? '•' : code[i]) : '',
                           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
                         ),
                       ),

@@ -33,6 +33,7 @@ ThemeData buildTheme() {
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: AppFont.family,
+    fontFamilyFallback: AppFont.fallback,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       primary: AppColors.primary,
@@ -62,7 +63,7 @@ ThemeData buildTheme() {
         minimumSize: const Size(0, 52),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: TextStyle(fontFamily: AppFont.family, fontWeight: FontWeight.w700, fontSize: 16),
+        textStyle: TextStyle(fontFamily: AppFont.family, fontFamilyFallback: AppFont.fallback, fontWeight: FontWeight.w700, fontSize: 16),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -71,13 +72,13 @@ ThemeData buildTheme() {
         minimumSize: const Size(0, 52),
         side: const BorderSide(color: AppColors.primary),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: TextStyle(fontFamily: AppFont.family, fontWeight: FontWeight.w700, fontSize: 16),
+        textStyle: TextStyle(fontFamily: AppFont.family, fontFamilyFallback: AppFont.fallback, fontWeight: FontWeight.w700, fontSize: 16),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.primary,
-        textStyle: TextStyle(fontFamily: AppFont.family, fontWeight: FontWeight.w700),
+        textStyle: TextStyle(fontFamily: AppFont.family, fontFamilyFallback: AppFont.fallback, fontWeight: FontWeight.w700),
       ),
     ),
   );
