@@ -10,6 +10,10 @@ class AppFont {
   /// The font family the theme uses now.
   static String family = 'Tajawal';
 
+  /// Batch 2-fix: the other bundled font draws the few signs the main one lacks
+  /// (Tajawal has no → ← ↔ ✓; IBM Plex Sans Arabic has them).
+  static List<String> get fallback => [family == 'Tajawal' ? 'IBMPlexSansArabic' : 'Tajawal'];
+
   /// The family for a setting value (anything unknown → Tajawal).
   static String familyOf(Object? value) => '$value'.replaceAll('"', '').trim().toLowerCase() == plex ? 'IBMPlexSansArabic' : 'Tajawal';
 

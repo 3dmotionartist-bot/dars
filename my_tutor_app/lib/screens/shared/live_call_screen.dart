@@ -33,6 +33,9 @@ import '../../widgets/common.dart' show toast;
 /// themselves for a minute, then offer "Try again"; the reason is kept (D0, long-press the status text);
 /// "declined" / "cancelled" reach the other side at once (D4); a call service keeps the microphone working
 /// outside the app (D2).
+/// Batch 2-fix: how long the call screen may stay on "preparing" before it says the call could not start.
+const callStartTimeoutSeconds = 30;
+
 class LiveCallScreen extends StatefulWidget {
   const LiveCallScreen({
     super.key,
@@ -92,6 +95,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   final List<RTCIceCandidate> _pendingIce = [];
 
   _Phase _phase = _Phase.starting;
+
+  Timer? _startWatch;
   bool _micOn = true;
   bool _camOn = true;
   bool _speaker = true;
@@ -254,6 +259,13 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     _diag.relayHost = relayHostOf(_ice);
     await _newPeer();
     _join();
+    // Batch 2-fix: never "preparing" for ever — if the call room cannot be reached in time, say so.
+    _startWatch = Timer(const Duration(seconds: callStartTimeoutSeconds), () {
+      if (mounted && _phase == _Phase.starting) {
+        _note('start', 'the call room did not answer in $callStartTimeoutSeconds s');
+        _set(_Phase.failed);
+      }
+    });
     // Only a call I started rings with a time limit; a meeting or lesson room waits for the other person.
     if (widget.outgoing) {
       _ring = Timer(const Duration(seconds: _ringSeconds), () {
@@ -853,6 +865,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     if (!widget.outgoing || _everConnected || _peer != null || _closing) return;
     _declined = true;
     _ring?.cancel();
+    _startWatch?.cancel();
     _set(_Phase.declined);
   }
 
@@ -1564,6 +1577,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     CallNative.active(false); // stops the call service (and screen capture), lets the screen sleep again
     _hello?.cancel();
     _ring?.cancel();
+    _startWatch?.cancel();
     _connectTimer?.cancel();
     _clock?.cancel();
     final ch = _ch;

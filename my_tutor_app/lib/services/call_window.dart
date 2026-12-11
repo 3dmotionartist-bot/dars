@@ -43,7 +43,8 @@ String _two(int n) => n.toString().padLeft(2, '0');
 String callsClosedText(CallWindow w, {required bool ar, DateTime? now}) {
   final head = ar ? 'المكالمات تُفتح في وقت الدرس' : 'Calls open at the lesson time';
   final n = w.nextStartsAt;
-  if (n == null) return ar ? '$head. لا يوجد درس محجوز مع هذا الشخص.' : '$head. You have no booked lesson with this person.';
+  // Batch 2-fix: "upcoming" — right after a lesson, "no booked lesson" sounded wrong.
+  if (n == null) return ar ? '$head. لا يوجد درس قادم محجوز مع هذا الشخص.' : '$head. You have no upcoming lesson with this person.';
   final t = now ?? DateTime.now();
   final today = DateTime(t.year, t.month, t.day);
   final day = DateTime(n.year, n.month, n.day);
