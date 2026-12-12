@@ -38,6 +38,10 @@ class DarsConfig {
   /// Build number set by the build server (--dart-define=DARS_BUILD=<run number>); 0 for local / older builds.
   static const build = int.fromEnvironment('DARS_BUILD');
 
+  /// App version shown in Account (test 1d): "1.0.0 (69)" with the build number, "1.0.0" for local builds.
+  static const versionName = '1.0.0';
+  static String versionText([int b = build]) => b > 0 ? '$versionName ($b)' : versionName;
+
   /// Latest Android app files, attached to every GitHub release: Dars-arm64.apk (most phones),
   /// Dars-arm32.apk (older 32-bit phones) and Dars.apk (works on all, larger).
   /// (Builds up to 25 downloaded https://3dmotionartist-bot.github.io/dars/Dars.apk; that copy was removed in Round H6.)

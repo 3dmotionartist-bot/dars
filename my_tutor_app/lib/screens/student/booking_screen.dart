@@ -531,10 +531,8 @@ class _BookingScreenState extends State<BookingScreen> {
                 child: Text(_bookError!, style: const TextStyle(color: Color(0xFFB42318), fontWeight: FontWeight.w700)),
               ),
             Row(children: [
-              Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(context.tr('total'), style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),
-                Text(money(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
-              ]),
+              // Test 1d: the bar shows what is left to pay (after the balance), so it is labelled «المتبقي للدفع».
+              BookingBarAmount(total: subtotal, fromBalance: balanceUsed),
               const SizedBox(width: 16),
               Expanded(
                 child: ElevatedButton(
@@ -789,4 +787,18 @@ class BookingTotals extends StatelessWidget {
       ],
     ]);
   }
+}
+
+/// Test 1d: the amount in the booking bottom bar — what is left to pay after the balance, labelled
+/// «المتبقي للدفع» / "Left to pay" (it said «الإجمالي» while showing the amount after the balance).
+class BookingBarAmount extends StatelessWidget {
+  final double total;
+  final double fromBalance;
+  const BookingBarAmount({super.key, required this.total, required this.fromBalance});
+
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(context.isAr ? 'المتبقي للدفع' : 'Left to pay', key: const Key('bar-left-label'), style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),
+        Text(money(BookingTotals.leftToPay(total, fromBalance)), key: const Key('bar-left'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+      ]);
 }

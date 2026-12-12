@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../config.dart';
 import '../../data/mock_data.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
@@ -183,7 +184,7 @@ class AccountScreen extends StatelessWidget {
           }),
         ]),
         const SizedBox(height: 16),
-        Center(child: Text('${context.tr('app_name')} · ${context.tr('version')} 1.0.0', style: const TextStyle(color: AppColors.text3, fontSize: 12.5))),
+        Center(child: Text('${context.tr('app_name')} · ${context.tr('version')} ${DarsConfig.versionText()}', key: const Key('app-version'), style: const TextStyle(color: AppColors.text3, fontSize: 12.5))),
         TextButton(
           key: const Key('delete-account'),
           onPressed: () async {
