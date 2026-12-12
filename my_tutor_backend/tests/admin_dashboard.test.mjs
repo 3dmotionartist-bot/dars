@@ -51,6 +51,16 @@ ok(/const FRESH = \["agechanges", "deletions"\]/.test(app) && /\(fresh && FRESH\
   "Batch 3-fix (E.7): year-of-birth changes and deletion requests load again every time the Students page opens");
 ok(/addEventListener\("visibilitychange"[\s\S]{0,200}FRESH\.includes\(n\)\)\) loadPage\(false, true\)/.test(app),
   "…and when the dashboard tab comes back to the front");
+// Batch 3-fix2
+ok(M.usdToSyp(M.sypToUsd(10000, 150), 150) === 10000 && M.usdToSyp(M.sypToUsd(-10000, 150), 150) === -10000
+  && M.usdToSyp(M.sypToUsd(9999, 150) + M.sypToUsd(1, 150), 150) === 10000,
+  "Batch 3-fix2: +10,000 SYP typed is stored and shown as 10,000 (and −10,000 as −10,000), never 10,001");
+ok(/students: \["students", "levels", "deletions", "agechanges", "settings"\]/.test(app) && /if \(S\.data\.settings === undefined\)/.test(app),
+  "…the Students page loads the dollar rate, so the balance box is always in pounds (test 1b: it asked for dollars)");
+ok(/amountValue: sypRate\(\) > 0 \? sypOf\(r\.amount\)/.test(app) && /const got = amt == null \? null : M\.sypToUsd\(amt, sypRate\(\)\)/.test(app),
+  "…a top-up confirmed in pounds uses the same exact conversion (no cents)");
+ok(/\.in\("role", \["student", "parent", "admin"\]\)/.test(app) && /r\.role === "admin" \? `<span class="pill">\$\{t\("role_admin"\)\}/.test(app),
+  "Batch 3-fix2: admin accounts are listed on the Students page, marked Admin, with Adjust balance (no block / password buttons)");
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
 console.log(`${n} dashboard checks passed`);

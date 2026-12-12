@@ -262,7 +262,7 @@
       async reviewChanges(id, ok) { const x = find("tutors", id, "user_id"); if (ok && x.pending_changes) Object.assign(x, x.pending_changes); x.pending_changes = null; return wait(); },
       async setUserStatus(id, status) { const x = find("students", id) || find("tutors", id, "user_id"); if (x.account_status !== undefined) x.account_status = status; else x.status = status; return wait(); },
       async setPassword() { return wait(); },
-      async walletAdjust(id, amount, note) { const x = find("students", id); x.balance = Math.round((x.balance + amount) * 100) / 100; return wait(note); },
+      async walletAdjust(id, amount, note) { const x = find("students", id); x.balance = Math.round((x.balance + amount) * 1e6) / 1e6; return wait(note); },
       async refundLesson(id) {
         const l = find("lessons", id); l.status = "cancelled";
         DB.payments.filter((p) => p.lesson_id === id && p.status === "paid").forEach((p) => (p.status = "refunded"));
@@ -318,7 +318,8 @@
       async load(name) {
         if (lists[name]) return must(await lists[name]());
         if (name === "students") {
-          const people = must(await sb.from("profiles").select("*").in("role", ["student", "parent"]).order("created_at", { ascending: false }).limit(1000));
+          // Batch 3-fix2: admin accounts are listed too (marked "Admin"), so their balance can be corrected here.
+          const people = must(await sb.from("profiles").select("*").in("role", ["student", "parent", "admin"]).order("created_at", { ascending: false }).limit(1000));
           const bal = must(await sb.from("wallet_balances").select("*"));
           const by = Object.fromEntries(bal.map((b) => [b.user_id, Number(b.balance)]));
           return people.map((p) => ({ ...p, balance: by[p.id] || 0 }));
@@ -377,7 +378,7 @@
 
   // ------------------------------------------------------------------ loading
   const NEEDS = {
-    overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges"], lessons: ["lessons", "subjects", "settings"],
+    overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
     leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "calls_history", "hist_app_font", "hist_hidden_curricula", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
@@ -551,10 +552,10 @@
     return `${agePanel}${delPanel}<section class="panel"><div class="panel-head">${tabsBar("students", ["all", "active", "blocked"], countBy(rows, "status", ["active", "blocked"]))}<span style="flex:1"></span>${searchBox("students")}</div>
       ${S.err.students ? loadErr("students") : table([{ label: t("name") }, { label: t("role") }, { label: t("level"), cls: "hide-sm" }, { label: t("city"), cls: "hide-sm" }, { label: t("balance") }, { label: t("joined"), cls: "hide-sm" }, { label: t("status") }, { label: "" }],
         list.map((r) => `<tr>
-          <td>${person(r.full_name || "—", r.phone || r.email)}</td><td>${t(r.role)}</td><td class="hide-sm">${esc(levelName(r.level_id))}</td>
+          <td>${person(r.full_name || "—", r.phone || r.email)}</td><td>${r.role === "admin" ? `<span class="pill">${t("role_admin")}</span>` : t(r.role)}</td><td class="hide-sm">${esc(levelName(r.level_id))}</td>
           <td class="hide-sm">${esc(r.city || "—")}</td><td class="num">${money(r.balance)}</td><td class="hide-sm">${fmtDate(r.created_at)}</td>
           <td>${pill(r.status)}</td>
-          <td class="actions"><button class="btn" data-act="password" data-id="${esc(r.id)}">${t("set_password")}</button><button class="btn" data-act="adjust" data-id="${esc(r.id)}">${t("adjust")}</button><button class="btn ${r.status === "blocked" ? "good" : "bad"}" data-act="block" data-id="${esc(r.id)}" data-status="${r.status === "blocked" ? "active" : "blocked"}">${t(r.status === "blocked" ? "unblock" : "block")}</button></td>
+          <td class="actions">${r.role === "admin" ? "" : `<button class="btn" data-act="password" data-id="${esc(r.id)}">${t("set_password")}</button>`}<button class="btn" data-act="adjust" data-id="${esc(r.id)}">${t("adjust")}</button>${r.role === "admin" ? "" : `<button class="btn ${r.status === "blocked" ? "good" : "bad"}" data-act="block" data-id="${esc(r.id)}" data-status="${r.status === "blocked" ? "active" : "blocked"}">${t(r.status === "blocked" ? "unblock" : "block")}</button>`}</td>
         </tr>`))}</section>`;
   }
 
@@ -1078,6 +1079,9 @@
       case "adjust": {
         // Round I1b (1.7): typed in Syrian pounds when a rate is set (it was dollars without saying so:
         // typing 2400 added $2,400). Both amounts are shown, then a second confirm; a large one must be ticked.
+        // Batch 3-fix2: the Students page loads the settings, so the rate is always known here (test 1b: the
+        // page had not loaded them, the box asked for dollars and +66.67 became 10,001 pounds).
+        if (S.data.settings === undefined) { toast(t("load_failed"), true); loadPage(true); break; }
         const rate = sypRate();
         const who = ((S.data.students || []).find((r) => r.id === id) || {}).full_name || "";
         ask({ title: t("adjust"), label: t("adjust_note"), hint: t("wallet_hint"), confirm: t("next"), amount: true, required: true,
@@ -1108,10 +1112,11 @@
             <div class="pill bad" style="white-space:normal;line-height:1.5;padding:8px 10px">${t("check_wallet")}</div>`,
           // Round F: with a rate set, the admin types the pounds that arrived; the server keeps dollars
           amount: topUp, amountLabel: t("confirmed_amount") + (sypRate() > 0 ? (S.lang === "ar" ? " (ل.س)" : " (SYP)") : ""),
-          amountValue: sypRate() > 0 ? Math.round(Number(r.amount) * sypRate()) : r.amount,
+          // Batch 3-fix2: the same exact pounds ↔ dollars as the balance box (10,000 SYP stays 10,000).
+          amountValue: sypRate() > 0 ? sypOf(r.amount) : r.amount,
           run: (v, amt) => {
-            const got = amt == null ? null : sypRate() > 0 ? Math.round((amt / sypRate()) * 100) / 100 : amt;
-            const same = got == null || (sypRate() > 0 ? Math.round(Number(r.amount) * sypRate()) === amt : got === Number(r.amount));
+            const got = amt == null ? null : M.sypToUsd(amt, sypRate());
+            const same = got == null || (sypRate() > 0 ? sypOf(r.amount) === amt : got === Number(r.amount));
             return act(() => api.confirmPayment(id, topUp && !same ? got : undefined), ["payments", "lessons"]);
           },
         });

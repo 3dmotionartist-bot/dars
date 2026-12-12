@@ -110,6 +110,8 @@ const Map<String, List<String>> _strings = {
   'help_find_t': ['ساعدني في إيجاد مدرس', 'Help me find a tutor'],
   'help_find_b': ['أجب عن أسئلة قصيرة وسيرشح لك مستشارنا الأكاديمي الأنسب', 'Answer a few quick questions and our advisor will match you'],
   'advisor_t': ['تحتاج مساعدة في الحجز؟', 'Need help booking?'],
+  'call_over': ['انتهت المكالمة', 'Call ended'],
+  'call_not_made': ['لم تتم المكالمة', 'Call not made'],
   'advisor_b': ['تواصل مع المستشار الأكاديمي عبر واتساب', 'Chat with our academic advisor on WhatsApp'],
   'contact_now': ['تواصل الآن', 'Contact now'],
 
@@ -146,6 +148,7 @@ const Map<String, List<String>> _strings = {
   'speaks': ['يتحدث', 'Speaks'],
   'fees_by_level': ['الأسعار حسب المرحلة', 'Fees by study level'],
   'choose_level_price': ['اختر مرحلتك لحساب السعر', 'Choose your level to see the price'],
+  'price_your_level': ['تُحجز الدروس بسعر مرحلتك', 'Lessons are booked at the price of your level'],
   'packages': ['الباقات', 'Packages'],
   'packages_hint': ['وفّر عند حجز 4 ساعات أو أكثر', 'Save when you book 4 hours or more'],
   'availability': ['أوقات التوفر', 'Availability'],

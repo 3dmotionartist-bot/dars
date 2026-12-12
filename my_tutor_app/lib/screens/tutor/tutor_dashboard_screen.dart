@@ -390,18 +390,18 @@ class _EarningsScreenState extends State<EarningsScreen> {
             const SizedBox(height: 8),
             Text(
               context.isAr
-                  ? 'قيد الانتظار ${money(double.parse(app.tutorHeld.toStringAsFixed(2)))}: تصبح أرباح الدرس قابلة للسحب بعد ${app.earningsHoldHours} ساعة، أو بعد قرار الإدارة إذا أبلغ الطالب عن مشكلة.'
-                  : 'On hold ${money(double.parse(app.tutorHeld.toStringAsFixed(2)))}: lesson earnings can be withdrawn ${app.earningsHoldHours} hours after the lesson, or after Dars decides if the student reported a problem.',
+                  ? 'قيد الانتظار ${money(app.tutorHeld)}: تصبح أرباح الدرس قابلة للسحب بعد ${app.earningsHoldHours} ساعة، أو بعد قرار الإدارة إذا أبلغ الطالب عن مشكلة.'
+                  : 'On hold ${money(app.tutorHeld)}: lesson earnings can be withdrawn ${app.earningsHoldHours} hours after the lesson, or after Dars decides if the student reported a problem.',
               style: const TextStyle(color: AppColors.text2, fontSize: 12.5, height: 1.5),
             ),
           ],
           const SizedBox(height: 12),
           AppCard(
             child: Column(children: [
-              _row(context.isAr ? 'رسوم الدروس المكتملة' : 'Delivered lesson fees', money(double.parse(app.tutorGross.toStringAsFixed(2)))),
-              _row(context.tr('commission'), '-${money(double.parse(app.tutorCommission.toStringAsFixed(2)))}'),
+              _row(context.isAr ? 'رسوم الدروس المكتملة' : 'Delivered lesson fees', money(app.tutorGross)),
+              _row(context.tr('commission'), '-${money(app.tutorCommission)}'),
               const Divider(),
-              _row(context.isAr ? 'الصافي' : 'Net', money(double.parse((app.tutorGross - app.tutorCommission).toStringAsFixed(2))), bold: true),
+              _row(context.isAr ? 'الصافي' : 'Net', money(app.tutorGross - app.tutorCommission), bold: true),
             ]),
           ),
           SectionTitle(context.tr('payout_method')),
@@ -450,7 +450,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(color: AppColors.text2)),
           const SizedBox(height: 4),
-          Text(money(double.parse(v.toStringAsFixed(2))), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: c)),
+          Text(money(v), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: c)),
         ]),
       );
 

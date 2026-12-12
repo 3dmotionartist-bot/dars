@@ -147,7 +147,8 @@ class _BookingScreenState extends State<BookingScreen> {
 
     final methods = transferMethodKeys.where((k) => (app.payTo[k] ?? '').isNotEmpty).toList();
     final ar = context.isAr;
-    final dueNow = double.parse(total.toStringAsFixed(2));
+    // Batch 3-fix2: kept to the millionth of a dollar like the wallet (cents made 3,550 pounds show as 3,551).
+    final dueNow = (total * 1e6).round() / 1e6;
     bool canNext = true;
     if (_current == 'step_time') canNext = _slot != null;
     if (_t.stub) canNext = false; // never booked from a placeholder
@@ -369,12 +370,12 @@ class _BookingScreenState extends State<BookingScreen> {
               if (_package) ...[
                 _line(context.tr('package'), '$_hours ${context.tr('hours')}'),
                 _line(context.tr('package_price'), money(original)),
-                _line(context.tr('discount'), '-$discount%  (-${money(double.parse((original - subtotal).toStringAsFixed(2)))})', color: AppColors.success),
+                _line(context.tr('discount'), '-$discount%  (-${money(original - subtotal)})', color: AppColors.success),
               ] else ...[
                 if (start != null) _line(context.tr('date'), '${dayOf(context, start)} · ${timeOf(context, start)}'),
                 _line(context.tr('duration'), '$_minutes ${context.tr('min')}'),
                 _line(context.tr('lesson_mode'), _online ? context.tr('online') : context.tr('in_person')),
-                _line(context.tr('lesson_price'), money(double.parse(original.toStringAsFixed(2)))),
+                _line(context.tr('lesson_price'), money(original)),
               ],
               const Divider(height: 24),
               Row(children: [
@@ -383,9 +384,9 @@ class _BookingScreenState extends State<BookingScreen> {
                 Expanded(child: Text('${context.tr('use_balance')} (${money(app.walletBalance)})', style: const TextStyle(fontWeight: FontWeight.w600))),
                 Switch(value: _useBalance, activeColor: AppColors.primary, onChanged: app.walletBalance > 0 ? (v) => setState(() => _useBalance = v) : null),
               ]),
-              if (balanceUsed > 0) _line(context.tr('balance'), '-${money(double.parse(balanceUsed.toStringAsFixed(2)))}', color: AppColors.success),
+              if (balanceUsed > 0) _line(context.tr('balance'), '-${money(balanceUsed)}', color: AppColors.success),
               const Divider(height: 24),
-              _line(context.tr('total'), money(double.parse(total.toStringAsFixed(2))), bold: true),
+              _line(context.tr('total'), money(total), bold: true),
             ]),
           ),
           const SizedBox(height: 12),
@@ -531,7 +532,7 @@ class _BookingScreenState extends State<BookingScreen> {
             Row(children: [
               Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(context.tr('total'), style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),
-                Text(money(double.parse(total.toStringAsFixed(2))), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+                Text(money(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
               ]),
               const SizedBox(width: 16),
               Expanded(

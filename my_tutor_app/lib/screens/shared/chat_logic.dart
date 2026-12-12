@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart' show TextDirection;
 
 import '../../data/models.dart';
@@ -84,3 +85,8 @@ TextDirection? directionOf(String text) {
   }
   return null;
 }
+
+/// Batch 3-fix2 (test 1b): in the Windows app Enter sends the message and Shift+Enter starts a new line.
+/// Phones keep Enter as a new line (their keyboards have no Shift+Enter).
+bool enterSendsMessage({required bool desktop, required LogicalKeyboardKey key, required bool shift}) =>
+    desktop && !shift && (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter);

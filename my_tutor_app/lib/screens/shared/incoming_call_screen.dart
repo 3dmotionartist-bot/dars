@@ -38,10 +38,18 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
   }
 
   void _finish(VoidCallback action) {
+    debugPrint('[dars-ring] incoming-call screen: button / timeout (done=$_done)');
     if (_done) return;
     _done = true;
     _timeout?.cancel();
     action();
+    // Batch 3-fix2 (test 1b: «رد» did nothing): whatever the app did with the tap, this screen never stays
+    // on top after it — a ringing screen the app had lost track of used to keep showing with dead buttons.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final r = ModalRoute.of(context);
+      if (r != null && r.isActive) Navigator.of(context).removeRoute(r);
+    });
   }
 
   @override
@@ -110,12 +118,14 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     _RoundButton(
+                      key: const Key('call-decline'),
                       color: AppColors.danger,
                       icon: Icons.call_end_rounded,
                       label: context.tr('decline'),
                       onTap: () => _finish(widget.onDecline),
                     ),
                     _RoundButton(
+                      key: const Key('call-answer'),
                       color: AppColors.success,
                       icon: widget.video ? Icons.videocam_rounded : Icons.call_rounded,
                       label: context.tr('answer'),
@@ -198,8 +208,12 @@ class _RoundButton extends StatelessWidget {
   final VoidCallback onTap;
   final double size;
 
+  // Batch 3-fix2: the whole button with its label answers a tap (a bigger target than the circle alone).
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Material(
@@ -214,5 +228,5 @@ class _RoundButton extends StatelessWidget {
           const SizedBox(height: 10),
           Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ],
-      );
+      ));
 }

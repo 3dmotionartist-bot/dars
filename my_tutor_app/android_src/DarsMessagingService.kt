@@ -52,6 +52,11 @@ class DarsMessagingService : FirebaseMessagingService() {
             "call" -> {
                 val room = d["room"] ?: return
                 if (DarsNotify.prefs(this).getString("declined_room", "") == room) return
+                // Batch 3-fix2: a call push that arrives more than a minute late (the phone was offline) never rings.
+                if (callPushTooOld(d["sent_at"], message.sentTime, System.currentTimeMillis())) {
+                    android.util.Log.i("DarsPush", "dropped old call: room=$room sent_at=${d["sent_at"]} fcm=${message.sentTime}")
+                    return
+                }
                 val call = mapOf(
                     "room" to room,
                     "video" to (d["video"] ?: "true"),
@@ -80,5 +85,15 @@ class DarsMessagingService : FirebaseMessagingService() {
                 title, body, d["urgent"] == "true", mapOf("dars_open" to "notifications", "dars_notification" to (d["notification_id"] ?: "")),
             )
         }
+    }
+
+    /** Batch 3-fix2: older than [maxMs] by the server's send time (sent_at, ISO) or Firebase's (ms). */
+    private fun callPushTooOld(sentAt: String?, fcmSentMs: Long, nowMs: Long, maxMs: Long = 60_000L): Boolean {
+        val serverMs = try {
+            if (sentAt.isNullOrEmpty() || android.os.Build.VERSION.SDK_INT < 26) 0L
+            else java.time.OffsetDateTime.parse(sentAt).toInstant().toEpochMilli()
+        } catch (e: Throwable) { 0L }
+        val sent = maxOf(serverMs, fcmSentMs)
+        return sent > 0L && nowMs - sent > maxMs
     }
 }

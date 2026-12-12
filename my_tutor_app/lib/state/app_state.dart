@@ -2075,6 +2075,22 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   final Map<String, ({double hourly, Map<int, int> discounts})> _quotes = {};
+  final Map<String, Map<String, double>> _levelPrices = {};
+
+  /// Batch 3-fix2: the tutor's price for each study level he teaches (null in demo mode, offline or on an older
+  /// server). The profile uses it to explain why levels cost differently.
+  Future<Map<String, double>?> tutorPrices(Tutor t) async {
+    if (!live || t.id.length < 20) return null;
+    final hit = _levelPrices[t.id];
+    if (hit != null) return hit;
+    try {
+      final r = await _b.tutorPrices(t.id);
+      if (r.isEmpty) return null;
+      return _levelPrices[t.id] = r;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// The price the server will charge for this tutor at my level (null in demo mode or offline).
   Future<({double hourly, Map<int, int> discounts})?> priceQuote(Tutor t) async {
@@ -2839,6 +2855,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> _push(Conversation c, Message m) => _inOrder(c, () => _pushNow(c, m));
 
   Future<bool> _pushNow(Conversation c, Message m) async {
+    // Batch 3-fix2: a call invite older than a minute (it waited for the internet, or behind other messages)
+    // is not sent at all — it would ring the other person late.
+    if (m.type == MsgType.call && !(Calls.parse(m.text)?.meet ?? false) && !callInviteSendable(m.time, DateTime.now())) {
+      final i = c.messages.indexOf(m);
+      if (i >= 0) c.messages[i] = m.copyWith(sending: false, failed: true);
+      notifyListeners();
+      return false;
+    }
     // One id per message, kept on every retry, so the server never stores it twice.
     if (m.clientId == null) {
       final i = c.messages.indexOf(m);
@@ -2891,6 +2915,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void retryMessage(Conversation c, Message m) {
     final i = c.messages.indexOf(m);
     if (i < 0 || !m.failed) return;
+    if (!messageRetryable(m)) return; // Batch 3-fix2: a call that did not go out is never sent later
     _refused.remove(m);
     final again = m.copyWith(sending: true, failed: false);
     c.messages[i] = again;
@@ -2906,7 +2931,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _retrying = true;
     try {
       for (final c in conversations) {
-        for (final m in c.messages.where((x) => x.mine && x.failed && x.remoteId == 0 && !_refused.contains(x)).toList()) {
+        for (final m in c.messages.where((x) => x.mine && x.failed && x.remoteId == 0 && !_refused.contains(x) && messageRetryable(x)).toList()) {
           retryMessage(c, m);
         }
       }
@@ -2989,6 +3014,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       _callRoute = null;
       _inCall = false;
+      // Batch 3-fix2: this call is over here — its chat message stops offering "Join call" (meeting rooms and
+      // lessons are not chat calls and are not marked).
+      if (!room.startsWith('lesson-')) {
+        _endedRooms.add(room);
+        notifyListeners();
+      }
       Ringer.callEnded(); // the app stops showing over the lock screen
     }
   }
@@ -3273,8 +3304,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       builder: (_) => IncomingCallScreen(
         name: who,
         video: video,
-        onAccept: () => _answer(true),
-        onDecline: () => _answer(false),
+        onAccept: () => _answerScreen(room, video, who, true),
+        onDecline: () => _answerScreen(room, video, who, false),
         onTimeout: () {
           _answer(false, tellCaller: false);
           _missedCallNotice(who);
@@ -3285,6 +3316,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       ),
     );
     nav.push(_ringRoute!);
+  }
+
+  /// Batch 3-fix2 (test 1b: the green «رد» did nothing, the «انضم» banner worked): the ringing screen's
+  /// buttons act on THEIR call. If the app no longer counts it as ringing (another path ended or replaced it),
+  /// "Answer" still opens that call unless it really ended; "Decline" just closes the screen.
+  void _answerScreen(String room, bool video, String who, bool accept) {
+    debugPrint('[dars-ring] screen ${accept ? 'answer' : 'decline'}: room=$room ringing=${_ringing?.room} inCall=$_inCall');
+    if (_ringing?.room == room) {
+      _answer(accept);
+      return;
+    }
+    if (accept && answerOrphanedRing(inCall: _inCall, ended: _endedRooms.contains(room))) {
+      Ringer.stop();
+      joinCall(room: room, video: video, peer: who, direct: true);
+    }
   }
 
   /// Accept or decline the call that is ringing now.
@@ -3352,6 +3398,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // D4: while ringing, listen in the call room so the ringing stops the moment the caller hangs up.
   RealtimeChannel? _ringWatch;
   final Set<String> _endedRooms = {};
+
+  /// Batch 3-fix2: this call ended on this device (declined, missed, cancelled, hung up) — no "Join call".
+  bool callEnded(String room) => _endedRooms.contains(room);
 
   void _watchRinging(String room) {
     if (!live || _b.uid == null) return;

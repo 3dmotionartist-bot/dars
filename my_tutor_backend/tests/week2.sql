@@ -31,7 +31,7 @@ select t_err($$select request_top_up(20, 'mtn_cash')$$, 'not available', 'a meth
 select t_err($$select request_top_up(20, 'card')$$, 'not available', 'card is not a top-up method');
 select t_err($$select request_top_up(1, 'sham_cash')$$, 'between', 'amount below the minimum is refused');
 select t_err($$select request_top_up(5000, 'sham_cash')$$, 'between', 'amount above the maximum is refused');
-select t_err($$select request_top_up(10.555, 'sham_cash')$$, 'between', 'amount with more than 2 decimals is refused');
+select t_err($$select request_top_up(10.5555555, 'sham_cash')$$, 'between', 'amount with more than 6 decimals is refused (Batch 3-fix2: pounds need 6)');
 select request_top_up(20, 'sham_cash') as tu \gset
 select (:'tu'::jsonb ->> 'payment_id') as tu_id, (:'tu'::jsonb ->> 'reference') as tu_ref \gset
 select t_ok(:'tu_ref' ~ '^D-[A-Z2-9]{6}$', 'a top-up gets a short reference');

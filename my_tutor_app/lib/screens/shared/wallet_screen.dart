@@ -95,7 +95,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       Text('${tx.date.day}/${tx.date.month}/${tx.date.year} · ${tx.status.of(context)}', style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),
                     ]),
                   ),
-                  Text('${tx.amount >= 0 ? '+' : '-'}${money(double.parse(tx.amount.abs().toStringAsFixed(2)))}',
+                  Text('${tx.amount >= 0 ? '+' : '-'}${money(tx.amount.abs())}',
                       style: TextStyle(fontWeight: FontWeight.w800, color: tx.amount >= 0 ? AppColors.success : AppColors.ink)),
                 ]),
               ),

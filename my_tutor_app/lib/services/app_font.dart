@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Batch 3 (3.4): the app font, chosen in Admin → Settings ("app_font": "tajawal" or "plex").
@@ -63,5 +67,44 @@ class AppFont {
       final p = await SharedPreferences.getInstance();
       await p.setString(_key, familyOf(value) == 'IBMPlexSansArabic' ? plex : tajawal);
     } catch (_) {}
+  }
+
+  // ---- Batch 3-fix2 (test 1b): the web app shows its text at once ----
+  // In the browser the fonts are downloaded at the start; with IBM Plex Sans Arabic (about 1 MB) the text stayed
+  // blank 15–20 s on a slow line. Now the small Tajawal (about 0.25 MB) is loaded first and used straight away;
+  // when IBM Plex has arrived the app switches to it.
+
+  static const tajawalFiles = [
+    'assets/fonts/Tajawal-Regular.ttf', 'assets/fonts/Tajawal-Medium.ttf', 'assets/fonts/Tajawal-Bold.ttf', 'assets/fonts/Tajawal-ExtraBold.ttf',
+  ];
+  static const plexFiles = [
+    'assets/fonts/IBMPlexSansArabic-Regular.ttf', 'assets/fonts/IBMPlexSansArabic-Medium.ttf',
+    'assets/fonts/IBMPlexSansArabic-SemiBold.ttf', 'assets/fonts/IBMPlexSansArabic-Bold.ttf',
+  ];
+
+  /// Bumped when the font changes while the app runs (the web switching to IBM Plex once it has loaded).
+  static final changes = ValueNotifier<int>(0);
+
+  /// Web only, before the app starts: Tajawal now (waits at most [wait]), the chosen IBM Plex in the background.
+  static Future<void> startWeb({Future<void> Function(String family, List<String> files)? loadFamily, Duration wait = const Duration(seconds: 4)}) async {
+    final load = loadFamily ?? _loadAssets;
+    final want = family;
+    family = 'Tajawal';
+    try {
+      await load('Tajawal', tajawalFiles).timeout(wait);
+    } catch (_) {} // slow line: the browser keeps loading it; the app starts anyway
+    if (want == 'Tajawal') return;
+    unawaited(load(want, plexFiles).then((_) {
+      family = want;
+      changes.value++;
+    }).catchError((Object _) {})); // not loaded: Tajawal stays
+  }
+
+  static Future<void> _loadAssets(String fam, List<String> files) async {
+    final l = FontLoader(fam);
+    for (final f in files) {
+      l.addFont(rootBundle.load(f));
+    }
+    await l.load();
   }
 }

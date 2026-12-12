@@ -188,6 +188,7 @@ on conflict (key) do nothing;
 -- The old signature is replaced (old apps call it with fewer named arguments, which still match).
 -- ─────────────────────────────────────────────────────────────────────────────
 drop function if exists search_tutors(text, text, text, numeric, numeric, text, int, int, boolean, boolean, boolean, boolean, text[]);
+drop function if exists search_tutors(text, text, text, numeric, numeric, text, int, int, boolean, boolean, boolean, boolean, text[], text, text); -- re-run after Batch 3-fix2
 create or replace function search_tutors(
   p_query      text    default null,
   p_subject    text    default null,

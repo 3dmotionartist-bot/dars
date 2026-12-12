@@ -91,7 +91,8 @@ class _TopUpScreenState extends State<TopUpScreen> {
     final m = _method;
     if (v == null || v <= 0 || m == null) return;
     setState(() => _busy = true);
-    final info = await app.requestTopUp(double.parse(toUsd(v).toStringAsFixed(2)), m);
+    // Batch 3-fix2: pounds kept exact (6 decimals in dollars), so 10,000 SYP asked is 10,000 SYP confirmed.
+    final info = await app.requestTopUp(usdExact(toUsd(v)), m);
     if (!mounted) return;
     setState(() => _busy = false);
     if (info != null) {

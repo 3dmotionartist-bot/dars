@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, HardwareKeyboard, KeyDownEvent;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +19,7 @@ import '../../widgets/media.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../student/booking_screen.dart';
 import '../../services/call_window.dart';
+import '../../services/call_logic.dart' show callJoinable, messageRetryable;
 import '../../services/safe_picker.dart';
 import 'call_screen.dart';
 import 'chat_logic.dart';
@@ -34,6 +35,14 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _ctrl = TextEditingController();
+  // Batch 3-fix2: Windows app — Enter sends, Shift+Enter is a new line.
+  late final _inputFocus = FocusNode(onKeyEvent: (node, e) {
+    if (e is! KeyDownEvent || !enterSendsMessage(desktop: Caps.desktop, key: e.logicalKey, shift: HardwareKeyboard.instance.isShiftPressed)) {
+      return KeyEventResult.ignored;
+    }
+    _send(_app);
+    return KeyEventResult.handled;
+  });
   final _scroll = ScrollController();
   bool _recording = false;
   int _secs = 0;
@@ -114,6 +123,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _inputFocus.dispose();
     _app.setDraft(widget.conversation, _ctrl.text, now: true);
     _app.closeConversation(widget.conversation);
     _timer?.cancel();
@@ -719,7 +729,9 @@ class _ChatScreenState extends State<ChatScreen> {
                           ]),
                         )
                       : TextField(
+                          key: const Key('chat-input'),
                           controller: _ctrl,
+                          focusNode: _inputFocus,
                           minLines: 1,
                           maxLines: 4,
                           onChanged: (t) {
@@ -862,7 +874,11 @@ class _Bubble extends StatelessWidget {
             const SizedBox(height: 6),
             SelectableText(Calls.shareLink(inv.room), style: TextStyle(color: fg.withOpacity(0.85), fontSize: 12.5, height: 1.4)),
           ],
-          if (inv != null) ...[
+          // Batch 3-fix2: an ended call (or one that was never sent) no longer offers "Join call".
+          if (inv != null && !meet && (m.failed || !callJoinable(sentAt: m.time, now: DateTime.now(), endedHere: Provider.of<AppState>(context, listen: false).callEnded(inv.room)))) ...[
+            const SizedBox(height: 4),
+            Text(context.tr(m.failed ? 'call_not_made' : 'call_over'), key: const Key('call-over'), style: TextStyle(color: fg.withOpacity(0.75), fontSize: 12.5)),
+          ] else if (inv != null) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 6, children: [
               _JoinButton(mine: m.mine, label: context.tr(meet ? 'join_meeting' : 'join_call'), onTap: () => _join(context, inv.room, inv.video, direct: !meet)),
@@ -952,8 +968,11 @@ class _Bubble extends StatelessWidget {
     if (tick != Tick.failed && tick != Tick.hidden) return bubble;
     final ar = context.isAr;
     final failed = tick == Tick.failed;
+    final retry = failed && messageRetryable(m); // Batch 3-fix2: a call that did not go out is never re-sent
     final note = failed
-        ? (ar ? 'لم تُرسل · اضغط لإعادة المحاولة' : 'Not sent · Tap to retry')
+        ? (!retry
+            ? (ar ? 'لم تتم المكالمة: لم تصل الدعوة. اتصل من جديد عندما يعود الإنترنت' : "Call not made: the invite didn't go out. Call again when you're back online")
+            : (ar ? 'لم تُرسل · اضغط لإعادة المحاولة' : 'Not sent · Tap to retry'))
         : (ar ? 'لم تُرسل: لا يمكن مشاركة أرقام الهاتف أو وسائل التواصل في درس' : "Not delivered: phone numbers and contact links can't be shared on Dars");
     final body = Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
       Opacity(opacity: failed ? 1 : 0.55, child: bubble),
@@ -969,7 +988,7 @@ class _Bubble extends StatelessWidget {
         ),
       ),
     ]);
-    return failed && onRetry != null ? InkWell(onTap: onRetry, borderRadius: BorderRadius.circular(18), child: body) : body;
+    return retry && onRetry != null ? InkWell(onTap: onRetry, borderRadius: BorderRadius.circular(18), child: body) : body;
   }
 }
 
