@@ -41,12 +41,14 @@ import '../services/call_window.dart';
 import '../services/app_font.dart';
 import '../services/push_open.dart';
 import '../services/debounce.dart';
+import '../services/cancel_rule.dart';
+import '../screens/shared/chat_logic.dart' show placeFailedByTime;
 import '../services/password_rules.dart';
 import '../services/url_fragment.dart';
 import '../screens/shared/account_security.dart';
 import 'poll_policy.dart';
 import 'tutor_lookup.dart';
-import '../widgets/common.dart' show Money, showNotice;
+import '../widgets/common.dart' show LeaveCallDialog, Money, money, showNotice;
 
 /// Lets the state show short messages (errors, confirmations) from anywhere.
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -68,6 +70,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       // Batch 2 (11.1–11.2): the Windows app's tray (red dot + count) and its notifications' clicks.
       DesktopShell.I.onOpen = _openFromDesktop;
       DesktopShell.I.onChanged = notifyListeners;
+      // Launch fixes (test 1c): closing the window during a call or lesson asks first.
+      DesktopShell.I.inCall = () => _inCall && (_callRoute?.isActive ?? false);
+      DesktopShell.I.askLeaveCall = _askLeaveCall;
+      DesktopShell.I.leaveCall = _leaveCallNow;
       addListener(_deskBadge);
     }
     if (live) _boot();
@@ -1221,11 +1227,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
                     (x.time.isBefore(first.time) || (x.time == first.time && x.remoteId < first.remoteId)))
                 .toList();
         if (older.isEmpty) c.hasOlder = mrows.length >= Backend.pageSize;
+        final merged = placeFailedByTime([...older, ...messages, ...unsent]); // Launch fixes: failed ones by time
         c.messages
           ..clear()
-          ..addAll(older)
-          ..addAll(messages)
-          ..addAll(unsent);
+          ..addAll(merged);
         c.unread = identical(c, activeConversation) ? 0 : unread;
         c.online = tutor?.available ?? false;
         c.photo = _photoFor(other, tutor);
@@ -1498,6 +1503,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     c.messages.add(m);
+    if (c.messages.any((x) => x.failed && x.remoteId == 0)) {
+      final sorted = placeFailedByTime(c.messages); // Launch fixes: a newer message goes after an older failed one
+      c.messages
+        ..clear()
+        ..addAll(sorted);
+    }
     _announce(c, m, live: true);
     if (!m.mine) {
       if (identical(c, activeConversation)) {
@@ -2578,9 +2589,27 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return (t.maxDiscount * f).round().clamp(1, t.maxDiscount).toInt();
   }
 
+  /// Launch fixes (test 1c): what cancelling this lesson will do (refund / no refund and why), from the server,
+  /// before the student confirms. Null in demo mode, offline or on an older server.
+  Future<Map<String, dynamic>?> cancelPreview(Lesson l) async {
+    if (!live) return null;
+    try {
+      final r = await _b.rpc('cancel_preview', {'p_lesson': l.id});
+      return r is Map ? Map<String, dynamic>.from(r) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   void cancelLesson(Lesson l) {
     if (live) {
-      _run(() => _b.rpc('cancel_lesson', {'p_lesson': l.id}), ok: _t('تم إلغاء الدرس', 'Lesson cancelled'));
+      Map<String, dynamic>? got;
+      _run(() async {
+        final r = await _b.rpc('cancel_lesson', {'p_lesson': l.id});
+        got = r is Map ? Map<String, dynamic>.from(r) : null;
+      }).then((ok) {
+        if (ok) say(cancelDoneText(got, ar: Money.arabic, money: money)); // Launch fixes: the real result
+      });
       return;
     }
     l.status = LessonStatus.cancelled;
@@ -2948,6 +2977,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool _inCall = false;
   Route<void>? _callRoute; // 1.3: the open call screen, to tell a real call from a stale flag
 
+  /// Launch fixes (test 1c): the Windows window's X during a call or lesson — "Leave the lesson?".
+  Future<CallCloseChoice> _askLeaveCall() async {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return CallCloseChoice.keepInBackground;
+    final r = await showDialog<CallCloseChoice>(context: ctx, builder: (_) => const LeaveCallDialog());
+    return r ?? CallCloseChoice.cancel;
+  }
+
+  /// Launch fixes: ends the running call as the red button does (the other side is told).
+  void _leaveCallNow() {
+    final r = _callRoute;
+    final nav = navigatorKey.currentState;
+    if (r == null || !r.isActive || nav == null) return;
+    nav.popUntil((x) => x == r);
+    nav.maybePop();
+  }
+
   /// Round I1b (1.2): when this chat's call buttons work — only during a booked lesson between the two
   /// people, unless the admin chose "Any time". Old servers without the rule → [CallWindow.unknown].
   Future<CallWindow> chatCallWindow(String conversationId) async {
@@ -3014,6 +3060,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       _callRoute = null;
       _inCall = false;
+      if (Caps.desktop) unawaited(DesktopShell.I.setCallInTray(false)); // Launch fixes: the green tray dot goes
       // Batch 3-fix2: this call is over here — its chat message stops offering "Join call" (meeting rooms and
       // lessons are not chat calls and are not marked).
       if (!room.startsWith('lesson-')) {

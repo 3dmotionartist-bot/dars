@@ -40,11 +40,13 @@ String autostartCommand(String exe) => '"$exe" --tray';
 /// Dars was started by Windows at sign-in (stays in the tray, no window).
 bool startedInTray(List<String> args) => args.contains('--tray');
 
-/// The tray icon: with a red dot while something is unread.
-String trayIconFor(int unread) => unread > 0 ? 'assets/tray/tray_unread.ico' : 'assets/tray/tray.ico';
+/// The tray icon: green dot during a call or lesson (Launch fixes), red dot while something is unread.
+String trayIconFor(int unread, {bool inCall = false}) =>
+    inCall ? 'assets/tray/tray_call.ico' : (unread > 0 ? 'assets/tray/tray_unread.ico' : 'assets/tray/tray.ico');
 
 /// The text shown when the mouse is over the tray icon.
-String trayTip(int unread, {required bool ar}) {
+String trayTip(int unread, {required bool ar, bool inCall = false}) {
+  if (inCall) return ar ? 'درس — مكالمة جارية (اضغط للعودة)' : 'Dars — call in progress (click to return)';
   if (unread <= 0) return ar ? 'درس' : 'Dars';
   final n = unread > 99 ? '99+' : '$unread';
   return ar ? 'درس — $n غير مقروء' : 'Dars — $n unread';
@@ -103,3 +105,12 @@ String _two(int n) => n.toString().padLeft(2, '0');
     body: ar ? 'الدرس الساعة $hm (بعد $mins دقيقة)$what' : 'Lesson at $hm (in $mins min)$what',
   );
 }
+
+/// Launch fixes (test 1c): what closing the window (X) does. Outside a call it hides Dars in the tray as before;
+/// during a call or lesson it first asks "Leave the lesson?" (camera and microphone stay on otherwise).
+enum CloseAction { hideToTray, askAboutCall }
+
+CloseAction closeAction({required bool inCall}) => inCall ? CloseAction.askAboutCall : CloseAction.hideToTray;
+
+/// The answer to "Leave the lesson?".
+enum CallCloseChoice { leave, keepInBackground, cancel }

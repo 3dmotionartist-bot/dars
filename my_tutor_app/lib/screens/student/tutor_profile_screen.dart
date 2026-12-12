@@ -250,14 +250,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
       ]),
       ],
       const SizedBox(height: 12),
-      Row(children: [
-        // Pounds large, dollars small (owner decision 24 Nov; build 46 test showed both the same size).
-        Text(moneyMain(levelPrice), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-        if (Money.syp) Text(' (${usd(levelPrice)})', style: const TextStyle(color: AppColors.text3, fontSize: 13)),
-        Text(' ${context.tr('per_hour')}', style: const TextStyle(color: AppColors.text3)),
-        const Spacer(),
-        Pill('30 ${context.tr('min')}: ${money((levelPrice / 2 * 100).round() / 100)}', bg: AppColors.surface, fg: AppColors.text2),
-      ]),
+      HourPriceRow(hourly: levelPrice),
       if (t.hasPackages) ...[
         const SizedBox(height: 14),
         Text(context.tr('packages'), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -536,5 +529,39 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
           Text(v, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.text3, fontSize: 11.5)),
         ]),
+      );
+}
+
+/// The big price of the fees section: pounds large, dollars small (owner decision 24 Nov), "/hour", and the
+/// 30-minute price. Launch fixes (test 1c: at about 958 px the price stuck out of its card): it wraps onto a
+/// second line when the card is narrow, and a very long price shrinks instead of overflowing.
+class HourPriceRow extends StatelessWidget {
+  final double hourly;
+  const HourPriceRow({super.key, required this.hourly});
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 10,
+        runSpacing: 6,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(moneyMain(hourly), key: const Key('hour-price'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                if (Money.syp) Text(' (${usd(hourly)})', style: const TextStyle(color: AppColors.text3, fontSize: 13)),
+                Text(' ${context.tr('per_hour')}', style: const TextStyle(color: AppColors.text3)),
+              ]),
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Pill('30 ${context.tr('min')}: ${money((hourly / 2 * 100).round() / 100)}', key: const Key('half-hour-price'), bg: AppColors.surface, fg: AppColors.text2),
+          ),
+        ],
       );
 }

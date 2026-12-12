@@ -40,6 +40,18 @@ class DesktopShell with WindowListener, TrayListener {
   /// The window or the tray changed something the app shows (do-not-disturb, autostart).
   VoidCallback? onChanged;
 
+  /// Launch fixes: a call or lesson is running (set by the app state).
+  bool Function()? inCall;
+
+  /// Launch fixes: asks "Leave the lesson?" in the app (set by the app state).
+  Future<CallCloseChoice> Function()? askLeaveCall;
+
+  /// Launch fixes: ends the running call (set by the app state).
+  VoidCallback? leaveCall;
+
+  bool _callShown = false;
+  bool _asking = false;
+
   bool get ready => _ready;
 
   /// Called once from main(), before the app starts. [args]: the command line ("--tray" at Windows sign-in).
@@ -85,8 +97,8 @@ class DesktopShell with WindowListener, TrayListener {
     final iconChanged = force || _unread < 0 || (n > 0) != (_unread > 0);
     _unread = n;
     try {
-      if (iconChanged) await trayManager.setIcon(trayIconFor(n));
-      await trayManager.setToolTip(trayTip(n, ar: _ar));
+      if (iconChanged) await trayManager.setIcon(trayIconFor(n, inCall: _callShown));
+      await trayManager.setToolTip(trayTip(n, ar: _ar, inCall: _callShown));
       if (force) await _setMenu();
     } catch (e) {
       debugPrint('[dars-desk] tray: $e');
@@ -153,8 +165,52 @@ class DesktopShell with WindowListener, TrayListener {
   @override
   void onWindowClose() {
     if (_quitting) return;
+    if (closeAction(inCall: inCall?.call() ?? false) == CloseAction.askAboutCall && askLeaveCall != null) {
+      unawaited(_closeDuringCall());
+      return;
+    }
     focused = false;
     unawaited(windowManager.hide());
+  }
+
+  /// Launch fixes (test 1c: X during a lesson hid Dars with the call, camera and mic still on, no message).
+  Future<void> _closeDuringCall() async {
+    if (_asking) return;
+    _asking = true;
+    try {
+      final choice = await askLeaveCall!();
+      switch (choice) {
+        case CallCloseChoice.leave:
+          leaveCall?.call();
+          focused = false;
+          await windowManager.hide();
+        case CallCloseChoice.keepInBackground:
+          focused = false;
+          await windowManager.hide();
+          await setCallInTray(true);
+          await toast(_ar ? 'الدرس مستمر' : 'Your lesson is still on',
+              _ar ? 'الكاميرا والميكروفون يعملان. اضغط هنا أو على أيقونة درس للعودة.' : 'Camera and microphone are on. Click here or the Dars icon to return.');
+        case CallCloseChoice.cancel:
+          break;
+      }
+    } catch (e) {
+      debugPrint('[dars-desk] close during call: $e');
+    } finally {
+      _asking = false;
+    }
+  }
+
+  /// Launch fixes: the tray shows a running call (green dot, "call in progress" tip) — set when the call goes
+  /// to the background, cleared when it ends.
+  Future<void> setCallInTray(bool on) async {
+    if (!_ready || _callShown == on) return;
+    _callShown = on;
+    try {
+      await trayManager.setIcon(trayIconFor(_unread < 0 ? 0 : _unread, inCall: on));
+      await trayManager.setToolTip(trayTip(_unread < 0 ? 0 : _unread, ar: _ar, inCall: on));
+    } catch (e) {
+      debugPrint('[dars-desk] tray call: $e');
+    }
   }
 
   @override

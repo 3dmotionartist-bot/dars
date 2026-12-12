@@ -26,7 +26,7 @@
       pending: "قيد المراجعة", approved: "معتمد", rejected: "مرفوض", active: "نشط", blocked: "محظور", deleted: "محذوف",
       approve: "اعتماد", reject: "رفض", block: "حظر", unblock: "إلغاء الحظر", reject_reason: "سبب الرفض (يصل للمدرس)",
       headline: "العنوان", about: "نبذة", experience: "الخبرة", years: "سنوات", hours_taught: "ساعات التدريس", package_disc: "خصم الباقات حتى",
-      in_person: "حضوري", online: "أونلاين", cv: "السيرة الذاتية", video: "فيديو تعريفي", missing: "غير مرفق", documents: "الوثائق", deletions: "طلبات حذف حسابات (تُحذف تلقائياً بعد 14 يوماً)", requested: "تاريخ الطلب", delete_after: "يُحذف في", upcoming: "دروس قادمة", delete_now: "حذف الآن", delete_now_q: "تحقق من الرصيد وطلبات التحويل أولاً. الحذف نهائي.", for_child: "للطفل:", att_tutor: "المدرس", att_student: "الطالب", att_join: "دخل", att_leave: "خرج", doc_id: "الهوية", doc_certificate: "الشهادة", doc_cv: "السيرة الذاتية", doc_other: "وثيقة", open_file_doc: "فتح", no_docs: "لم يرفع وثائق — لا تعتمد قبل التحقق", changes: "تعديلات بانتظار المراجعة", changes_now: "الحالي", changes_new: "الجديد", approve_changes: "اعتماد التعديلات", reject_changes: "رفض التعديلات", f_full_name: "الاسم", f_headline: "العنوان", f_about: "النبذة", f_video_url: "الفيديو", f_hourly_price: "سعر الساعة", f_level_prices: "أسعار المراحل", conduct: "قواعد السلوك", accepted: "موافق عليها", languages: "اللغات",
+      in_person: "حضوري", online: "أونلاين", cv: "السيرة الذاتية", video: "فيديو تعريفي", missing: "غير مرفق", documents: "الوثائق", deletions: "طلبات حذف حسابات (تُحذف تلقائياً بعد 14 يوماً)", requested: "تاريخ الطلب", delete_after: "يُحذف في", upcoming: "دروس قادمة", delete_now: "حذف الآن", delete_now_q: "تحقق من الرصيد وطلبات التحويل أولاً. الحذف نهائي.", for_child: "للطفل:", att_tutor: "المدرس", att_student: "الطالب", att_join: "دخل", att_leave: "خرج", dev_windows: "تطبيق ويندوز", "dev_web-desktop": "متصفح كمبيوتر", "dev_web-phone": "متصفح موبايل", dev_android: "تطبيق أندرويد", dev_ios: "تطبيق آيفون", dev_other: "جهاز آخر", updated_at: "آخر تحديث", doc_id: "الهوية", doc_certificate: "الشهادة", doc_cv: "السيرة الذاتية", doc_other: "وثيقة", open_file_doc: "فتح", no_docs: "لم يرفع وثائق — لا تعتمد قبل التحقق", changes: "تعديلات بانتظار المراجعة", changes_now: "الحالي", changes_new: "الجديد", approve_changes: "اعتماد التعديلات", reject_changes: "رفض التعديلات", f_full_name: "الاسم", f_headline: "العنوان", f_about: "النبذة", f_video_url: "الفيديو", f_hourly_price: "سعر الساعة", f_level_prices: "أسعار المراحل", conduct: "قواعد السلوك", accepted: "موافق عليها", languages: "اللغات",
       role: "النوع", student: "طالب", parent: "ولي أمر", level: "المرحلة", city: "المدينة", balance: "الرصيد", adjust: "تعديل الرصيد",
       adjust_amount: "المبلغ (+ إضافة / − خصم)", adjust_note: "سبب التعديل (إلزامي)",
       number: "رقم", student_c: "الطالب", tutor: "المدرس", subject: "المادة", when: "الموعد", duration: "المدة", min: "د", amount: "المبلغ",
@@ -93,7 +93,7 @@
       pending: "Pending", approved: "Approved", rejected: "Rejected", active: "Active", blocked: "Blocked", deleted: "Deleted",
       approve: "Approve", reject: "Reject", block: "Block", unblock: "Unblock", reject_reason: "Reason (sent to the tutor)",
       headline: "Headline", about: "About", experience: "Experience", years: "years", hours_taught: "Hours taught", package_disc: "Package discount up to",
-      in_person: "In person", online: "Online", cv: "CV", video: "Intro video", missing: "Not uploaded", documents: "Documents", deletions: "Account deletion requests (deleted automatically after 14 days)", requested: "Requested", delete_after: "Deleted on", upcoming: "Upcoming lessons", delete_now: "Delete now", delete_now_q: "Check the balance and payout requests first. Deletion cannot be undone.", for_child: "for child:", att_tutor: "Tutor", att_student: "Student", att_join: "joined", att_leave: "left", doc_id: "ID", doc_certificate: "Certificate", doc_cv: "CV", doc_other: "Document", open_file_doc: "Open", no_docs: "No documents uploaded — do not approve before checking", changes: "Changes waiting for review", changes_now: "Now", changes_new: "New", approve_changes: "Approve changes", reject_changes: "Reject changes", f_full_name: "Name", f_headline: "Headline", f_about: "About", f_video_url: "Video", f_hourly_price: "Hourly price", f_level_prices: "Level prices", conduct: "Code of conduct", accepted: "accepted", languages: "Languages",
+      in_person: "In person", online: "Online", cv: "CV", video: "Intro video", missing: "Not uploaded", documents: "Documents", deletions: "Account deletion requests (deleted automatically after 14 days)", requested: "Requested", delete_after: "Deleted on", upcoming: "Upcoming lessons", delete_now: "Delete now", delete_now_q: "Check the balance and payout requests first. Deletion cannot be undone.", for_child: "for child:", att_tutor: "Tutor", att_student: "Student", att_join: "joined", att_leave: "left", dev_windows: "Windows app", "dev_web-desktop": "computer browser", "dev_web-phone": "phone browser", dev_android: "Android app", dev_ios: "iPhone app", dev_other: "other device", updated_at: "Updated", doc_id: "ID", doc_certificate: "Certificate", doc_cv: "CV", doc_other: "Document", open_file_doc: "Open", no_docs: "No documents uploaded — do not approve before checking", changes: "Changes waiting for review", changes_now: "Now", changes_new: "New", approve_changes: "Approve changes", reject_changes: "Reject changes", f_full_name: "Name", f_headline: "Headline", f_about: "About", f_video_url: "Video", f_hourly_price: "Hourly price", f_level_prices: "Level prices", conduct: "Code of conduct", accepted: "accepted", languages: "Languages",
       role: "Type", student: "Student", parent: "Parent", level: "Level", city: "City", balance: "Balance", adjust: "Adjust balance",
       adjust_amount: "Amount (+ add / − deduct)", adjust_note: "Reason (required)",
       number: "No.", student_c: "Student", tutor: "Tutor", subject: "Subject", when: "When", duration: "Length", min: "min", amount: "Amount",
@@ -173,6 +173,8 @@
   const locale = () => (S.lang === "ar" ? "ar-SY-u-nu-latn" : "en-GB");
   const fmtDate = (d) => d ? new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(new Date(d)) : "—";
   const fmtDateTime = (d) => d ? new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(d)) : "—";
+  // Launch fixes (C.5): the device of each lesson join / leave, as the app sent it (older apps send none).
+  const attDevice = (a) => (a && a.device ? ` (${t("dev_" + a.device) === "dev_" + a.device ? a.device : t("dev_" + a.device)})` : "");
   const fmtTime = (d) => d ? new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(new Date(d)) : "—";
   const ago = (d) => {
     const m = Math.round((Date.now() - new Date(d)) / 60000);
@@ -386,11 +388,11 @@
   // Batch 3-fix (E.7): requests other people send while the dashboard is open (year-of-birth changes, account
   // deletions) are loaded again every time their page is opened, and when the dashboard tab comes back to the front.
   const FRESH = ["agechanges", "deletions"];
-  async function loadPage(force, fresh) {
+  async function loadPage(force, fresh, quiet) {
     const need = NEEDS[S.page] || [];
     const missing = need.filter((n) => force || S.data[n] === undefined || (fresh && FRESH.includes(n)));
     if (!missing.length) return render();
-    S.busy = true; render();
+    if (!quiet) { S.busy = true; render(); }
     try {
       // Round I1b (1.5): each list loads on its own, so one failing list no longer empties the whole page;
       // the panel that needed it shows the reason.
@@ -400,6 +402,7 @@
         else { S.err[n] = (got[i].reason && got[i].reason.message) || t("error"); console.error("[dars-admin] " + n + ":", got[i].reason); }
       });
       if (S.data.stats === undefined && S.page !== "overview") api.stats().then((s) => { S.data.stats = s; render(); }).catch(() => {});
+      S.loadedAt = new Date(); // Launch fixes: "Updated hh:mm" in the top bar
     } catch (e) { toast(e.message || t("error"), true); }
     S.busy = false; render();
   }
@@ -569,7 +572,7 @@
         list.slice(0, 300).map((r) => `<tr>
           <td class="num">#${esc(r.number)}</td><td>${esc(r.student_name)}${r.child_name ? `<div class="small muted">${t("for_child")} ${esc(r.child_name)}</div>` : ""}</td><td class="hide-sm">${esc(r.tutor_name)}</td>
           <td class="hide-sm">${esc(subjName(r.subject_id))}${r.mode === "in_person" ? ` <span class="tag">${t("in_person")}</span>` : ""}</td>
-          <td>${fmtDateTime(r.starts_at)}${(r.attendance || []).length ? `<div class="small muted" title="${esc((r.attendance || []).map((a) => t("att_" + a.who) + " " + t("att_" + a.event) + " " + fmtDateTime(a.at)).join("\n"))}">${(r.attendance || []).map((a) => `${t("att_" + a.who)} ${t("att_" + a.event)} ${fmtTime(a.at)}`).join(" · ")}</div>` : ""}</td><td class="hide-sm num">${r.duration_min} ${t("min")}</td>
+          <td>${fmtDateTime(r.starts_at)}${(r.attendance || []).length ? `<div class="small muted" title="${esc((r.attendance || []).map((a) => t("att_" + a.who) + " " + t("att_" + a.event) + " " + fmtDateTime(a.at) + attDevice(a)).join("\n"))}">${(r.attendance || []).map((a) => `${t("att_" + a.who)} ${t("att_" + a.event)} ${fmtTime(a.at)}${esc(attDevice(a))}`).join(" · ")}</div>` : ""}</td><td class="hide-sm num">${r.duration_min} ${t("min")}</td>
           <td class="num">${money(r.price)}</td><td>${pill(r.status)}</td>
           <td class="actions">${["confirmed", "delivered", "disputed", "pending_payment"].includes(r.status) ? `<button class="btn bad" data-act="refund" data-id="${esc(r.id)}">${t("refund")}</button>` : ""}${r.status === "disputed" ? `<button class="btn good" data-act="release" data-id="${esc(r.id)}">${t("release")}</button>` : ""}</td>
         </tr>`))}</section>`;
@@ -965,6 +968,7 @@
           <button class="btn menu-btn" data-act="nav-open" aria-label="${esc(t("menu"))}">${icon("menu")}</button>
           <h1>${t(S.page)}</h1><span class="spacer"></span>
           ${S.mode === "demo" ? `<span class="demo-badge">${t("demo")}</span>` : `<span class="small muted hide-sm">${t("live")}</span>`}
+          ${S.loadedAt ? `<span class="small muted" id="updated-at">${t("updated_at")} ${fmtTime(S.loadedAt)}</span>` : ""}
           <button class="btn" data-act="refresh">${t("refresh")}</button>
         </header>
         <main class="content">${body}</main>
@@ -1027,9 +1031,18 @@
     if (location.hash.slice(1) !== page) history.replaceState(null, "", "#" + page);
     loadPage(false, true);
   }
+  // Launch fixes (test 1c: balances stayed old until the page was reloaded and misled the tester): the open
+  // page's lists load again when the tab comes back to the front and every minute while it is in front —
+  // never while a dialog or side panel is open or something is being typed.
+  const AUTO_REFRESH_MS = 60000;
+  const idle = () => S.user && !S.dialog && !S.drawer && !S.busy
+    && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && S.user && (NEEDS[S.page] || []).some((n) => FRESH.includes(n))) loadPage(false, true);
+    if (document.visibilityState !== "visible" || !S.user) return;
+    if (idle()) loadPage(true, false, true);
+    else if ((NEEDS[S.page] || []).some((n) => FRESH.includes(n))) loadPage(false, true);
   });
+  setInterval(() => { if (document.visibilityState === "visible" && idle()) loadPage(true, false, true); }, AUTO_REFRESH_MS);
 
   document.addEventListener("click", async (e) => {
     if (S.mode === "live" && S.user) unlockAudio();

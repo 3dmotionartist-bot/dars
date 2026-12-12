@@ -6,6 +6,7 @@ import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../services/cancel_rule.dart';
 import '../shared/chat_logic.dart' show directionOf;
 import '../shared/chat_screen.dart';
 import '../shared/classroom_screen.dart';
@@ -312,21 +313,14 @@ class LessonCard extends StatelessWidget {
   }
 
   void _confirmCancel(BuildContext context, AppState app) {
+    // Launch fixes (test 1c): the box shows what the server will really do before the student confirms.
+    final preview = app.live ? app.cancelPreview(lesson) : null;
     showDialog(
       context: context,
-      builder: (d) => AlertDialog(
-        title: Text(context.tr('cancel_lesson'), style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: Text(context.tr('cancel_lesson_q')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text(context.tr('no'))),
-          TextButton(
-            onPressed: () {
-              app.cancelLesson(lesson);
-              Navigator.pop(d);
-            },
-            child: Text(context.tr('yes'), style: const TextStyle(color: AppColors.danger)),
-          ),
-        ],
+      builder: (d) => CancelLessonDialog(
+        preview: preview,
+        demoText: context.tr('cancel_lesson_q'),
+        onConfirm: () => app.cancelLesson(lesson),
       ),
     );
   }
@@ -416,4 +410,47 @@ Future<DateTime?> pickPackageTime(BuildContext context, AppState app, Tutor tuto
       ),
     ),
   );
+}
+
+/// Launch fixes (test 1c): "Cancel this lesson?" with the server's real result — full refund, no refund (and why),
+/// or what goes back to a package. While it loads, the confirm button waits. [preview] null = demo mode.
+class CancelLessonDialog extends StatelessWidget {
+  final Future<Map<String, dynamic>?>? preview;
+  final String demoText;
+  final VoidCallback onConfirm;
+  const CancelLessonDialog({super.key, required this.preview, required this.demoText, required this.onConfirm});
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = context.isAr;
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: preview,
+      builder: (context, snap) {
+        final loading = preview != null && snap.connectionState != ConnectionState.done;
+        final p = snap.data;
+        final lose = cancelLosesMoney(p);
+        return AlertDialog(
+          title: Text(context.tr('cancel_lesson'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          content: loading
+              ? const SizedBox(height: 48, child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)))
+              : Text(preview == null ? demoText : cancelPreviewText(p, ar: ar, money: money),
+                  key: const Key('cancel-result'), style: TextStyle(color: lose ? AppColors.danger : null, fontWeight: lose ? FontWeight.w700 : null)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(context.tr('no'))),
+            TextButton(
+              key: const Key('cancel-confirm'),
+              onPressed: loading
+                  ? null
+                  : () {
+                      onConfirm();
+                      Navigator.pop(context);
+                    },
+              child: Text(lose ? (ar ? 'إلغاء بدون استرداد' : 'Cancel without refund') : context.tr('yes'),
+                  style: const TextStyle(color: AppColors.danger)),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
