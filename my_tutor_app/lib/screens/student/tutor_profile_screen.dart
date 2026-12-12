@@ -557,7 +557,11 @@ class HourPriceRow extends StatelessWidget {
               ]),
             ),
           ),
-          Pill('30 ${context.tr('min')}: ${money((hourly / 2 * 100).round() / 100)}', key: const Key('half-hour-price'), bg: AppColors.surface, fg: AppColors.text2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Pill('30 ${context.tr('min')}: ${money((hourly / 2 * 100).round() / 100)}', key: const Key('half-hour-price'), bg: AppColors.surface, fg: AppColors.text2),
+          ),
         ],
       );
 }

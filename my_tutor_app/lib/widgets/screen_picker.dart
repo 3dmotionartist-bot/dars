@@ -72,7 +72,6 @@ class _ScreenPickerDialogState extends State<ScreenPickerDialog> {
       key: Key('screen-${c.id}'),
       borderRadius: BorderRadius.circular(12),
       onTap: () => setState(() => _chosen = c.id),
-      onDoubleTap: () => Navigator.pop(context, c.id),
       child: Container(
         width: 190,
         padding: const EdgeInsets.all(6),
