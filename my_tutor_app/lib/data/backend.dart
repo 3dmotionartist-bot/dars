@@ -726,6 +726,15 @@ class Backend {
     return r == null ? null : Map<String, dynamic>.from(r as Map);
   }
 
+  /// Batch 3-fix2: the tutor's price an hour for each study level he teaches (server rule, as booking charges).
+  Future<Map<String, double>> tutorPrices(String tutorId) async {
+    final r = await db.rpc('tutor_prices', params: {'p_tutor': tutorId});
+    return {
+      for (final e in (r as List? ?? const []))
+        if (e is Map && e['level'] != null) '${e['level']}': ((e['hourly'] as num?) ?? 0).toDouble(),
+    };
+  }
+
   Future<void> markNotificationRead(int id) =>
       db.from('notifications').update({'read_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id).eq('user_id', uid!);
 
@@ -847,6 +856,7 @@ class Backend {
       hoursTaught: _int(r['hours_taught'] ?? (_num(r['minutes_taught']) / 60)),
       students: _int(r['students']),
       pricePerHour: _int(r['hourly_price']).clamp(1, 100000).toInt(),
+      levelPrice: r['level_price'] == null ? null : _num(r['level_price']), // Batch 3-fix2: my level's price
       maxDiscount: _int(r['max_package_discount']),
       trialPrice: r['trial_price'] == null ? null : _num(r['trial_price']),
       available: r['available_now'] == true,

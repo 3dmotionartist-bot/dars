@@ -67,6 +67,9 @@ class Tutor {
   final String photoUrl; // profile photo ('' = initials)
   final String videoUrl; // intro video ('' = none)
   final double? trialPrice; // Round H4: price of the 20-minute first lesson (null = no trial)
+  /// Batch 3-fix2: the price an hour at MY study level, from the server's search (null = not known, e.g. an older
+  /// server or a tutor not loaded from the search). Booking charges this price.
+  final double? levelPrice;
   /// Only an id and a name are known (the tutor is not in the public list any more, or not loaded yet).
   /// Never priced or booked from: the booking screen loads the real tutor first.
   final bool stub;
@@ -100,10 +103,14 @@ class Tutor {
     this.photoUrl = '',
     this.videoUrl = '',
     this.trialPrice,
+    this.levelPrice,
     this.stub = false,
   });
 
   bool get hasPackages => maxDiscount > 0;
+
+  /// Batch 3-fix2: the price an hour shown on lists and cards — my level's when known, else the base price.
+  double get priceForMe => levelPrice ?? pricePerHour.toDouble();
 }
 
 enum LessonStatus { upcoming, pending, delivered, cancelled }

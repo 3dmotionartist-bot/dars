@@ -7,6 +7,9 @@
 /// - D4: "is this call still ringing?" without trusting the phone's clock.
 library;
 
+import '../data/models.dart' show Message, MsgType;
+import 'calls.dart';
+
 /// The kind of route an ICE candidate offers: 'host' (same network), 'srflx' / 'prflx' (through the router),
 /// 'relay' (through the call relay). '' if the text is not a candidate.
 String candidateType(String? candidate) {
@@ -244,3 +247,30 @@ class CallSetup {
 
   bool get done => missing.isEmpty;
 }
+
+/// Batch 3-fix2 (test 1b): a call invite goes out only within this time of the tap. One that could not be sent
+/// (no internet) is never sent later and never retried, so a call cannot ring the other person minutes late.
+const callSendWindow = Duration(seconds: 60);
+
+/// May this call invite still be sent? [tappedAt] is when the caller tapped Call (this phone's clock).
+bool callInviteSendable(DateTime tappedAt, DateTime now, {Duration window = callSendWindow}) {
+  final age = now.difference(tappedAt);
+  return age <= window && age > const Duration(seconds: -5);
+}
+
+/// Batch 3-fix2: is "Join call" still offered on a call message? Not once the call ended on this device
+/// ([endedHere]: declined, missed, hung up), and not after [window] (a call nobody joined by then has ended;
+/// the two people in a call are on the call screen, not in the chat). Meeting links are not calls and keep it.
+bool callJoinable({required DateTime sentAt, required DateTime now, bool endedHere = false, Duration window = const Duration(seconds: 90)}) {
+  if (endedHere) return false;
+  final age = now.difference(sentAt);
+  return age < window && age > const Duration(minutes: -2);
+}
+
+/// Batch 3-fix2: failed messages that may be sent again (tap or connection back). Not call invites: a call that
+/// did not go out stays "not made"; a meeting link is a normal message and may be retried.
+bool messageRetryable(Message m) => m.type != MsgType.call || (Calls.parse(m.text)?.meet ?? false);
+
+/// Batch 3-fix2: "Answer" on a ringing screen the app no longer counts as ringing still opens the call, unless
+/// I am already in a call or that call ended (declined, cancelled by the caller, missed).
+bool answerOrphanedRing({required bool inCall, required bool ended}) => !inCall && !ended;

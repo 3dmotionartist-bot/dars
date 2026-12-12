@@ -166,7 +166,7 @@ class _TutorListScreenState extends State<TutorListScreen> {
         if (!hay.contains(q)) return false;
       }
       if (_f.gender != 'all' && t.gender != _f.gender) return false;
-      if (t.pricePerHour < _f.price.start || t.pricePerHour > _f.price.end) return false;
+      if (t.priceForMe < _f.price.start || t.priceForMe > _f.price.end) return false;
       if (_f.availableNow && !t.available) return false;
       if (_f.instantOnly && !t.instantBooking) return false;
       if (_f.hasPackages && !t.hasPackages) return false;
@@ -175,7 +175,7 @@ class _TutorListScreenState extends State<TutorListScreen> {
     }).toList();
     switch (_sort) {
       case 'price':
-        list.sort((a, b) => a.pricePerHour.compareTo(b.pricePerHour));
+        list.sort((a, b) => a.priceForMe.compareTo(b.priceForMe));
         break;
       case 'rating':
         list.sort((a, b) => b.rating.compareTo(a.rating));

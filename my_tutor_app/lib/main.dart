@@ -35,6 +35,8 @@ Future<void> main(List<String> args) async {
       return Backend.I.setting('app_font');
     });
   }
+  // Batch 3-fix2: in the browser the text shows at once in Tajawal; a chosen IBM Plex follows when loaded.
+  if (kIsWeb) await AppFont.startWeb();
   runApp(ChangeNotifierProvider(create: (_) => AppState(), child: const DarsApp()));
 }
 
@@ -67,7 +69,9 @@ class DarsApp extends StatelessWidget {
     } else {
       home = const StudentShell();
     }
-    return MaterialApp(
+    return ValueListenableBuilder<int>(
+      valueListenable: AppFont.changes, // Batch 3-fix2: the web switches to IBM Plex once it has loaded
+      builder: (context, version, child) => MaterialApp(
       title: 'Dars | درس',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
@@ -81,6 +85,7 @@ class DarsApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: home,
+    ),
     );
   }
 }

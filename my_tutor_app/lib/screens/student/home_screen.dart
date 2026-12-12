@@ -204,7 +204,7 @@ class HomeScreen extends StatelessWidget {
                           Text(t.headline.of(context), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.text2, fontSize: 12.5, height: 1.4)),
                           const Spacer(),
                           Row(children: [
-                            Text(money(t.pricePerHour), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                            Text(money(t.priceForMe), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                             Text(context.tr('per_hour'), style: const TextStyle(color: AppColors.text3, fontSize: 12)),
                           ]),
                         ]),
@@ -241,23 +241,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               )),
               const SizedBox(height: 12),
-              AppCard(
-                child: Row(children: [
-                  Avatar(name: const L('مرام', 'Maram'), color: const Color(0xFF25D366), size: 48, online: true),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(context.tr('advisor_t'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                      Text(context.tr('advisor_b'), style: const TextStyle(color: AppColors.text2, fontSize: 13)),
-                    ]),
-                  ),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), foregroundColor: const Color(0xFF128C7E), side: const BorderSide(color: Color(0xFF25D366))),
-                    onPressed: () => toast(context, 'wa.me/963000000000', icon: Icons.chat_rounded),
-                    child: Text(context.tr('contact_now')),
-                  ),
-                ]),
-              ),
+              AdvisorCard(onContact: () => toast(context, 'wa.me/963000000000', icon: Icons.chat_rounded)),
             ]),
           ),
         ),
@@ -299,3 +283,40 @@ class _InfoCard extends StatelessWidget {
     return wide ? Expanded(child: card) : card;
   }
 }
+
+
+/// Batch 3-fix2 (test 1b, 360 px): "Need help booking?" — on a narrow phone the button goes under the text,
+/// which had been squeezed into a thin column ("تواصل مع / المستشار / الأكاديمي عبر / واتساب").
+class AdvisorCard extends StatelessWidget {
+  final VoidCallback onContact;
+  const AdvisorCard({super.key, required this.onContact});
+
+  @override
+  Widget build(BuildContext context) {
+    final button = OutlinedButton(
+      key: const Key('advisor-contact'),
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), foregroundColor: const Color(0xFF128C7E), side: const BorderSide(color: Color(0xFF25D366))),
+      onPressed: onContact,
+      child: Text(context.tr('contact_now')),
+    );
+    final texts = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(context.tr('advisor_t'), style: const TextStyle(fontWeight: FontWeight.w800)),
+      Text(context.tr('advisor_b'), style: const TextStyle(color: AppColors.text2, fontSize: 13)),
+    ]);
+    return AppCard(
+      child: LayoutBuilder(builder: (context, box) {
+        final head = Row(children: [
+          Avatar(name: const L('مرام', 'Maram'), color: const Color(0xFF25D366), size: 48, online: true),
+          const SizedBox(width: 12),
+          Expanded(child: texts),
+          if (box.maxWidth >= advisorSideBySide) ...[const SizedBox(width: 8), button],
+        ]);
+        if (box.maxWidth >= advisorSideBySide) return head;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [head, const SizedBox(height: 10), button]);
+      }),
+    );
+  }
+}
+
+/// The card is at least this wide (inside its padding) for the button to sit beside the text.
+const advisorSideBySide = 420.0;

@@ -52,6 +52,9 @@ List<TextSpan> moneySpans(num v, TextStyle big) => [
 /// An amount the user typed (pounds when pounds are shown) → dollars for the server.
 double toUsd(num typed) => Money.syp ? typed / Money.sypPerUsd : typed.toDouble();
 
+/// Batch 3-fix2: dollars kept to the millionth (as the server stores them), so pounds typed come back exactly.
+double usdExact(num dollars) => (dollars * 1e6).round() / 1e6;
+
 /// A dollar amount → what the user types (pounds when pounds are shown).
 double fromUsd(num dollars) => Money.syp ? sypOf(dollars).toDouble() : dollars.toDouble();
 
@@ -426,8 +429,9 @@ class TutorCard extends StatelessWidget {
           const Spacer(),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text.rich(TextSpan(children: [
-              TextSpan(text: '${context.tr('from')} ', style: const TextStyle(fontSize: 12, color: AppColors.text3)),
-              ...moneySpans(t.pricePerHour, const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
+              // Batch 3-fix2: my level's price (what booking charges); "from" only for the base price of an older server.
+              if (t.levelPrice == null) TextSpan(text: '${context.tr('from')} ', style: const TextStyle(fontSize: 12, color: AppColors.text3)),
+              ...moneySpans(t.priceForMe, const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
               TextSpan(text: context.tr('per_hour'), style: const TextStyle(fontSize: 12, color: AppColors.text3)),
             ])),
             if (t.hasPackages)
@@ -522,4 +526,51 @@ class MenuRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+
+/// Batch 3-fix2 (test 1b, 360 px): the balance card — the label on its own line above the amount, so neither
+/// breaks mid-word («رصي / دك / الحا / لي» with IBM Plex); a very large amount shrinks to fit.
+class BalanceCard extends StatelessWidget {
+  final String label;
+  final String amount;
+  final VoidCallback? onTap;
+  const BalanceCard({super.key, required this.label, required this.amount, this.onTap});
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+        onTap: onTap,
+        color: AppColors.ink,
+        borderColor: AppColors.ink,
+        child: Row(children: [
+          const Icon(Icons.account_balance_wallet_rounded, color: AppColors.accent, size: 30),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, key: const Key('balance-label'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xCCFFFFFF))),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(amount, key: const Key('balance-amount'), maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+              ),
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// Batch 3-fix2: a phone number or e-mail under the name — one line, left to right; a long one shrinks.
+class AccountContactLine extends StatelessWidget {
+  final String text;
+  const AccountContactLine(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(text, key: const Key('account-contact'), maxLines: 1, softWrap: false, textDirection: TextDirection.ltr,
+            style: const TextStyle(color: AppColors.text2)),
+      );
 }

@@ -7,6 +7,7 @@ import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../services/price_rule.dart';
 import '../../widgets/media.dart';
 import '../shared/edit_profile_screen.dart';
 import '../shared/chat_screen.dart';
@@ -26,6 +27,8 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
   // Live app: the full "about" text and the reviews load when the profile opens (Stage 3 B3).
   Tutor? _full;
   TutorSchedule? _schedule; // live: the tutor's real working hours
+  Map<String, double>? _prices; // Batch 3-fix2: the server's price for each level he teaches
+  double? _quote; // Batch 3-fix2: the price booking charges me (my level)
   List<Review>? _reviews;
   bool _moreReviews = false;
   bool _loadingReviews = false;
@@ -44,6 +47,13 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
     if (app.live) {
       app.scheduleFor(widget.tutor).then((s) {
         if (mounted) setState(() => _schedule = s);
+      });
+      // Batch 3-fix2: the same prices as the list and the booking steps (server rule).
+      app.tutorPrices(widget.tutor).then((p) {
+        if (mounted && p != null) setState(() => _prices = p);
+      });
+      app.priceQuote(widget.tutor).then((q) {
+        if (mounted && q != null) setState(() => _quote = q.hourly);
       });
     }
   }
@@ -105,8 +115,21 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
     final t = _full ?? widget.tutor;
     final reviewList = _reviews ?? t.reviews;
     final app = context.watch<AppState>();
-    final level = MockData.levels.firstWhere((l) => l.id == _level, orElse: () => MockData.levels[3]);
-    final levelPrice = t.pricePerHour * level.priceFactor;
+    // Batch 3-fix2: one price rule. A signed-in student / parent is charged at their own level (the server's
+    // rule), so that level's price is shown; visitors may pick a level.
+    final ownFixed = app.live && app.loggedIn && app.role != UserRole.tutor && app.levelId.isNotEmpty && widget.tutor.id != app.me.id;
+    final shownLevel = ownFixed ? app.levelId : _level;
+    final level = MockData.levels.firstWhere((l) => l.id == shownLevel, orElse: () => MockData.levels[3]);
+    double priceOf(String lv) => hourlyPriceFor(
+          level: lv,
+          table: _prices,
+          ownLevel: app.levelId,
+          quote: _quote,
+          listPrice: widget.tutor.levelPrice,
+          base: t.pricePerHour.toDouble(),
+          factor: MockData.levels.firstWhere((l) => l.id == lv, orElse: () => MockData.levels[3]).priceFactor,
+        );
+    final levelPrice = priceOf(shownLevel);
     final wide = MediaQuery.of(context).size.width >= 900;
 
     final header = AppCard(
@@ -189,11 +212,32 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
       for (final tag in t.tags) Pill(tag.of(context)),
     ]));
 
+    final levelsTaught = [for (final l in MockData.levels.skip(1)) if (_prices == null || _prices!.containsKey(l.id)) l];
     final fees = _section(context.tr('fees_by_level'), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (ownFixed) ...[
+        // Batch 3-fix2: why my price differs from the list's "base" — each level has its own price; mine is charged.
+        Text('${context.tr('price_your_level')}: ${level.name.of(context)}', key: const Key('price-your-level'),
+            style: const TextStyle(color: AppColors.text2, fontSize: 13)),
+        if (levelPricesDiffer(_prices)) ...[
+          const SizedBox(height: 8),
+          for (final l in levelsTaught)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(children: [
+                Expanded(
+                    child: Text(l.name.of(context),
+                        style: TextStyle(fontSize: 13, fontWeight: l.id == shownLevel ? FontWeight.w800 : FontWeight.w500,
+                            color: l.id == shownLevel ? AppColors.primary : AppColors.text2))),
+                Text('${money(priceOf(l.id))}${context.tr('per_hour')}',
+                    style: TextStyle(fontSize: 13, fontWeight: l.id == shownLevel ? FontWeight.w800 : FontWeight.w500)),
+              ]),
+            ),
+        ],
+      ] else ...[
       Text(context.tr('choose_level_price'), style: const TextStyle(color: AppColors.text2, fontSize: 13)),
       const SizedBox(height: 10),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final l in MockData.levels.skip(1))
+        for (final l in levelsTaught)
           ChoiceChip(
             label: Text(l.name.of(context)),
             selected: _level == l.id,
@@ -204,11 +248,12 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
             onSelected: (_) => setState(() => _level = l.id),
           ),
       ]),
+      ],
       const SizedBox(height: 12),
       Row(children: [
         // Pounds large, dollars small (owner decision 24 Nov; build 46 test showed both the same size).
-        Text(moneyMain(levelPrice.round()), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-        if (Money.syp) Text(' (${usd(levelPrice.round())})', style: const TextStyle(color: AppColors.text3, fontSize: 13)),
+        Text(moneyMain(levelPrice), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+        if (Money.syp) Text(' (${usd(levelPrice)})', style: const TextStyle(color: AppColors.text3, fontSize: 13)),
         Text(' ${context.tr('per_hour')}', style: const TextStyle(color: AppColors.text3)),
         const Spacer(),
         Pill('30 ${context.tr('min')}: ${money((levelPrice / 2 * 100).round() / 100)}', bg: AppColors.surface, fg: AppColors.text2),
@@ -432,7 +477,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
               Expanded(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text.rich(TextSpan(children: [
-                    ...moneySpans(levelPrice.round(), const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.ink)),
+                    ...moneySpans(levelPrice, const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.ink)),
                     TextSpan(text: context.tr('per_hour'), style: const TextStyle(fontSize: 12, color: AppColors.text3)),
                   ])),
                   Text(level.name.of(context), style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),

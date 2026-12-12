@@ -40,8 +40,10 @@ class AccountScreen extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(isTutor ? app.me.name.of(context) : (app.name.isEmpty ? '—' : app.name), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-                Text(app.phone.isEmpty ? '+963 9xx xxx xxx' : app.phone, textDirection: TextDirection.ltr, style: const TextStyle(color: AppColors.text2)),
+                Text(isTutor ? app.me.name.of(context) : (app.name.isEmpty ? '—' : app.name),
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                // Batch 3-fix2: an e-mail stays on one line (it broke mid-word at 360 px); a long one shrinks.
+                AccountContactLine(app.phone.isEmpty ? '+963 9xx xxx xxx' : app.phone),
                 const SizedBox(height: 4),
                 Pill(isTutor ? context.tr('role_tutor') : '${context.tr(app.role == UserRole.parent ? 'role_parent' : 'role_student')} · ${level.name.of(context)}',
                     bg: AppColors.primarySoft, fg: AppColors.primary),
@@ -56,16 +58,10 @@ class AccountScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (!isTutor)
-          AppCard(
+          BalanceCard(
+            label: context.tr('wallet_balance'),
+            amount: money(app.walletBalance),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
-            color: AppColors.ink,
-            borderColor: AppColors.ink,
-            child: Row(children: [
-              const Icon(Icons.account_balance_wallet_rounded, color: AppColors.accent, size: 30),
-              const SizedBox(width: 12),
-              Expanded(child: Text(context.tr('wallet_balance'), style: const TextStyle(color: Color(0xCCFFFFFF)))),
-              Text(money(app.walletBalance), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-            ]),
           ),
         const SizedBox(height: 12),
         _group([
