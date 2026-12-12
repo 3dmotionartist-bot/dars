@@ -150,7 +150,8 @@ void main() {
       expect(narrowButton.top, greaterThanOrEqualTo(title.bottom));
       await t.pumpWidget(_ar(AdvisorCard(onContact: () {}), width: 700));
       final wideButton = t.getRect(find.byKey(const Key('advisor-contact')));
-      expect(wideButton.top, lessThan(t.getRect(find.text('تحتاج مساعدة في الحجز؟')).bottom));
+      // Right to left: the button sits to the left of the text, on the same row (not under it).
+      expect(wideButton.right, lessThanOrEqualTo(t.getRect(find.text('تحتاج مساعدة في الحجز؟')).left));
     });
   });
 
