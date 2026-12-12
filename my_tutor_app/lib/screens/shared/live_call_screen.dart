@@ -21,6 +21,7 @@ import '../../services/platform_caps.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart' show toast;
+import '../../widgets/screen_picker.dart';
 
 /// Real voice / video call inside the app (Android and web app).
 ///
@@ -920,7 +921,14 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         // than the fixed half second used before).
         if (!await CallNative.share(true)) throw Exception('screen capture service not ready');
       }
-      final screen = await navigator.mediaDevices.getDisplayMedia({'video': true, 'audio': false});
+      // Launch fixes (test 1c, 7.5): the Windows app needs a chosen screen or window (it refused at once).
+      Map<String, dynamic> constraints = {'video': true, 'audio': false};
+      if (Caps.desktop) {
+        final id = await pickScreenSource(context, _screenChoices);
+        if (id == null) return; // cancelled: nothing shared, nothing said
+        constraints = desktopShareConstraints(id);
+      }
+      final screen = await navigator.mediaDevices.getDisplayMedia(constraints);
       final tracks = screen.getVideoTracks();
       if (tracks.isEmpty) throw Exception('no screen');
       final track = tracks.first;
@@ -948,6 +956,16 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         toast(context, context.isAr ? 'تعذّرت مشاركة الشاشة' : 'Could not share the screen', icon: Icons.error_outline);
       }
     }
+  }
+
+  /// Launch fixes: the screens and windows of this computer, with small pictures, for the picker.
+  Future<List<ScreenChoice>> _screenChoices() async {
+    final sources = await desktopCapturer.getSources(types: [SourceType.Screen, SourceType.Window], thumbnailSize: ThumbnailSize(320, 180));
+    return [
+      for (final s in sources)
+        if (s.name.trim().isNotEmpty || s.type == SourceType.Screen)
+          ScreenChoice(id: s.id, name: s.name.trim().isEmpty ? 'Screen' : s.name, window: s.type == SourceType.Window, thumbnail: s.thumbnail),
+    ];
   }
 
   Future<void> _stopShare() async {

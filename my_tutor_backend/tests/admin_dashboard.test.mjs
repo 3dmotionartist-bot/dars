@@ -61,6 +61,15 @@ ok(/amountValue: sypRate\(\) > 0 \? sypOf\(r\.amount\)/.test(app) && /const got 
   "…a top-up confirmed in pounds uses the same exact conversion (no cents)");
 ok(/\.in\("role", \["student", "parent", "admin"\]\)/.test(app) && /r\.role === "admin" \? `<span class="pill">\$\{t\("role_admin"\)\}/.test(app),
   "Batch 3-fix2: admin accounts are listed on the Students page, marked Admin, with Adjust balance (no block / password buttons)");
+// Launch fixes (test 1c)
+ok(/const attDevice = \(a\) =>/.test(app) && /fmtTime\(a\.at\)\}\$\{esc\(attDevice\(a\)\)\}/.test(app) && /dev_windows: "تطبيق ويندوز"/.test(app) && /dev_android: "Android app"/.test(app),
+  "Launch fixes (C.5): Admin → Lessons shows the device of each join / leave");
+ok(/S\.loadedAt = new Date\(\)/.test(app) && /id="updated-at">\$\{t\("updated_at"\)\} \$\{fmtTime\(S\.loadedAt\)\}/.test(app),
+  "Launch fixes: the top bar shows when the lists were last loaded (Updated hh:mm) next to Refresh");
+ok(/const AUTO_REFRESH_MS = 60000/.test(app) && /setInterval\(\(\) => \{ if \(document\.visibilityState === "visible" && idle\(\)\) loadPage\(true, false, true\); \}, AUTO_REFRESH_MS\)/.test(app)
+  && /const idle = \(\) => S\.user && !S\.dialog && !S\.drawer/.test(app),
+  "…and the open page reloads every minute and when the tab comes back — never over an open dialog or while typing");
+ok(/async function act\(fn, reloadNames, msg\)[\s\S]{0,300}await loadPage\(true\)/.test(app), "…and after every action");
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
 console.log(`${n} dashboard checks passed`);

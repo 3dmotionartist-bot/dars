@@ -384,9 +384,10 @@ class _BookingScreenState extends State<BookingScreen> {
                 Expanded(child: Text('${context.tr('use_balance')} (${money(app.walletBalance)})', style: const TextStyle(fontWeight: FontWeight.w600))),
                 Switch(value: _useBalance, activeColor: AppColors.primary, onChanged: app.walletBalance > 0 ? (v) => setState(() => _useBalance = v) : null),
               ]),
-              if (balanceUsed > 0) _line(context.tr('balance'), '-${money(balanceUsed)}', color: AppColors.success),
               const Divider(height: 24),
-              _line(context.tr('total'), money(total), bold: true),
+              // Launch fixes (test 1c: «الإجمالي» showed 0 when the balance paid): the price, what the balance
+              // pays and what is left to pay.
+              BookingTotals(total: subtotal, fromBalance: balanceUsed),
             ]),
           ),
           const SizedBox(height: 12),
@@ -744,3 +745,48 @@ Widget bookingOption({required bool selected, required VoidCallback onTap, requi
         ]),
       ),
     );
+
+/// Launch fixes (test 1c): the bottom of the booking summary. «الإجمالي» is the price; when the balance pays,
+/// "From your balance" and "Left to pay" follow (it showed 0 as the total when the balance paid it all).
+class BookingTotals extends StatelessWidget {
+  final double total;
+  final double fromBalance;
+  const BookingTotals({super.key, required this.total, required this.fromBalance});
+
+  /// What is left to pay after the balance (never below 0), to the millionth of a dollar like the wallet.
+  static double leftToPay(double total, double fromBalance) {
+    final v = ((total - fromBalance) * 1e6).round() / 1e6;
+    return v < 0 ? 0 : v;
+  }
+
+  Widget _row(String k, String v, {bool bold = false, Color? color, Key? key}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(children: [
+          Expanded(child: Text(k, style: TextStyle(color: bold ? AppColors.ink : AppColors.text2, fontWeight: bold ? FontWeight.w800 : FontWeight.w500, fontSize: bold ? 17 : 14.5))),
+          const SizedBox(width: 8),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(v, key: key, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w700, fontSize: bold ? 19 : 14.5, color: color)),
+            ),
+          ),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = context.isAr;
+    final left = leftToPay(total, fromBalance);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _row(context.tr('total'), money(total), bold: fromBalance <= 0, key: const Key('booking-total')),
+      if (fromBalance > 0) ...[
+        _row(ar ? 'من رصيدك' : 'From your balance', '-${money(fromBalance)}', color: AppColors.success, key: const Key('booking-from-balance')),
+        _row(ar ? 'المتبقي للدفع' : 'Left to pay', money(left), bold: true, key: const Key('booking-left')),
+        if (left <= 0)
+          Text(ar ? 'يُدفع بالكامل من رصيدك، لا حاجة لتحويل.' : 'Paid in full from your balance — no transfer needed.',
+              style: const TextStyle(color: AppColors.success, fontSize: 13, fontWeight: FontWeight.w600)),
+      ],
+    ]);
+  }
+}

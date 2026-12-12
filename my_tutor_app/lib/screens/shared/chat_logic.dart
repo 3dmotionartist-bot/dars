@@ -90,3 +90,28 @@ TextDirection? directionOf(String text) {
 /// Phones keep Enter as a new line (their keyboards have no Shift+Enter).
 bool enterSendsMessage({required bool desktop, required LogicalKeyboardKey key, required bool shift}) =>
     desktop && !shift && (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter);
+
+/// Launch fixes (test 1c: a call that failed offline stayed under newer messages): messages that failed to go
+/// out are shown where they belong by time, among the others. Messages still being sent stay at the end, in
+/// the order they were written. Everything else keeps its order. Returns a new list.
+List<Message> placeFailedByTime(List<Message> list) {
+  final failed = [for (final m in list) if (m.failed && m.remoteId == 0) m];
+  if (failed.isEmpty) return List.of(list);
+  final rest = [for (final m in list) if (!(m.failed && m.remoteId == 0)) m];
+  for (final f in failed) {
+    var i = rest.length;
+    for (var j = 0; j < rest.length; j++) {
+      final r = rest[j];
+      if (r.sending && r.remoteId == 0) {
+        i = j; // never after messages still being sent
+        break;
+      }
+      if (r.time.isAfter(f.time)) {
+        i = j;
+        break;
+      }
+    }
+    rest.insert(i, f);
+  }
+  return rest;
+}

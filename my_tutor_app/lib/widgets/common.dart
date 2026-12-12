@@ -3,6 +3,7 @@ import '../data/models.dart';
 import '../data/mock_data.dart';
 import '../l10n.dart';
 import '../theme.dart';
+import '../services/desktop_rules.dart' show CallCloseChoice;
 
 /// Round F: amounts are kept in dollars on the server and shown in Syrian pounds (dollars small) once the admin
 /// has set the exchange rate (Settings → usd_to_syp). Rate 0 / display "USD" = dollars as before.
@@ -573,4 +574,36 @@ class AccountContactLine extends StatelessWidget {
         child: Text(text, key: const Key('account-contact'), maxLines: 1, softWrap: false, textDirection: TextDirection.ltr,
             style: const TextStyle(color: AppColors.text2)),
       );
+}
+
+
+/// Launch fixes (test 1c): the Windows app's X during a call or lesson. "Keep in the background" leaves the
+/// call on with Dars in the tray (green dot); "Leave" ends it.
+class LeaveCallDialog extends StatelessWidget {
+  const LeaveCallDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = context.isAr;
+    return AlertDialog(
+      key: const Key('leave-call-dialog'),
+      title: Text(ar ? 'مغادرة الدرس؟' : 'Leave the lesson?', style: const TextStyle(fontWeight: FontWeight.w800)),
+      content: Text(ar
+          ? 'إذا أبقيت الدرس في الخلفية تبقى الكاميرا والميكروفون يعملان، ويظهر ذلك على أيقونة درس بجانب الساعة.'
+          : 'If you keep it in the background, your camera and microphone stay on; the Dars icon by the clock shows it.'),
+      actions: [
+        TextButton(key: const Key('leave-call-cancel'), onPressed: () => Navigator.pop(context, CallCloseChoice.cancel), child: Text(ar ? 'رجوع' : 'Back')),
+        TextButton(
+            key: const Key('leave-call-keep'),
+            onPressed: () => Navigator.pop(context, CallCloseChoice.keepInBackground),
+            child: Text(ar ? 'إبقاؤه في الخلفية' : 'Keep in the background')),
+        FilledButton(
+          key: const Key('leave-call-leave'),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          onPressed: () => Navigator.pop(context, CallCloseChoice.leave),
+          child: Text(ar ? 'مغادرة' : 'Leave'),
+        ),
+      ],
+    );
+  }
 }
