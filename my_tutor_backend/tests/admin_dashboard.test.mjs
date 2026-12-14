@@ -70,6 +70,13 @@ ok(/const AUTO_REFRESH_MS = 60000/.test(app) && /setInterval\(\(\) => \{ if \(do
   && /const idle = \(\) => S\.user && !S\.dialog && !S\.drawer/.test(app),
   "…and the open page reloads every minute and when the tab comes back — never over an open dialog or while typing");
 ok(/async function act\(fn, reloadNames, msg\)[\s\S]{0,300}await loadPage\(true\)/.test(app), "…and after every action");
+// Batch 6 (9.5)
+ok(/setRecordChecked: \(id, on\) => rpc\("admin_set_record_checked", \{ p_tutor: id, p_checked: on \}\)/.test(app)
+  && /case "record-check": act\(\(\) => api\.setRecordChecked\(id, el\.dataset\.on === "1"\), \["tutors"\]\)/.test(app)
+  && /data-act="record-check"/.test(app) && (app.match(/record_on: "/g) || []).length === 2 && (app.match(/record_off: "/g) || []).length === 2,
+  "Batch 6 (9.5): the tutor drawer switches the «تم التحقق من السجل» badge on and off");
+ok(/esc\(r\.first_lesson_text \|\| "—"\)/.test(app) && (app.match(/f_first_lesson_text: "/g) || []).length === 2,
+  "Batch 6 (9.5): the drawer shows the first-lesson text, and a waiting change to it has its own label");
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
 console.log(`${n} dashboard checks passed`);

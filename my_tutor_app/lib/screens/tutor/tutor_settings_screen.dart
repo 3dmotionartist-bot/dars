@@ -67,6 +67,22 @@ class TutorSettingsScreen extends StatelessWidget {
                   ]),
                 ]),
               ),
+              // Batch 6 (12.2): lessons may start on the hour, every half hour or every quarter hour
+              SectionTitle(context.tr('start_times')),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(context.tr('start_times_b'), style: const TextStyle(color: AppColors.text2)),
+              ),
+              for (final step in const [60, 30, 15]) ...[
+                ChoiceTile(
+                  key: Key('start-step-$step'),
+                  title: context.tr('start_step_$step'),
+                  icon: step == 60 ? Icons.schedule_rounded : (step == 30 ? Icons.timelapse_rounded : Icons.more_time_rounded),
+                  selected: app.myStartStep == step,
+                  onTap: () => app.updateTutorSettings(startStep: step),
+                ),
+                const SizedBox(height: 8),
+              ],
               SectionTitle(context.tr('booking_mode')),
               ChoiceTile(title: context.tr('booking_instant'), icon: Icons.flash_on_rounded, color: AppColors.accent, selected: app.instantBooking, onTap: () => app.updateTutorSettings(instant: true)),
               const SizedBox(height: 8),

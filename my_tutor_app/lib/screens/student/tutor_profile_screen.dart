@@ -148,6 +148,12 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
                 AvailablePill(t.available),
                 if (t.instantBooking) Pill(context.tr('instant_booking'), icon: Icons.flash_on_rounded, bg: AppColors.accentSoft, fg: const Color(0xFFB7791F)),
                 if (t.isNew) Pill(context.tr('new_tutor'), bg: AppColors.infoSoft, fg: AppColors.info),
+                // Batch 6 (9.5): switched on by the Dars team after checking the tutor's record
+                if (t.recordChecked)
+                  Tooltip(
+                    message: context.tr('record_checked_b'),
+                    child: Pill(context.tr('record_checked'), key: const Key('record-checked'), icon: Icons.verified_user_rounded, bg: AppColors.successSoft, fg: AppColors.success),
+                  ),
               ]),
             ]),
           ),
@@ -206,6 +212,14 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
       _kv(Icons.laptop_mac_rounded, context.tr('teaching_mode'),
           [context.tr('online'), if (t.teachesInPerson) context.tr('in_person')].join(' · ')),
     ]));
+
+    // Batch 6 (9.5): the tutor's own words about the first lesson (hidden when he wrote nothing).
+    final firstLesson = t.firstLessonText.isEmpty
+        ? const SizedBox.shrink()
+        : _section(
+            context.tr('first_lesson_t'),
+            Text(t.firstLessonText, key: const Key('first-lesson-text'), style: const TextStyle(height: 1.7, color: AppColors.text2)),
+          );
 
     final subjects = _section(context.tr('subjects'), Wrap(spacing: 8, runSpacing: 8, children: [
       for (final id in t.subjectIds) Pill(MockData.subject(id).name.of(context), bg: AppColors.infoSoft, fg: AppColors.info, icon: MockData.subject(id).icon),
@@ -412,7 +426,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
             ),
           )
         : const SizedBox.shrink();
-    final left = [header, const SizedBox(height: 12), trialCard, about, subjects, availability, reviews];
+    final left = [header, const SizedBox(height: 12), trialCard, about, firstLesson, subjects, availability, reviews];
     final right = [video, const SizedBox(height: 12), fees, policies];
 
     return Scaffold(
@@ -445,7 +459,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
                   Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right)),
                 ]),
               )
-            : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 110), children: [header, const SizedBox(height: 12), trialCard, video, const SizedBox(height: 12), about, subjects, fees, availability, reviews, policies]),
+            : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 110), children: [header, const SizedBox(height: 12), trialCard, video, const SizedBox(height: 12), about, firstLesson, subjects, fees, availability, reviews, policies]),
       ),
       bottomNavigationBar: SafeArea(
         child: Container(

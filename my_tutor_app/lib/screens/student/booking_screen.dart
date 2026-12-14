@@ -687,6 +687,7 @@ class BookingSuccessScreen extends StatelessWidget {
 
 /// The lesson start times on [day] (my local time) inside the tutor's working hours, each with whether it is
 /// already taken (booked, or less than 30 minutes away). Used by booking and by booking from a package.
+/// Batch 6 (12.2): every hour, half hour or quarter hour, as the tutor chose ([TutorSchedule.startStep]).
 /// No schedule loaded (demo) → a few default hours.
 List<({DateTime time, bool taken})> freeStartsOn(TutorSchedule? s, DateTime day, int minutes) {
   const defaultHours = [9, 10, 13, 16, 17, 18, 19, 20, 21];
@@ -703,7 +704,7 @@ List<({DateTime time, bool taken})> freeStartsOn(TutorSchedule? s, DateTime day,
       final td = DateTime.utc(day.year, day.month, day.day + k);
       final dow = td.weekday % 7; // 0 = Sunday
       for (final p in s.periods.where((p) => p.weekday == dow)) {
-        for (var m = p.start; m + minutes <= p.end; m += 60) {
+        for (final m in startMinutes(p.start, p.end, minutes, s.startStep)) {
           final local = td.add(Duration(minutes: m - s.tzOffset)).toLocal();
           if (local.year == day.year && local.month == day.month && local.day == day.day) starts.add(local);
         }

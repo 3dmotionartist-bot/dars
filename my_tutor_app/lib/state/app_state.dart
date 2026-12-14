@@ -648,6 +648,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final subjects = await _b.mySubjects();
     _me = Backend.tutorFromRow({...tp, 'id': _b.uid, 'full_name': name, 'subject_ids': subjects, 'avatar_url': avatarUrl});
     myTrialPrice = tp['trial_price'] == null ? null : (tp['trial_price'] as num).toDouble();
+    myStartStep = scheduleStep(tp['start_step']); // Batch 6 (12.2)
     return name.trim().isNotEmpty && '${tp['headline'] ?? ''}'.trim().isNotEmpty;
   }
 
@@ -2147,6 +2148,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     bool? inPerson,
     int? hourlyPrice,
     Set<String>? subjects,
+    String? firstLesson,
   }) async {
     final n = fullName?.trim() ?? name;
     if (n.isEmpty) {
@@ -2161,9 +2163,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (role == UserRole.tutor) {
         final h = headline?.trim();
         final a = about?.trim();
+        final f = firstLesson?.trim(); // Batch 6 (9.5)
         await _b.updateTutor({
           if (h != null) 'headline': h.length > 80 ? h.substring(0, 80) : h,
           if (a != null) 'about': a.length > 1000 ? a.substring(0, 1000) : a,
+          if (f != null && f != me.firstLessonText) 'first_lesson_text': f.length > 1000 ? f.substring(0, 1000) : f,
           if (years != null) 'years_experience': years.clamp(0, 60),
           if (online != null) 'teaches_online': online,
           if (inPerson != null) 'teaches_in_person': inPerson,
@@ -2540,6 +2544,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The tutor's 20-minute trial price; null turns the trial off.
   double? myTrialPrice;
+
+  /// Batch 6 (12.2): the start times the tutor offers — every 60, 30 or 15 minutes.
+  int myStartStep = 60;
   Future<bool> setTrialPrice(double? price) async {
     final ok = await _run(() => _b.setTrialPrice(price), ok: _t('تم الحفظ', 'Saved'));
     if (ok) {
@@ -3720,8 +3727,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (live) _run(() => _b.rpc('set_availability', {'p_available': hours == 0, 'p_dnd_hours': hours}), reload: false);
   }
 
-  void updateTutorSettings({bool? instant, bool? packages, String? rtMode}) {
+  void updateTutorSettings({bool? instant, bool? packages, String? rtMode, int? startStep}) {
     if (instant != null) instantBooking = instant;
+    if (startStep != null) myStartStep = scheduleStep(startStep);
     if (packages != null) packagesEnabled = packages;
     if (rtMode != null) realtimeMode = rtMode;
     notifyListeners();
@@ -3730,6 +3738,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         () => _b.updateTutor({
           if (instant != null) 'instant_booking': instant,
           if (rtMode != null) 'realtime_any_time': rtMode == 'any',
+          if (startStep != null) 'start_step': scheduleStep(startStep), // Batch 6 (12.2)
         }),
         reload: false,
       );
@@ -3786,6 +3795,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       final r = await _b.tutorSchedule(t.id);
       return TutorSchedule(
         tzOffset: (r['tz_offset'] as num?)?.toInt() ?? 180,
+        startStep: scheduleStep(r['start_step']), // Batch 6 (12.2)
         periods: [
           for (final x in (r['slots'] as List? ?? const []))
             WorkPeriod((x['weekday'] as num).toInt(), WorkPeriod.parse('${x['start']}'), WorkPeriod.parse('${x['end']}')),
