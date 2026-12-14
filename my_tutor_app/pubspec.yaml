@@ -34,8 +34,10 @@ dependencies:
   local_notifier: ^0.1.6
   # Batch 7 (13.3, 14.2): the lesson room's YouTube player in sync (Android + web; Windows opens YouTube instead)
   # and PDF pages to write on (Android, Windows and web). Exact versions: both build with Flutter 3.27.4.
-  youtube_player_iframe: 5.2.2
+  youtube_player_iframe: 5.2.1
   pdfrx: 1.0.103
+  # Pinned: newer versions need androidx.webkit 1.14, which needs a newer Android Gradle plugin than our 8.1.0.
+  webview_flutter_android: 4.7.0
 
 dev_dependencies:
   flutter_test:

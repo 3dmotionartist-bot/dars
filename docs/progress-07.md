@@ -48,7 +48,7 @@ Lesson room part A (file 13 part A, 14.1, 14.2). Branch `claude/project-thread-2
 4. Camera and screen together on computers only (Windows app and web on a computer). Phones keep the normal call's share.
 5. Limits: PDF 20 MB and 60 pages, pictures 10 MB, 20 board pages, 40 files per lesson.
 6. Lesson files are kept 30 days after the lesson ends, then hidden. Removing them from storage is not done yet (a later cleanup job).
-7. YouTube package: yes (`youtube_player_iframe`), inside the Android app and web; the Windows app opens YouTube instead.
+7. YouTube package: yes (`youtube_player_iframe` 5.2.1), inside the Android app and web; the Windows app opens YouTube instead.
 8. PDF package: yes (`pdfrx`). On the web it loads the PDF reader from cdn.jsdelivr.net.
 9. Reactions 👍 ❤️ 👏 ❓ ✅ for 2 seconds.
 10. Symbol bar √ π ² ³ ∫ ≤ ≥ ≠ ÷ × ∞ θ, plus ± ° α β Δ ∑.
