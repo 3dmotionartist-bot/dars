@@ -274,3 +274,28 @@ bool messageRetryable(Message m) => m.type != MsgType.call || (Calls.parse(m.tex
 /// Batch 3-fix2: "Answer" on a ringing screen the app no longer counts as ringing still opens the call, unless
 /// I am already in a call or that call ended (declined, cancelled by the caller, missed).
 bool answerOrphanedRing({required bool inCall, required bool ended}) => !inCall && !ended;
+
+/// Test 1d (T3): who the waiting screen says left. A lesson room is always one tutor and one student, so the
+/// other person is the student when I am the tutor and the tutor otherwise; meetings say "the other person".
+enum WhoLeft { tutor, student, other }
+
+WhoLeft whoLeft({required String room, required bool iAmTutor}) =>
+    !room.startsWith('lesson-') ? WhoLeft.other : (iAmTutor ? WhoLeft.student : WhoLeft.tutor);
+
+/// Test 1d (T3): the text of the waiting screen. Lessons and meetings keep the room open so people can come
+/// back (round D), but once the other person was here and left, the screen says so instead of
+/// "waiting for the other person to join" (a student kept waiting 80 s for a tutor who had left).
+String waitingText({required bool peerLeft, required WhoLeft who, required bool ar}) {
+  if (!peerLeft) return ar ? 'بانتظار انضمام الطرف الآخر…' : 'Waiting for the other person to join…';
+  return switch (who) {
+    WhoLeft.tutor => ar
+        ? 'غادر المعلّم الدرس. قد يعود، فيمكنك الانتظار هنا أو الخروج.'
+        : 'The tutor left the lesson. They may come back, so you can wait here or leave.',
+    WhoLeft.student => ar
+        ? 'غادر الطالب الدرس. قد يعود، فيمكنك الانتظار هنا أو الخروج.'
+        : 'The student left the lesson. They may come back, so you can wait here or leave.',
+    WhoLeft.other => ar
+        ? 'غادر الطرف الآخر المكالمة. قد يعود، فيمكنك الانتظار هنا أو الخروج.'
+        : 'The other person left the call. They may come back, so you can wait here or leave.',
+  };
+}

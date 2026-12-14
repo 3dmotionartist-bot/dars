@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
@@ -12,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase/supabase.dart' show RealtimeChannel, RealtimeSubscribeStatus;
 
 import '../../data/backend.dart';
+import '../../data/models.dart' show UserRole;
 import '../../l10n.dart';
 import '../../services/board_sync.dart';
 import '../../services/call_logic.dart';
@@ -90,6 +92,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
 
   String? _peer;
   String _peerName = '';
+  bool _peerWentAway = false; // Test 1d (T3): the other person was here and left (shown while waiting)
   int _peerSeen = 0;
   final _joinedAt = DateTime.now().millisecondsSinceEpoch;
   bool _remoteSet = false;
@@ -152,6 +155,15 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
 
   bool get _video => widget.video && !_videoFallback;
   String get _myUid => widget.testMode ? '' : (Backend.I.uid ?? '');
+
+  /// Test 1d (T3): whether I am the tutor of this lesson (the test screen has no account: not a tutor).
+  bool get _iAmTutor {
+    try {
+      return Provider.of<AppState>(context, listen: false).role == UserRole.tutor;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Timer? _hello;
   Timer? _ring;
@@ -465,6 +477,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     if (_peer == from) return;
     _peer = from;
     _peerUid = uid;
+    _peerWentAway = false;
     _ring?.cancel();
     _sayHello(); // let them know about me right away
     if (_phase != _Phase.reconnecting) _set(_Phase.connecting);
@@ -665,6 +678,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   }
 
   Future<void> _peerLeft() async {
+    if (_peer != null) _peerWentAway = true;
     _peer = null;
     _peerUid = '';
     _peerRestart = false;
@@ -924,7 +938,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       // Launch fixes (test 1c, 7.5): the Windows app needs a chosen screen or window (it refused at once).
       Map<String, dynamic> constraints = {'video': true, 'audio': false};
       if (Caps.desktop) {
-        final id = await pickScreenSource(context, _screenChoices);
+        final id = await pickScreenSource(context, _screenChoices, preview: _screenPreview);
         if (id == null) return; // cancelled: nothing shared, nothing said
         constraints = desktopShareConstraints(id);
       }
@@ -966,6 +980,16 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         if (s.name.trim().isNotEmpty || s.type == SourceType.Screen)
           ScreenChoice(id: s.id, name: s.name.trim().isEmpty ? 'Screen' : s.name, window: s.type == SourceType.Window, thumbnail: s.thumbnail),
     ];
+  }
+
+  /// Test 1d (T2): a fresh small picture of one screen or window. The Windows engine lists sources with no
+  /// picture at all (tiles stayed grey), so the picker asks for each one by itself. Null if none was taken.
+  Future<Uint8List?> _screenPreview(String id) async {
+    final r = await WebRTC.invokeMethod<Object?, Map<String, dynamic>>('getDesktopSourceThumbnail', {
+      'sourceId': id,
+      'thumbnailSize': {'width': 320, 'height': 180},
+    });
+    return screenPreviewBytes(r);
   }
 
   Future<void> _stopShare() async {
@@ -1646,7 +1670,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       case _Phase.starting:
         return t('جارٍ التحضير…', 'Getting ready…');
       case _Phase.waiting:
-        return t('بانتظار انضمام الطرف الآخر…', 'Waiting for the other person to join…');
+        return waitingText(peerLeft: _peerWentAway, who: whoLeft(room: widget.room, iAmTutor: _iAmTutor), ar: ar);
       case _Phase.connecting:
         return t('جارٍ الاتصال…', 'Connecting…');
       case _Phase.reconnecting:
@@ -1738,7 +1762,12 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                       onLongPress: () => setState(() => _showDiag = !_showDiag),
                       child: Text(_status(context),
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: bad ? const Color(0xFFFFB4B4) : const Color(0xFF9FB0C8), fontSize: 16, height: 1.5)),
+                          style: TextStyle(
+                              color: bad
+                                  ? const Color(0xFFFFB4B4)
+                                  : (_phase == _Phase.waiting && _peerWentAway ? const Color(0xFFFFD48A) : const Color(0xFF9FB0C8)),
+                              fontSize: 16,
+                              height: 1.5)),
                     ),
                     if (_phase == _Phase.failed) ...[
                       const SizedBox(height: 16),
