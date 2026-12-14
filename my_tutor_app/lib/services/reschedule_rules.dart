@@ -19,6 +19,7 @@ TutorSchedule scheduleWithout(TutorSchedule s, DateTime start, int minutes) {
   return TutorSchedule(
     tzOffset: s.tzOffset,
     periods: s.periods,
+    startStep: s.startStep,
     busy: [
       for (final b in s.busy)
         if (!(b.start.isAtSameMomentAs(start) && b.end.isAtSameMomentAs(end))) b,

@@ -70,6 +70,10 @@ class Tutor {
   /// Batch 3-fix2: the price an hour at MY study level, from the server's search (null = not known, e.g. an older
   /// server or a tutor not loaded from the search). Booking charges this price.
   final double? levelPrice;
+  /// Batch 6 (9.5): «ماذا يحدث في الدرس الأول؟» — the tutor's own words ('' = not written).
+  final String firstLessonText;
+  /// Batch 6 (9.5): the Dars team checked the tutor's record («تم التحقق من السجل»).
+  final bool recordChecked;
   /// Only an id and a name are known (the tutor is not in the public list any more, or not loaded yet).
   /// Never priced or booked from: the booking screen loads the real tutor first.
   final bool stub;
@@ -104,6 +108,8 @@ class Tutor {
     this.videoUrl = '',
     this.trialPrice,
     this.levelPrice,
+    this.firstLessonText = '',
+    this.recordChecked = false,
     this.stub = false,
   });
 
@@ -432,12 +438,34 @@ class WorkPeriod {
   }
 }
 
+/// Batch 6 (12.2): the start-time step a tutor chose (15, 30 or 60 minutes); anything else (an older
+/// server that does not send it, a bad value) means whole hours, as before.
+int scheduleStep(dynamic v) {
+  final n = v is num ? v.toInt() : int.tryParse('${v ?? ''}');
+  return const [15, 30, 60].contains(n) ? n! : 60;
+}
+
+/// The minutes after midnight (tutor time) at which lessons may start inside one working period
+/// [start]–[end], for a lesson of [minutes]. Whole hours (60) keep the old rule: every hour from the
+/// period's own start. Half / quarter hours start on the clock's :00 / :15 / :30 / :45.
+List<int> startMinutes(int start, int end, int minutes, int step) {
+  final s = const [15, 30, 60].contains(step) ? step : 60;
+  var m = s == 60 ? start : ((start + s - 1) ~/ s) * s;
+  final out = <int>[];
+  for (; m + minutes <= end; m += s) {
+    out.add(m);
+  }
+  return out;
+}
+
 /// What a student needs to choose a lesson time with a tutor.
 class TutorSchedule {
   final int tzOffset; // the tutor's UTC offset in minutes
   final List<WorkPeriod> periods; // empty = the tutor has not set working hours
   final List<({DateTime start, DateTime end})> busy; // times already booked
-  const TutorSchedule({required this.tzOffset, required this.periods, required this.busy});
+  /// Batch 6 (12.2): minutes between the start times offered — 60 (on the hour), 30 or 15 (the tutor's choice).
+  final int startStep;
+  const TutorSchedule({required this.tzOffset, required this.periods, required this.busy, this.startStep = 60});
 }
 
 /// A payment of mine made by transfer (a wallet top-up, or a booking paid by transfer).

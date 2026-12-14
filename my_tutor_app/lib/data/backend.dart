@@ -874,6 +874,8 @@ class Backend {
       reviews: reviews,
       photoUrl: (r['avatar_url'] as String?) ?? '',
       videoUrl: (r['video_url'] as String?) ?? '',
+      firstLessonText: ((r['first_lesson_text'] as String?) ?? '').trim(), // Batch 6 (9.5)
+      recordChecked: r['record_checked'] == true || r['record_checked_at'] != null, // Batch 6 (9.5)
       stub: r['_stub'] == true,
     );
   }

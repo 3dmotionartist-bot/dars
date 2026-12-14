@@ -24,6 +24,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final _name = TextEditingController(text: _app.name);
   late final _headline = TextEditingController(text: _app.role == UserRole.tutor ? _app.me.headline.of(context) : '');
   late final _about = TextEditingController(text: _app.role == UserRole.tutor ? _app.me.about.of(context) : '');
+  late final _firstLesson = TextEditingController(text: _app.role == UserRole.tutor ? _app.me.firstLessonText : ''); // Batch 6 (9.5)
   late final _price = TextEditingController(text: _app.role == UserRole.tutor ? '${_app.me.pricePerHour}' : '');
   late final _years = TextEditingController(text: _app.role == UserRole.tutor ? '${_app.me.years}' : '');
   late bool _online = _app.me.teachesOnline;
@@ -35,7 +36,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _headline, _about, _price, _years]) {
+    for (final c in [_name, _headline, _about, _firstLesson, _price, _years]) {
       c.dispose();
     }
     super.dispose();
@@ -75,6 +76,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       fullName: _name.text,
       headline: tutor ? _headline.text : null,
       about: tutor ? _about.text : null,
+      firstLesson: tutor ? _firstLesson.text : null,
       years: tutor ? int.tryParse(_years.text.trim()) : null,
       hourlyPrice: tutor ? int.tryParse(_price.text.trim()) : null,
       online: tutor ? _online : null,
@@ -153,6 +155,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             TextField(controller: _headline, maxLength: 80, decoration: _dec(context.tr('headline_label'))),
             const SizedBox(height: 6),
             TextField(controller: _about, maxLength: 1000, minLines: 4, maxLines: 10, decoration: _dec(context.tr('about_label'))),
+            const SizedBox(height: 6),
+            TextField(
+              key: const Key('first-lesson-field'),
+              controller: _firstLesson,
+              maxLength: 1000,
+              minLines: 3,
+              maxLines: 8,
+              decoration: _dec(context.tr('first_lesson_label'), hint: context.tr('first_lesson_hint')),
+            ),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(
