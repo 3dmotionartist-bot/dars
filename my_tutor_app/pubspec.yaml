@@ -38,6 +38,8 @@ dependencies:
   pdfrx: 1.0.103
   # Pinned: newer versions need androidx.webkit 1.14, which needs a newer Android Gradle plugin than our 8.1.0.
   webview_flutter_android: 4.7.0
+  # Batch 9 (14.3): boards and notes downloaded as one PDF file (pure Dart, no native parts).
+  pdf: 3.11.3
 
 dev_dependencies:
   flutter_test:

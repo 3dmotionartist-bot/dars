@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData, HardwareKe
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../workspace/workspace_logic.dart' show isCorrection, correctionBody, makeCorrection, clipMaxSeconds;
 import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../services/calls.dart';
@@ -219,12 +220,20 @@ class _ChatScreenState extends State<ChatScreen> {
     final canCopy = m.type == MsgType.text && m.text.isNotEmpty;
     final canReply = m.remoteId > 0 && !m.failed && !m.blocked;
     final canDelete = m.mine && m.remoteId > 0 && m.type != MsgType.call;
+    // Batch 9 (13.5): correct the other person's message (a language lesson, a maths step…)
+    final canCorrect = canReply && canCopy && !m.mine && !isCorrection(m.text, replyTo: m.replyTo);
     final pick = await showModalBottomSheet<String>(
       context: context,
       builder: (s) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (canReply)
             ListTile(leading: const Icon(Icons.reply_rounded), title: Text(ar ? 'ردّ' : 'Reply'), onTap: () => Navigator.pop(s, 'reply')),
+          if (canCorrect)
+            ListTile(
+                key: const Key('chat-correct'),
+                leading: const Icon(Icons.edit_note_rounded),
+                title: Text(ar ? 'تصحيح' : 'Correct'),
+                onTap: () => Navigator.pop(s, 'correct')),
           if (canCopy)
             ListTile(leading: const Icon(Icons.copy_rounded), title: Text(ar ? 'نسخ' : 'Copy'), onTap: () => Navigator.pop(s, 'copy')),
           if (canDelete)
@@ -240,6 +249,8 @@ class _ChatScreenState extends State<ChatScreen> {
     switch (pick) {
       case 'reply':
         setState(() => _replying = m);
+      case 'correct':
+        await _correct(app, m);
       case 'copy':
         await Clipboard.setData(ClipboardData(text: m.text));
         if (mounted) toast(context, ar ? 'تم النسخ' : 'Copied');
@@ -257,6 +268,40 @@ class _ChatScreenState extends State<ChatScreen> {
         );
         if (yes == true) await app.deleteMessage(c, m);
     }
+  }
+
+  /// Batch 9 (13.5): the corrected text goes as a reply to the message, marked with ✏️ (an older app shows the
+  /// quote and the corrected text).
+  Future<void> _correct(AppState app, Message m) async {
+    final ar = context.isAr;
+    final ctrl = TextEditingController(text: m.text);
+    final fixed = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(ar ? 'تصحيح الرسالة' : 'Correct the message'),
+        content: TextField(
+          key: const Key('chat-correct-field'),
+          controller: ctrl,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 6,
+          textDirection: directionOf(m.text),
+          decoration: InputDecoration(helperText: ar ? 'عدّل النص ثم أرسل التصحيح.' : 'Change the text, then send the correction.'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          FilledButton(key: const Key('chat-correct-send'), onPressed: () => Navigator.pop(d, ctrl.text), child: Text(ar ? 'أرسل التصحيح' : 'Send the correction')),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (!mounted || fixed == null || fixed.trim().isEmpty || fixed.trim() == m.text.trim()) return;
+    final ok = app.sendMessage(widget.conversation, Message(mine: true, text: makeCorrection(fixed), time: DateTime.now(), replyTo: m.remoteId));
+    if (!ok) {
+      toast(context, context.tr('blocked_contact'), icon: Icons.block_rounded);
+      return;
+    }
+    _toBottom();
   }
 
   void _send(AppState app) {
@@ -349,6 +394,14 @@ class _ChatScreenState extends State<ChatScreen> {
           if (Caps.cameraPhoto)
             ListTile(leading: const Icon(Icons.photo_camera_outlined, color: AppColors.primary), title: Text(context.tr('take_photo')), onTap: () => Navigator.pop(sheet, 'camera')),
           ListTile(leading: const Icon(Icons.video_library_outlined, color: AppColors.primary), title: Text(context.tr('send_video')), onTap: () => Navigator.pop(sheet, 'video')),
+          // Batch 9 (13.5): a short clip recorded now (one minute at most), on phones
+          if (Caps.cameraPhoto)
+            ListTile(
+              key: const Key('chat-clip'),
+              leading: const Icon(Icons.videocam_outlined, color: AppColors.primary),
+              title: Text(context.isAr ? 'سجّل مقطعاً قصيراً (دقيقة)' : 'Record a short clip (1 min)'),
+              onTap: () => Navigator.pop(sheet, 'clip'),
+            ),
           ListTile(
             leading: const Icon(Icons.description_outlined, color: AppColors.primary),
             title: Text(context.isAr ? 'إرسال ملف (PDF / Word / Excel)' : 'Send a file (PDF / Word / Excel)'),
@@ -363,7 +416,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final picker = ImagePicker();
     XFile? f;
     try {
-      f = choice == 'video'
+      f = choice == 'clip'
+          ? await SafePicker.run(() => picker.pickVideo(source: ImageSource.camera, maxDuration: const Duration(seconds: clipMaxSeconds)))
+          : choice == 'video'
           ? await SafePicker.run(() => picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 5)))
           : await SafePicker.run(() => picker.pickImage(source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery, maxWidth: 1600, imageQuality: 80));
     } catch (_) {
@@ -372,7 +427,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     if (f == null || !mounted) return;
     var bytes = await f.readAsBytes();
-    final video = choice == 'video';
+    final video = choice == 'video' || choice == 'clip';
     // Round G2: a big video is made smaller first (with progress and Cancel).
     if (video && VideoShrink.available && bytes.length > VideoShrink.minBytes && f.path.isNotEmpty) {
       final r = await _shrinkVideo(f.path, bytes.length);
@@ -901,6 +956,10 @@ class _Bubble extends StatelessWidget {
         content = ChatFile(m: m);
         break;
       default:
+        if (isCorrection(m.text, replyTo: m.replyTo)) {
+          content = _Correction(m: m, original: quoted, fg: fg);
+          break;
+        }
         final meetLink = Calls.fromUrl(m.text);
         final url = meetLink == null ? RegExp(r'https?://[^\s]+').firstMatch(m.text)?.group(0) : null;
         content = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -940,7 +999,7 @@ class _Bubble extends StatelessWidget {
             ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-            if (!m.deleted && (quoted != null || quotedMissing))
+            if (!m.deleted && (quoted != null || quotedMissing) && !isCorrection(m.text, replyTo: m.replyTo))
               Container(
                 margin: const EdgeInsets.only(bottom: 6),
                 padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 8, 6),
@@ -989,6 +1048,35 @@ class _Bubble extends StatelessWidget {
       ),
     ]);
     return retry && onRetry != null ? InkWell(onTap: onRetry, borderRadius: BorderRadius.circular(18), child: body) : body;
+  }
+}
+
+/// Batch 9 (13.5): a correction — the original struck through, then the corrected text.
+class _Correction extends StatelessWidget {
+  const _Correction({required this.m, required this.original, required this.fg});
+  final Message m;
+  final Message? original;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) {
+    final fixed = correctionBody(m.text);
+    final before = original?.text ?? '';
+    return Column(key: const Key('chat-correction'), crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.edit_note_rounded, size: 18, color: fg.withOpacity(0.85)),
+        const SizedBox(width: 4),
+        Text(context.isAr ? 'تصحيح' : 'Correction', style: TextStyle(color: fg.withOpacity(0.85), fontWeight: FontWeight.w800, fontSize: 12.5)),
+      ]),
+      if (before.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Text(before,
+            textDirection: directionOf(before),
+            style: TextStyle(color: fg.withOpacity(0.65), decoration: TextDecoration.lineThrough, decorationColor: AppColors.danger, height: 1.4)),
+      ],
+      const SizedBox(height: 4),
+      Text(fixed, textDirection: directionOf(fixed), style: TextStyle(color: fg, fontWeight: FontWeight.w700, height: 1.5)),
+    ]);
   }
 }
 

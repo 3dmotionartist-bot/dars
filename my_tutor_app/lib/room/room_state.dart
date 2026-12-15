@@ -9,7 +9,8 @@
 library;
 
 /// The tabs of the work area.
-enum RoomTab { board, file, video, screen }
+/// Batch 9 adds [notes] at the end (an older app maps the unknown tab name to the board).
+enum RoomTab { board, file, video, screen, notes }
 
 RoomTab tabOf(Object? v) => RoomTab.values.firstWhere((t) => t.name == '$v', orElse: () => RoomTab.board);
 

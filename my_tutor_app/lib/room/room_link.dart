@@ -24,6 +24,16 @@ abstract class RoomTransport {
   Future<void> close();
 }
 
+/// Batch 9: the practice room's link — nothing is sent anywhere and nothing comes back.
+class NoRoomTransport implements RoomTransport {
+  @override
+  void open(void Function(Map<String, dynamic>) onMessage, void Function(bool) onStatus) => onStatus(true);
+  @override
+  Future<bool> send(Map<String, dynamic> payload) async => true;
+  @override
+  Future<void> close() async {}
+}
+
 class SupabaseRoomTransport implements RoomTransport {
   SupabaseRoomTransport(this.room);
   final String room;

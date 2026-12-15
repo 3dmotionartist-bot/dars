@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../workspace/workspace_screen.dart';
 import '../../data/backend.dart';
 import '../../data/mock_data.dart';
 import '../../l10n.dart';
@@ -139,9 +140,15 @@ class FamilyScreen extends StatelessWidget {
               PopupMenuButton<String>(
                 onSelected: (v) async {
                   if (v == 'edit') await _editChild(context, child: c);
+                  if (v == 'workspace' && context.mounted) {
+                    await Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => WorkspaceScreen(studentId: '${c['id']}', studentName: '${c['name']}', mode: WorkspaceMode.parent)));
+                  }
                   if (v == 'remove') account ? await app.unlinkChildAccount('${c['id']}') : await app.removeChildProfile('${c['id']}');
                 },
                 itemBuilder: (_) => [
+                  // Batch 9 (13.7): a linked teen's homework, review cards and lesson notes
+                  if (account) PopupMenuItem(value: 'workspace', child: Text(context.isAr ? 'مساحة الدراسة' : 'Study workspace')),
                   if (!account) PopupMenuItem(value: 'edit', child: Text(context.tr('edit_child'))),
                   PopupMenuItem(value: 'remove', child: Text(context.tr(account ? 'unlink_child' : 'remove_child'))),
                 ],

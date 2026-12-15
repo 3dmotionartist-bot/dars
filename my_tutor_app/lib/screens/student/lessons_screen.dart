@@ -12,6 +12,10 @@ import '../shared/chat_screen.dart';
 import '../shared/classroom_screen.dart';
 import 'booking_screen.dart';
 import 'reschedule_sheet.dart';
+import '../../data/backend.dart';
+import '../../workspace/workspace_backend.dart';
+import '../../workspace/workspace_logic.dart' show Homework;
+import '../../workspace/workspace_screen.dart';
 
 /// My lessons: Upcoming · Pending payment · Past · Packages — with Join / Reschedule / Cancel / Review / Report.
 class LessonsScreen extends StatelessWidget {
@@ -31,11 +35,25 @@ class LessonsScreen extends StatelessWidget {
         child: MaxWidth(
           max: 900,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (MediaQuery.of(context).size.width < 900)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-                child: Text(context.tr('lessons_title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
+              child: Row(children: [
+                if (MediaQuery.of(context).size.width < 900)
+                  Text(context.tr('lessons_title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                const Spacer(),
+                // Batch 9 (13.7): homework, review cards, and each lesson's notes and board
+                TextButton.icon(
+                  key: const Key('lessons-workspace'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => WorkspaceScreen(studentId: Backend.I.uid ?? '', studentName: '', mode: WorkspaceMode.student)),
+                  ),
+                  icon: const Icon(Icons.auto_stories_rounded),
+                  label: Text(context.isAr ? 'مساحتي' : 'My workspace'),
+                ),
+              ]),
+            ),
             TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
@@ -211,6 +229,8 @@ class LessonCard extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: _actions(context, app, soon)),
+        // Batch 9 (14.4): the task the tutor gave for before this lesson
+        if (l.status == LessonStatus.upcoming && !tutorView && app.live) _BeforeLessonTask(key: Key('before-task-${l.id}'), lessonId: l.id),
       ]),
     );
   }
@@ -233,7 +253,22 @@ class LessonCard extends StatelessWidget {
 
     switch (l.status) {
       case LessonStatus.upcoming:
-        if (tutorView) return [];
+        if (tutorView) {
+          // Batch 9 (14.4): a task for the student to do before this lesson (one per lesson; giving it again changes it)
+          return [
+            btn(context.isAr ? 'مهمة قبل الدرس' : 'Task before the lesson', Icons.event_note_rounded, () async {
+              if (!app.live) {
+                toast(context, context.isAr ? 'تعمل في الحساب الحقيقي فقط.' : 'Works with a real account only.', icon: Icons.info_outline);
+                return;
+              }
+              Homework? current;
+              try {
+                current = await Backend.I.taskBeforeLesson(l.id);
+              } catch (_) {}
+              if (context.mounted) await assignHomeworkDialog(context, lessonId: l.id, beforeLesson: true, current: current);
+            }),
+          ];
+        }
         return [
           btn(context.tr('join_lesson'), Icons.videocam_rounded, () => app.live ? app.joinLesson(l) : Navigator.push(context, MaterialPageRoute(builder: (_) => ClassroomScreen(lesson: l))), primary: soon),
           btn(context.tr('message_tutor'), Icons.chat_bubble_outline_rounded, chat),
@@ -453,4 +488,51 @@ class CancelLessonDialog extends StatelessWidget {
       },
     );
   }
+}
+
+
+/// Batch 9 (14.4): the student sees the task before the lesson on the lesson's card.
+class _BeforeLessonTask extends StatefulWidget {
+  const _BeforeLessonTask({super.key, required this.lessonId});
+  final String lessonId;
+  @override
+  State<_BeforeLessonTask> createState() => _BeforeLessonTaskState();
+}
+
+class _BeforeLessonTaskState extends State<_BeforeLessonTask> {
+  late Future<Homework?> _task = _get();
+
+  Future<Homework?> _get() => Backend.I.taskBeforeLesson(widget.lessonId).catchError((_) => null);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Homework?>(
+        future: _task,
+        builder: (context, snap) {
+          final h = snap.data;
+          if (h == null) return const SizedBox.shrink();
+          final ar = context.isAr;
+          final done = h.answeredAt != null;
+          return InkWell(
+            onTap: () async {
+              if (await showHomeworkSheet(context, h, mode: WorkspaceMode.student) && mounted) setState(() => _task = _get());
+            },
+            child: Container(
+              margin: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: done ? AppColors.successSoft : AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+              child: Row(children: [
+                Icon(done ? Icons.check_circle_rounded : Icons.event_note_rounded, color: done ? AppColors.success : const Color(0xFF9A6200)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(ar ? 'مهمة قبل الدرس' : 'Task before the lesson', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    Text(h.title, style: const TextStyle(height: 1.4)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ]),
+            ),
+          );
+        },
+      );
 }
