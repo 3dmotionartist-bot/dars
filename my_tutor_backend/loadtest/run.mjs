@@ -19,6 +19,9 @@ const SECONDS = int(process.env.SECONDS, 30); // per level
 const RESET_AFTER = (process.env.RESET_AFTER || 'true') === 'true';
 const SOAK = parseInt(process.env.SOAK_SECONDS ?? '300', 10) || 0; // hold the biggest round this long, with mixed use
 const STORM = int(process.env.STORM, 10); // searches per student in the search storm
+// Batch 8: which live channels the bots open. public = builds before batch 8; both = batch 8 apps (private first, the
+// public channel of the same name beside it for calls); private = after batch L (public access switched off).
+const CHANNELS = ['public', 'both', 'private'].includes(process.env.CHANNELS) ? process.env.CHANNELS : 'public';
 
 // ---------------------------------------------------------------- guard: never the live project
 if (URL_.includes(LIVE_REF) || PUB.includes(LIVE_REF) || SECRET.includes(LIVE_REF)) {
@@ -49,7 +52,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const now = () => performance.now();
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const admin = createClient(URL_, SECRET, opts);
-const report = { started: new Date().toISOString(), settings: { STUDENTS, TUTORS, LEVELS, RATE, SECONDS }, phases: {} };
+const report = { started: new Date().toISOString(), settings: { STUDENTS, TUTORS, LEVELS, RATE, SECONDS, CHANNELS }, phases: {} };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 async function pool(items, size, fn) {
@@ -201,7 +204,8 @@ function connect(b) {
   if (live.has(b.uid)) return Promise.resolve(true);
   return new Promise((resolve) => {
     let done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
-    const ch = b.c.channel(`dars-${b.uid}`)
+    // Batch 8: my own updates channel is private in the new apps (public only before batch 8).
+    const ch = b.c.channel(`dars-${b.uid}`, { config: { private: CHANNELS !== 'public' } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => onMsg(b, p.new))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {})
       .subscribe((status) => { if (status === 'SUBSCRIBED') { live.set(b.uid, ch); fin(true); } else if (status !== 'CLOSED') fin(false); });
@@ -272,24 +276,31 @@ async function soak() {
 }
 
 // Pairs of connected bots join a call room (like dars-call-<room>) and bounce 10 broadcasts.
+// Batch 8: with CHANNELS=private / both the room is private, so it must be one the server lets the pair into: the
+// "typing" channel of their own chat (dars-typing-<chat>, same kind of rule as a call room). With "both" each side also
+// joins the public channel of the same name and sends on both, as the batch 8 apps do; a ping heard twice counts once.
 async function signalling(pairs) {
-  const S = students().filter((s) => live.has(s.uid) && live.has(s.tutor?.uid)).slice(0, pairs);
+  const S = students().filter((s) => live.has(s.uid) && live.has(s.tutor?.uid) && (CHANNELS === 'public' || s.conv));
   const rtts = []; let failed = 0;
   await Promise.all(S.map(async (s) => {
-    const room = `dars-call-lt${randomUUID().slice(0, 12)}`;
-    const a = s.c.channel(room, { config: { broadcast: { self: false } } });
-    const b = s.tutor.c.channel(room, { config: { broadcast: { self: false } } });
+    const room = CHANNELS === 'public' ? `dars-call-lt${randomUUID().slice(0, 12)}` : `dars-typing-${s.conv}`;
+    const kinds = CHANNELS === 'both' ? [true, false] : [CHANNELS === 'private'];
+    const open = (c) => kinds.map((priv) => c.channel(room, { config: { private: priv, broadcast: { self: false } } }));
+    const A = open(s.c), B = open(s.tutor.c);
     const join = (ch) => new Promise((r) => { ch.subscribe((st) => st === 'SUBSCRIBED' && r(true)); setTimeout(() => r(false), 15000); });
-    b.on('broadcast', { event: 'ping' }, ({ payload }) => b.send({ type: 'broadcast', event: 'pong', payload }));
+    const seenB = new Set(), seenA = new Set();
+    for (const b of B) b.on('broadcast', { event: 'ping' }, ({ payload }) => { if (seenB.has(payload.i)) return; seenB.add(payload.i); for (const x of B) x.send({ type: 'broadcast', event: 'pong', payload }); });
     const waits = new Map();
-    a.on('broadcast', { event: 'pong' }, ({ payload }) => { const w = waits.get(payload.i); if (w) { waits.delete(payload.i); rtts.push(Date.now() - payload.t); w(); } });
-    if (!(await join(b)) || !(await join(a))) { failed++; return; }
+    for (const a of A) a.on('broadcast', { event: 'pong' }, ({ payload }) => { if (seenA.has(payload.i)) return; seenA.add(payload.i); const w = waits.get(payload.i); if (w) { waits.delete(payload.i); rtts.push(Date.now() - payload.t); w(); } });
+    const joined = await Promise.all([...B, ...A].map(join));
+    if (joined.some((x) => !x)) { failed++; for (const c of A) await s.c.removeChannel(c); for (const c of B) await s.tutor.c.removeChannel(c); return; }
     for (let i = 0; i < 10; i++) {
-      await Promise.race([new Promise((r) => { waits.set(i, r); a.send({ type: 'broadcast', event: 'ping', payload: { i, t: Date.now() } }); }), sleep(5000)]);
+      await Promise.race([new Promise((r) => { waits.set(i, r); for (const a of A) a.send({ type: 'broadcast', event: 'ping', payload: { i, t: Date.now() } }); }), sleep(5000)]);
       if (waits.delete(i)) failed++;
       await sleep(200);
     }
-    await s.c.removeChannel(a); await s.tutor.c.removeChannel(b);
+    for (const c of A) await s.c.removeChannel(c);
+    for (const c of B) await s.tutor.c.removeChannel(c);
   }));
   return { pairs: S.length, ...stats(rtts), lost_or_failed: failed };
 }
@@ -297,7 +308,7 @@ async function signalling(pairs) {
 // ---------------------------------------------------------------- report
 function markdown() {
   const p = report.phases; const L = [];
-  L.push('# Dars load test (dars-test)', '', `Started ${report.started}, ${STUDENTS} students + ${TUTORS} tutors, ${RATE} messages/s for ${SECONDS}s per level.`, '');
+  L.push('# Dars load test (dars-test)', '', `Started ${report.started}, ${STUDENTS} students + ${TUTORS} tutors, ${RATE} messages/s for ${SECONDS}s per level. Live channels: ${CHANNELS}.`, '');
   const ms = (s) => s?.n ? `${s.p50} / ${s.p95} / ${s.max} ms (n=${s.n})` : '–';
   if (p.accounts) L.push(`**Accounts:** ${p.accounts.created} created, ${p.accounts.reused} reused, ${p.accounts.failed} failed. Prepared: ${JSON.stringify(p.accounts.prepare)}`);
   if (p.sign_in) L.push(`**Sign-in burst:** ${p.sign_in.n} ok, ${p.sign_in.failed} failed in ${p.sign_in.seconds}s (${p.sign_in.per_minute}/min). Rate-limit replies: ${p.sign_in.rate_limited_replies}${p.sign_in.first_rate_limit ? `, first after ${p.sign_in.first_rate_limit.after_s}s with ${p.sign_in.first_rate_limit.signed_in_before} signed in` : ''}. Time p50/p95/max: ${ms(p.sign_in)}`);
