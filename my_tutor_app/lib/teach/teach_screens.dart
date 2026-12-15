@@ -21,7 +21,14 @@ import 'teach_logic.dart';
 // and level tests. Demo mode (no server) keeps the tutor's items on the phone so every screen can be tried.
 
 String _err(Object e) => Backend.errorText(e);
-bool _live(BuildContext c) => c.read<AppState>().live;
+/// Live (server) or demo. Without an [AppState] above (the tests, a bare screen) it is demo.
+bool _live(BuildContext c) {
+  try {
+    return c.read<AppState>().live;
+  } on ProviderNotFoundException {
+    return false;
+  }
+}
 
 /// Demo mode: the tutor's items, on this phone only.
 class TeachDemo {
@@ -251,10 +258,10 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
                 key: Key('teach-menu-${it.id}'),
                 onSelected: (a) => _menu(it, a),
                 itemBuilder: (_) => [
-                  if (kind == 'quiz') PopupMenuItem(value: 'try', child: Text(ar ? 'جرّبها' : 'Try it')),
-                  if (it.library == 'no' || it.library == 'rejected') PopupMenuItem(value: 'share', child: Text(ar ? 'شاركها في المكتبة' : 'Share in the library')),
-                  if (it.library == 'pending' || it.library == 'approved') PopupMenuItem(value: 'unshare', child: Text(ar ? 'أخرجها من المكتبة' : 'Take it out of the library')),
-                  PopupMenuItem(value: 'archive', child: Text(ar ? 'أرشفة' : 'Archive')),
+                  if (kind == 'quiz') PopupMenuItem(key: const Key('teach-do-try'), value: 'try', child: Text(ar ? 'جرّبها' : 'Try it')),
+                  if (it.library == 'no' || it.library == 'rejected') PopupMenuItem(key: const Key('teach-do-share'), value: 'share', child: Text(ar ? 'شاركها في المكتبة' : 'Share in the library')),
+                  if (it.library == 'pending' || it.library == 'approved') PopupMenuItem(key: const Key('teach-do-unshare'), value: 'unshare', child: Text(ar ? 'أخرجها من المكتبة' : 'Take it out of the library')),
+                  PopupMenuItem(key: const Key('teach-do-archive'), value: 'archive', child: Text(ar ? 'أرشفة' : 'Archive')),
                 ],
               ),
             ),

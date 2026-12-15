@@ -1138,7 +1138,8 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
       RoomTab.file,
       RoomTab.video,
       if (_canShareScreen || _share.watching || _view.peerSharing) RoomTab.screen,
-      if (_leader || _view.gameId.isNotEmpty) RoomTab.game,
+      // batch 11: the game tab shows while a game is on (or the tutor opened it to choose one)
+      if (_view.gameId.isNotEmpty || _tab == RoomTab.game) RoomTab.game,
     ];
     return Container(
       color: const Color(0xFF111A2B),
@@ -1163,18 +1164,6 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
               avatar: Icon(t.isSet && t.doneAt(_now) ? Icons.timer_off_rounded : Icons.timer_rounded, size: 18),
               label: Text(t.isSet ? timerText(t.leftAt(_now)) : (ar ? 'مؤقّت' : 'Timer')),
               onPressed: _leader ? _timerSheet : null,
-            ),
-          // batch 11 (14.9): the tutor's plan for this lesson (only the tutor sees it)
-          if (_leader)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 4),
-              child: ActionChip(
-                key: const Key('room-plan'),
-                avatar: const Icon(Icons.view_timeline_rounded, size: 18),
-                label: Text(ar ? 'الخطة' : 'Plan'),
-                tooltip: ar ? 'خطة الدرس (تراها أنت فقط)' : 'Lesson plan (only you see it)',
-                onPressed: () => showLessonPlanSheet(context, lessonId: _lessonId, live: _live, onStart: _startStep),
-              ),
             ),
           PopupMenuButton<String>(
             key: const Key('room-react'),
@@ -1208,6 +1197,29 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
               onPressed: _openNormalCall,
               icon: const Icon(Icons.call_rounded, color: Color(0xFFFFD48A), size: 18),
               label: Text(ar ? 'فتح المكالمة العادية' : 'Open the normal call', style: const TextStyle(color: Color(0xFFFFD48A))),
+            ),
+          // batch 11 (14.8): the tutor starts a game (after «open the normal call» so it never hides it)
+          if (_leader && _view.gameId.isEmpty && _tab != RoomTab.game)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4),
+              child: ActionChip(
+                key: const Key('room-game-start'),
+                avatar: const Icon(Icons.extension_rounded, size: 18),
+                label: Text(ar ? 'لعبة' : 'Game'),
+                onPressed: () => _setTab(RoomTab.game),
+              ),
+            ),
+          // batch 11 (14.9): the tutor's plan for this lesson (only the tutor sees it); after «open the normal call» so it never hides it
+          if (_leader)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4),
+              child: ActionChip(
+                key: const Key('room-plan'),
+                avatar: const Icon(Icons.view_timeline_rounded, size: 18),
+                label: Text(ar ? 'الخطة' : 'Plan'),
+                tooltip: ar ? 'خطة الدرس (تراها أنت فقط)' : 'Lesson plan (only you see it)',
+                onPressed: () => showLessonPlanSheet(context, lessonId: _lessonId, live: _live, onStart: _startStep),
+              ),
             ),
           // last, so it never pushes «open the normal call» out of sight on a narrow screen
           if (_meter != null) _meterChip(ar),
