@@ -53,11 +53,14 @@ select save_teach_item(jsonb_build_object('id', :'q1', 'kind', 'plan', 'title', 
 select t_ok((select e->>'kind' = 'quiz' and e->>'title' = 'الكسور' from jsonb_array_elements(my_teach_items()) e where e->>'id' = :'q1'),
   'changing an item keeps its kind');
 reset role;
-select t_as(:'kid'); set role authenticated;
+select t_as(:'other'); set role authenticated;
 select t_err($$select save_teach_item('{"kind":"quiz","title":"x","body":{"questions":[{"t":"tf","q":"?","answer":true}]}}')$$, 'Tutors only', 'a student cannot make games');
 select t_ok(jsonb_array_length(my_teach_items()) = 0, 'a student has no items');
 select t_err($$select * from teach_items$$, 'permission denied', 'nobody reads the store directly');
 select t_err(format($$select quiz_for_play(%L)$$, :'q1'), 'Item not found', 'a private game cannot be played by someone else');
+reset role;
+select t_as(:'kid'); set role authenticated;
+select t_ok(jsonb_array_length(quiz_for_play(:'q1')->'questions') = 4, '… but the tutor''s own student can play it (in the lesson room)');
 reset role;
 select t_as(:'tut3'); set role authenticated;
 select t_err(format($$select save_teach_item(jsonb_build_object('id', %L, 'kind', 'quiz', 'title', 'mine now', 'body', '{"questions":[{"t":"tf","q":"?","answer":true}]}'::jsonb))$$, :'q1'),
@@ -78,7 +81,7 @@ select quiz_for_play(:'q1', :'hw') as play \gset
 select t_ok(position('"answer"' in :'play') = 0 and position('"pairs"' in :'play') = 0 and position('why' in :'play') = 0,
   'the questions come without answers');
 select t_ok((select jsonb_array_length(((:'play')::jsonb)->'questions'->2->'right') = 3), 'the matching question comes as two lists');
-select t_err(format($$select submit_quiz(%L, '[1,true]', %L::uuid)$$, :'q1', '00000000-0000-0000-0000-000000000000'), 'Item not found', 'a homework that is not mine opens nothing');
+select t_err(format($$select submit_quiz(%L, '[1,true]', %L::uuid)$$, :'q1', '00000000-0000-0000-0000-000000000000'), 'Not your homework', 'a homework that is not mine is refused');
 select submit_quiz(:'q1', '[1, false, ["0.5","0.75","0.25"], 1]'::jsonb, :'hw') as res \gset
 select t_ok((((:'res')::jsonb)->>'score')::numeric = 2.33 and (((:'res')::jsonb)->>'percent')::int = 58 and ((:'res')::jsonb)->>'kind' = 'homework',
   'the server marks it: right, wrong, matching 1 of 3, right = 2.33 of 4 (58%)');

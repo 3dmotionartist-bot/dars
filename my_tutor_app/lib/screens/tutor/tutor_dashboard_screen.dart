@@ -14,6 +14,7 @@ import '../shared/notifications_screen.dart';
 import 'my_students_screen.dart';
 import '../../room/lesson_room_screen.dart';
 import '../../services/duty_hours.dart' as duty;
+import '../../teach/teach_screens.dart' show TeachingToolsScreen;
 import 'tutor_documents_screen.dart';
 import 'tutor_shell.dart';
 
@@ -104,6 +105,26 @@ class TutorDashboardScreen extends StatelessWidget {
                         context.isAr
                             ? 'جرّب اللوح والملاحظات والمؤقّت وحدك قبل الدرس. لا يراه أحد ولا يُحفظ شيء.'
                             : 'Try the board, notes and timer alone before a lesson. Nobody sees it and nothing is saved.',
+                        style: const TextStyle(color: AppColors.text2, fontSize: 12.5),
+                      ),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              // Batch 11 (14.8–14.10): games and tests, lesson plans, materials and the library
+              AppCard(
+                key: const Key('teaching-tools'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeachingToolsScreen())),
+                child: Row(children: [
+                  const Icon(Icons.extension_rounded, color: AppColors.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(context.isAr ? 'أدوات التدريس' : 'Teaching tools', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(
+                        context.isAr ? 'ألعاب واختبارات، خطط دروس بوقت محدد، موادك، ومكتبة درس.' : 'Games and tests, timed lesson plans, your materials and the Dars library.',
                         style: const TextStyle(color: AppColors.text2, fontSize: 12.5),
                       ),
                     ]),

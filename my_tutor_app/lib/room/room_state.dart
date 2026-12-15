@@ -9,8 +9,8 @@
 library;
 
 /// The tabs of the work area.
-/// Batch 9 adds [notes] at the end (an older app maps the unknown tab name to the board).
-enum RoomTab { board, file, video, screen, notes }
+/// Batch 9 adds [notes] and batch 11 [game] at the end (an older app maps an unknown tab name to the board).
+enum RoomTab { board, file, video, screen, notes, game }
 
 RoomTab tabOf(Object? v) => RoomTab.values.firstWhere((t) => t.name == '$v', orElse: () => RoomTab.board);
 
@@ -178,6 +178,9 @@ class RoomView {
   RoomVideo video = const RoomVideo();
   bool peerSharing = false;
 
+  /// Batch 11 (14.8): the game the tutor chose for the lesson ('' for none).
+  String gameId = '';
+
   /// Applies a view operation. Returns whether anything changed.
   bool apply(Map<String, dynamic> op, int nowMs) {
     switch (op['o']) {
@@ -204,6 +207,11 @@ class RoomView {
       case 'share':
         peerSharing = op['on'] == true;
         return true;
+      case 'game':
+        final id = '${op['id'] ?? ''}';
+        if (id == gameId) return false;
+        gameId = id;
+        return true;
     }
     return false;
   }
@@ -215,11 +223,12 @@ class RoomView {
         if (fileId.isNotEmpty) {'o': 'file', 'id': fileId, 'page': filePageNo},
         if (timer.isSet) timer.toOp(nowMs),
         if (video.isSet) video.toOp(nowMs),
+        if (gameId.isNotEmpty) {'o': 'game', 'id': gameId},
       ];
 }
 
 /// Operations that only the tutor's app may send (the student's app ignores them from the student side).
-const leaderOps = {'tab', 'bpage', 'file', 'timer', 'yt'};
+const leaderOps = {'tab', 'bpage', 'file', 'timer', 'yt', 'game'};
 
 /// Whether an operation from the other side is taken. The student follows the tutor; the tutor's app never
 /// takes view operations from the student (an older or changed student app cannot drive the room).

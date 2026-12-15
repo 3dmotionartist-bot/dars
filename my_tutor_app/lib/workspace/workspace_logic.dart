@@ -155,8 +155,12 @@ class Homework {
     this.feedback = '',
     this.reviewedAt,
     this.createdAt,
+    this.itemId = '',
   });
   final String id;
+
+  /// Batch 11: a game from the teaching tools (played and marked in the app), '' for ordinary homework.
+  final String itemId;
   final String tutorId;
   final String tutorName;
   final String studentId;
@@ -201,6 +205,7 @@ class Homework {
       feedback: _s(j['feedback']),
       reviewedAt: _t(j['reviewed_at']),
       createdAt: _t(j['created_at']),
+      itemId: _s(j['item_id']),
     );
   }
 }

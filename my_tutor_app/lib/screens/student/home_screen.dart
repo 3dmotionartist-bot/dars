@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../shared/account_screen.dart';
 import '../shared/family_screen.dart';
 import '../shared/notifications_screen.dart';
+import '../../teach/teach_screens.dart' show LevelTestsScreen, LibraryScreen;
 import 'help_me_find_screen.dart';
 import 'student_shell.dart';
 import 'tutor_profile_screen.dart';
@@ -153,6 +154,34 @@ class HomeScreen extends StatelessWidget {
                   ]),
                 ),
               ),
+
+              // ---------- batch 11: level test and the library (14.10, 14.11) ----------
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(
+                  child: AppCard(
+                    key: const Key('home-level-test'),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LevelTestsScreen())),
+                    child: Row(children: [
+                      const Icon(Icons.speed_rounded, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(context.isAr ? 'اختبار تحديد المستوى' : 'Level test', style: const TextStyle(fontWeight: FontWeight.w800))),
+                    ]),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AppCard(
+                    key: const Key('home-library'),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryScreen())),
+                    child: Row(children: [
+                      const Icon(Icons.local_library_rounded, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(context.isAr ? 'المكتبة' : 'Library', style: const TextStyle(fontWeight: FontWeight.w800))),
+                    ]),
+                  ),
+                ),
+              ]),
 
               // ---------- subjects ----------
               SectionTitle(context.tr('explore_subjects'), action: context.tr('see_all'), onAction: () => shell?.go(1)),

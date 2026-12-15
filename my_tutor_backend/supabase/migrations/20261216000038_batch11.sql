@@ -474,6 +474,8 @@ language sql stable security definer set search_path = public as $$
   select it.id is not null and it.kind = 'quiz' and (
     it.owner_id = auth.uid()
     or (it.library = 'approved' and it.archived_at is null)
+    -- a tutor's own students play his games in the lesson room
+    or (it.archived_at is null and it.owner_id is not null and taught_together(it.owner_id, auth.uid()))
     or (p_homework is not null and exists (select 1 from homework h where h.id = p_homework and h.item_id = it.id
                                             and h.student_id = auth.uid() and h.cancelled_at is null)));
 $$;

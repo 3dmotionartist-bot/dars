@@ -17,6 +17,9 @@ import '../services/save_file.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart' show toast, EmptyState, Pill, MaxWidth, timeOf, dayOf;
+import '../teach/teach_backend.dart';
+import '../teach/teach_logic.dart' show QuizResult;
+import '../teach/teach_screens.dart' show QuizPlayScreen, QuizResultTile, pickTeachItem;
 import 'board_pdf.dart';
 import 'workspace_backend.dart';
 import 'workspace_logic.dart';
@@ -49,6 +52,7 @@ class WorkspaceScreen extends StatefulWidget {
 class _WorkspaceScreenState extends State<WorkspaceScreen> {
   Workspace? _ws;
   List<ReviewCard> _cards = const [];
+  List<QuizResult> _results = const [];
   String? _error;
   bool _loading = true;
 
@@ -75,10 +79,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     try {
       final ws = await Backend.I.studentWorkspace(widget.studentId);
       final cards = await Backend.I.reviewCards(widget.studentId);
+      // batch 11: game and test results (an older server has none)
+      final results = await Backend.I.quizResultsOf(widget.studentId).catchError((_) => <QuizResult>[]);
       if (!mounted) return;
       setState(() {
         _ws = ws;
         _cards = cards;
+        _results = results;
         _error = null;
         _loading = false;
       });
@@ -150,6 +157,16 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               label: Text(ar ? 'واجب جديد' : 'New homework'),
             ),
           ),
+        if (_tutor)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OutlinedButton.icon(
+              key: const Key('ws-send-game'),
+              onPressed: _sendGame,
+              icon: const Icon(Icons.extension_rounded),
+              label: Text(ar ? 'أرسل لعبة واجباً' : 'Send a game as homework'),
+            ),
+          ),
         if (list.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 40),
@@ -158,6 +175,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             ),
           ),
         for (final h in list) _homeworkTile(context, h, now),
+        if (_results.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(ar ? 'نتائج الألعاب والاختبارات' : 'Game and test results', key: const Key('ws-results'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          for (final r in _results.take(30)) QuizResultTile(r),
+        ],
       ]),
     );
   }
@@ -178,7 +200,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.line)),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        leading: Icon(h.beforeLesson ? Icons.event_note_rounded : Icons.assignment_rounded, color: AppColors.primary),
+        leading: Icon(h.itemId.isNotEmpty ? Icons.extension_rounded : (h.beforeLesson ? Icons.event_note_rounded : Icons.assignment_rounded), color: AppColors.primary),
         title: Text(h.title, style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text([
           if (h.beforeLesson) ar ? 'مهمة قبل الدرس' : 'Task before the lesson',
@@ -187,11 +209,46 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         ].join(' · ')),
         trailing: Pill(homeworkStateText(st, ar: ar), bg: bg, fg: fg),
         onTap: () async {
+          // batch 11: a game is played and marked in the app (once); the rest opens the homework sheet
+          if (h.itemId.isNotEmpty && _student && h.answeredAt == null && h.reviewedAt == null) {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => QuizPlayScreen(itemId: h.itemId, homeworkId: h.id, title: h.title)));
+            if (mounted) await _load();
+            return;
+          }
           final changed = await showHomeworkSheet(context, h, mode: widget.mode);
           if (changed && mounted) await _load();
         },
       ),
     );
+  }
+
+  /// Batch 11: the tutor sends one of his games (or a library game) as homework, with a due date.
+  Future<void> _sendGame() async {
+    final ar = context.isAr;
+    if (!context.read<AppState>().live) {
+      toast(context, ar ? 'يعمل مع الحساب الحقيقي فقط.' : 'Works with a real account only.', icon: Icons.info_outline);
+      return;
+    }
+    final it = await pickTeachItem(context, kind: 'quiz');
+    if (it == null || !mounted) return;
+    final now = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(days: 3)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      helpText: ar ? 'موعد التسليم' : 'Due date',
+    );
+    if (!mounted) return;
+    try {
+      await Backend.I.assignQuizHomework(widget.studentId, it.id, due: day == null ? null : DateTime(day.year, day.month, day.day, 23, 59));
+      if (mounted) {
+        toast(context, ar ? 'أُرسلت اللعبة' : 'The game was sent');
+        await _load();
+      }
+    } catch (e) {
+      if (mounted) toast(context, _err(e), icon: Icons.error_outline);
+    }
   }
 
   // ───────────────────────────────────────────── cards
