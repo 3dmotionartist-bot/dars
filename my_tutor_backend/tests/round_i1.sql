@@ -65,7 +65,7 @@ reset role;
 select t_ok((select starts_at = :'t0'::timestamptz + interval '1 day 3 hours' and reschedule_count = 1 and status = 'confirmed' from lessons where id = :'les'),
   'moved to another day AND hour; still confirmed; counted');
 select t_ok((select count(*) from notifications where user_id = :'tut' and title = 'Lesson rescheduled'
-             and body = 'Lesson #' || :les_no || ' moved from '
+             and split_part(body, E'\n', 1) = 'Lesson #' || :les_no || ' moved from '
                || to_char((:'t0'::timestamptz at time zone 'UTC') + interval '180 minutes', 'YYYY-MM-DD HH24:MI') || ' to '
                || to_char(((:'t0'::timestamptz + interval '1 day 3 hours') at time zone 'UTC') + interval '180 minutes', 'YYYY-MM-DD HH24:MI') || '.'
              and data ->> 'body_ar' like 'تم نقل الدرس رقم ' || :les_no || ' من %') = 1,

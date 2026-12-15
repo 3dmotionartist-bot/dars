@@ -21,6 +21,7 @@ import '../room/lesson_room_screen.dart' show LessonRoomScreen, RoomExit;
 import '../room/room_state.dart' show useLessonRoom;
 import '../screens/shared/notifications_screen.dart';
 import '../screens/shared/transfer_screens.dart';
+import '../services/local_alarms.dart';
 import '../services/call_logic.dart';
 import '../services/call_native.dart';
 import '../services/calls.dart';
@@ -608,6 +609,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       await Future.wait([_loadTutors(), _loadWallet(), _loadNotifications()]);
       unawaited(loadAgeChanges()); // Batch 3 (3.3)
       await _loadLessons();
+      // Batch 4 (6.2): the alarms before each lesson, planned again with the newest lessons.
+      unawaited(LocalAlarms.plan(role == UserRole.tutor ? tutorLessons : lessons, ar: locale.languageCode == 'ar'));
       await _loadConversations();
       if (role == UserRole.tutor) {
         await _loadLiveRequests();
@@ -1400,6 +1403,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           notifications.insert(0, n);
           final data = r['data'];
           if (data is Map && data['type'] == 'missed_call') _ringCancelled('${data['room'] ?? ''}');
+          // Batch 4 (12.1, 6.2): a nudge, or a lesson that starts now, rings here too (push skips an open app).
+          if (data is Map && (data['type'] == 'nudge' || data['type'] == 'lesson_start') && (data['urgent'] == true || data['urgent'] == 'true')) {
+            unawaited(LocalAlarms.alert(
+              title: _t(n.title.ar, n.title.en),
+              body: _t(n.body.ar, n.body.en),
+              key: '${data['lesson_id'] ?? ''}${data['type']}${data['by_user'] ?? ''}',
+              open: data['type'] == 'nudge' ? 'notifications' : 'lessons',
+            ));
+          }
           // With push on, the phone shows it itself (also when the app is closed): don't show it twice.
           if ((!_onScreen || kIsWeb) && !_pushReady && _deskAllows(data is Map && data['type'] == 'reminder' ? DeskEvent.reminder : DeskEvent.notification)) {
             Ringer.notify(title: _t(n.title.ar, n.title.en), body: _t(n.body.ar, n.body.en), data: n.data);
@@ -1690,6 +1702,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await _b.signOut();
     } catch (_) {}
+    unawaited(LocalAlarms.cancel()); // Batch 4: no alarms for the old account on this phone
     for (final l in [lessons, packages, conversations, notifications, transactions, tutorLessons, liveRequests]) {
       l.clear();
     }

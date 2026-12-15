@@ -16,10 +16,12 @@ import '../tutor/my_students_screen.dart';
 import '../tutor/tutor_settings_screen.dart';
 import 'account_security.dart';
 import 'call_setup_screen.dart';
+import 'device_check_screen.dart';
 import 'edit_profile_screen.dart';
 import 'family_screen.dart';
 import 'legal_screens.dart';
 import 'notifications_screen.dart';
+import 'reminder_settings_screen.dart';
 import 'wallet_screen.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -278,7 +280,7 @@ class AccountScreen extends StatelessWidget {
         builder: (ctx, a, _) {
           final ar = ctx.isAr;
           return SafeArea(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(ar ? 'إعدادات الإشعارات' : 'Notification settings', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -323,6 +325,21 @@ class AccountScreen extends StatelessWidget {
                 title: Text(ar ? 'تذكير بالدروس' : 'Lesson reminders'),
                 subtitle: Text(ar ? 'قبل الدرس بيوم وبساعة وبعشر دقائق' : '1 day, 1 hour and 10 minutes before'),
               ),
+              // Batch 4 (6.2, 04, 12.5)
+              ListTile(
+                key: const Key('reminder-settings'),
+                leading: const Icon(Icons.alarm),
+                title: Text(ar ? 'أوقات التذكير والأصوات والبريد' : 'Reminder times, sounds and emails'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(ctx, MaterialPageRoute(builder: (_) => const ReminderSettingsScreen())),
+              ),
+              ListTile(
+                key: const Key('device-check'),
+                leading: const Icon(Icons.videocam_outlined),
+                title: Text(ar ? 'فحص الكاميرا والميكروفون' : 'Check camera and microphone'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(ctx, MaterialPageRoute(builder: (_) => const DeviceCheckScreen())),
+              ),
               // Batch 10 (14.5): shown only once the AI lesson report is switched on.
               if (a.aiReportEnabled)
                 SwitchListTile(
@@ -352,7 +369,7 @@ class AccountScreen extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 12),
-            ]),
+            ])),
           );
         },
       ),

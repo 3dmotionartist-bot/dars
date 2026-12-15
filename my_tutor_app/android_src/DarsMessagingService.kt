@@ -75,11 +75,16 @@ class DarsMessagingService : FirebaseMessagingService() {
             }
             // Round G3: a chat muted in Dars makes no notification on this phone (calls still ring).
             "message" -> if (!open && !muted(d["conversation_id"] ?: "")) DarsNotify.message(this, d["conversation_id"] ?: "", title, body)
-            "reminder" -> DarsNotify.notice(
+            // Batch 4: this phone already rings for this lesson and time by itself (an alarm planned by the app).
+            "reminder" -> if (!LessonAlarm.planned(this, d["lesson_id"] ?: "", d["kind"] ?: "")) DarsNotify.notice(
                 this, DarsNotify.REMINDERS, 30000 + ((d["lesson_id"] ?: "") + (d["kind"] ?: "")).hashCode().and(0xffff),
                 title, body, true, mapOf("dars_open" to "lessons"),
             )
-            else -> if (!open) DarsNotify.notice(
+            // Batch 4: a nudge, or a lesson that starts now, rings with the person's chosen sound.
+            else -> if (!open && (d["event"] == "nudge" || d["event"] == "lesson_start")) LessonAlarm.alert(
+                this, 40000 + ((d["lesson_id"] ?: "") + (d["event"] ?: "") + (d["by_user"] ?: "")).hashCode().and(0xffff),
+                title, body, LessonAlarm.ringSound(this), if (d["event"] == "nudge") "notifications" else "lessons",
+            ) else if (!open) DarsNotify.notice(
                 this, DarsNotify.GENERAL, 60000 + (d["notification_id"] ?: body).hashCode().and(0xffff),
                 // Batch 3-fix (E.6): which notification was tapped, so "age change to approve" opens the approval sheet.
                 title, body, d["urgent"] == "true", mapOf("dars_open" to "notifications", "dars_notification" to (d["notification_id"] ?: "")),
