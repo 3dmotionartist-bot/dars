@@ -112,6 +112,20 @@
       resolution_note: "Review hidden", created_at: iso(now - 3 * D) },
   ];
 
+
+  // Batch 11: the library (games, plans and materials). It starts empty in a real install; these show the page.
+  const teach_items = [
+    { id: id("ti", 1), owner_id: approved[0].user_id, owner_name: approved[0].full_name, kind: "quiz", title: "قوانين نيوتن — اختيار من متعدد", subject_id: "physics", grade: 12, track: "scientific",
+      unit: "الحركة", body: { questions: [{ type: "choice", q: "وحدة القوة؟", choices: ["نيوتن", "جول"], answer: 0 }, { type: "truefalse", q: "التسارع كمية متجهة", answer: true }] },
+      library: "pending", rights: "own", level_test: false, reports: 0, updated_at: iso(now - 2 * H) },
+    { id: id("ti", 2), owner_id: approved[1].user_id, owner_name: approved[1].full_name, kind: "material", title: "أسئلة دورة 2024 — رياضيات", subject_id: "math", grade: 12, track: "scientific",
+      unit: "", material_type: "exam_bac", exam_year: 2024, file_path: "library/" + approved[1].user_id + "/ti-2/math-2024.pdf", file_name: "math-2024.pdf", body: {},
+      library: "approved", rights: "official", reports: 1, updated_at: iso(now - 2 * D) },
+    { id: id("ti", 3), owner_id: null, owner_name: "", kind: "quiz", title: "اختبار تحديد المستوى — رياضيات الصف التاسع", subject_id: "math", grade: 9,
+      unit: "", body: { questions: [{ type: "choice", q: "2 + 2 × 3 = ؟", choices: ["12", "8"], answer: 1 }] }, level_test: true, time_limit_min: 20,
+      library: "approved", rights: null, reports: 0, updated_at: iso(now - 5 * D) },
+  ];
+
   const leads = [
     { full_name: "أم يوسف", whatsapp: "+966 50 000 0101", city: "الرياض", who: "parent", level_id: "elementary", subject_id: "kids", reason: "Better grades", mode: "online", notes: "ابني في الصف الثالث ويحتاج تأسيس قراءة", status: "new", hrs: 2 },
     { full_name: "Rami K.", whatsapp: "+971 50 000 0102", city: "Dubai", who: "student", level_id: "university", subject_id: "accounting", reason: "Exam preparation", mode: "online", notes: "Final exam in 3 weeks", status: "new", hrs: 6 },
@@ -155,5 +169,5 @@
     .map(([id, name_ar, name_en], i) => ({ id, name_ar, name_en, sort: i + 1 }));
   settings.app_font = "tajawal";
   settings.hidden_curricula = ["saudi", "uae", "egyptian", "jordanian", "american"];
-  window.DARS_DEMO = { curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, conversations, flags, messages };
+  window.DARS_DEMO = { curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
 })();

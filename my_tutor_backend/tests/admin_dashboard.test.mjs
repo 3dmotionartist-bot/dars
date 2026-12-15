@@ -77,6 +77,35 @@ ok(/setRecordChecked: \(id, on\) => rpc\("admin_set_record_checked", \{ p_tutor:
   "Batch 6 (9.5): the tutor drawer switches the «تم التحقق من السجل» badge on and off");
 ok(/esc\(r\.first_lesson_text \|\| "—"\)/.test(app) && (app.match(/f_first_lesson_text: "/g) || []).length === 2,
   "Batch 6 (9.5): the drawer shows the first-lesson text, and a waiting change to it has its own label");
+// Batch 11 (14.10)
+ok(/"reports", "library", "leads", "catalog", "config"\]/.test(app) && /\["g_quality", \["reviews", "reports", "library", "leads"\]\]/.test(app)
+  && /library: pageLibrary/.test(app) && / library: "المكتبة"/.test(app) && / library: "Library"/.test(app),
+  "Batch 11 (14.10): a Library page in the menu, in Arabic and English");
+ok(/library: \["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"\]/.test(app)
+  && /if \(name\.startsWith\("lib_"\)\) return rpc\("admin_library_items", \{ p_state: name\.slice\(4\) \}\)/.test(app),
+  "…its four lists (waiting, in the library, Dars items, reported) come from admin_library_items");
+ok(/reviewLibrary: \(id, ok, note\) => rpc\("admin_review_teach_item", \{ p_id: id, p_ok: ok, p_note: note \|\| null \}\)/.test(app)
+  && /case "lib-ok": act\(\(\) => api\.reviewLibrary\(id, true\), LIB_LISTS\)/.test(app)
+  && /case "lib-no": ask\(\{[^\n]*required: true, run: \(v\) => act\(\(\) => api\.reviewLibrary\(id, false, v\), LIB_LISTS\)/.test(app),
+  "…Approve, or Reject with a reason the tutor receives");
+ok(/archiveLibrary: \(id\) => rpc\("archive_teach_item", \{ p_id: id \}\)/.test(app) && /case "lib-archive": ask\(/.test(app),
+  "…Remove hides an item after a confirm (nothing is deleted)");
+ok(/const path = "dars\/" \+ crypto\.randomUUID\(\) \+ "\/" \+ safeFileName\(file\.name\)/.test(app)
+  && /sb\.storage\.from\("library"\)\.upload\(path, file/.test(app) && /file_path: "library\/" \+ path/.test(app)
+  && /rpc\("admin_save_library_item", \{ p_item: item \}\)/.test(app),
+  "…Add a Dars item uploads the file to the private library bucket under dars/ and saves it approved");
+ok(/const LIB_MAX_BYTES = 20 \* 1024 \* 1024/.test(app) && /LIB_MIMES = \["application\/pdf", "image\/jpeg", "image\/png", "image\/webp"\]/.test(app)
+  && /if \(!file && !val\("note"\)\) return toast\(t\("lib_need"\), true\)/.test(app),
+  "…same file limits as the server (20 MB, PDF or picture), and a file or text is needed");
+ok((app.match(/lib_rule: "/g) || []).length === 2 && (app.match(/t_teach_item: "/g) || []).length === 2,
+  "…the rights rule is shown on the page, and a report on a library item is labelled on the Reports page");
+{
+  const vm = await import("node:vm"); const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(readFileSync(new URL("demo-data.js", here), "utf8"), ctx);
+  const items = ctx.window.DARS_DEMO.teach_items || [];
+  ok(items.some((x) => x.library === "pending") && items.some((x) => !x.owner_id) && items.some((x) => x.reports > 0),
+    "…the demo shows an item in each list");
+}
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
 console.log(`${n} dashboard checks passed`);
