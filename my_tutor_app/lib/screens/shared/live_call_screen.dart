@@ -10,7 +10,7 @@ import 'package:flutter/services.dart' show DeviceOrientation, SystemChrome;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase/supabase.dart' show RealtimeChannel, RealtimeSubscribeStatus;
+import 'package:supabase/supabase.dart' show RealtimeSubscribeStatus;
 
 import '../../data/backend.dart';
 import '../../data/models.dart' show UserRole;
@@ -84,7 +84,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   final _local = RTCVideoRenderer();
   final _remote = RTCVideoRenderer();
 
-  RealtimeChannel? _ch;
+  LiveChannel? _ch;
   RTCPeerConnection? _pc;
   MediaStream? _stream;
   List<Map<String, dynamic>> _ice = const [];
@@ -394,7 +394,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         .onBroadcast(event: 'decline', callback: (m) => _onDecline(_body(m)))
         .onBroadcast(event: 'weak', callback: (m) => _onWeak(_body(m)))
         .subscribe((status, err) {
-      _chStatus = status.name;
+      _chStatus = '${status.name} ${ch.opened}'; // batch 8: which channels are in (private, public)
       if (err != null) _lastError = '$err';
       if (mounted) setState(() {});
       if (status == RealtimeSubscribeStatus.subscribed) {

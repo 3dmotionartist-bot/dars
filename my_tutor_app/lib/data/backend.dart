@@ -9,6 +9,8 @@ import 'package:supabase/supabase.dart';
 
 import '../config.dart';
 import '../l10n.dart';
+import '../services/live_channel.dart';
+export '../services/live_channel.dart' show LiveChannel, LiveMode;
 import '../services/server_text.dart';
 import '../services/session_guard.dart';
 import 'mock_data.dart';
@@ -560,16 +562,29 @@ class Backend {
   Future<void> setNotificationPrefs({bool? messages, bool? calls, bool? reminders}) => db.rpc('set_notification_prefs',
       params: {'p_messages': messages, 'p_calls': calls, 'p_reminders': reminders});
 
+  /// Batch 8 (file 10): the server's `realtime_public_fallback` (true until batch L): new apps open the public
+  /// channels beside the private ones so older builds still hear them. Read at each sign-in / app start.
+  bool realtimePublic = true;
+
+  Future<void> refreshRealtimeMode() async {
+    try {
+      final v = await setting('realtime_public_fallback').timeout(const Duration(seconds: 5));
+      realtimePublic = !(v == false || '$v' == 'false');
+    } catch (_) {/* keep the last value (true when never read) */}
+  }
+
+  /// Batch 8: a live channel, private first (see [LiveChannel]).
+  LiveChannel liveChannel(String topic, {LiveMode mode = LiveMode.both}) => LiveChannel(db, topic, mode: mode, allowPublic: realtimePublic);
+
   /// Realtime room the two sides of a call use to exchange connection details.
-  RealtimeChannel callChannel(String room) => db.channel('dars-call-$room', opts: const RealtimeChannelConfig(self: false));
+  LiveChannel callChannel(String room) => liveChannel('dars-call-$room');
 
   /// Removing a channel is always put off to after the current realtime message: called from a realtime
   /// callback, it changed the client's channel list while the client was walking it ("Concurrent modification
   /// during iteration", phone tests 25–26 Nov 2026).
-  Future<void> closeChannel(RealtimeChannel ch) async {
+  Future<void> closeChannel(LiveChannel ch) async {
     try {
-      await Future<void>.delayed(Duration.zero);
-      await db.removeChannel(ch);
+      await ch.close();
     } catch (_) {}
   }
 
@@ -761,7 +776,7 @@ class Backend {
   Future<void> submitLead(Map<String, dynamic> lead) => db.from('leads').insert(lead);
 
   /// Pushes new chat messages / notifications / live requests to the app as they happen.
-  RealtimeChannel listen({
+  LiveChannel listen({
     required void Function(Map<String, dynamic>) onMessage,
     required void Function(Map<String, dynamic>) onNotification,
     void Function(Map<String, dynamic>)? onMessageUpdate,
@@ -769,8 +784,7 @@ class Backend {
     void Function()? onConnected,
     void Function()? onDisconnected,
   }) {
-    var ch = db
-        .channel('dars-${uid ?? 'anon'}')
+    var ch = liveChannel('dars-${uid ?? 'anon'}', mode: LiveMode.fallback)
         .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'messages', callback: (p) => onMessage(p.newRecord))
         // Round I1 (1.1): only my own notifications, also for admin accounts (the server filters before sending).
         .onPostgresChanges(
@@ -798,8 +812,7 @@ class Backend {
 
   /// Batch 3-fix (B.3): every change of my wallet (top-up, admin add / deduct, booking, refund, earning) as it
   /// happens. A channel of its own, so an older server without it never stops the chat channel.
-  RealtimeChannel listenWallet(void Function() onChange) => db
-      .channel('dars-wallet-${uid ?? 'anon'}')
+  LiveChannel listenWallet(void Function() onChange) => liveChannel('dars-wallet-${uid ?? 'anon'}', mode: LiveMode.fallback)
       .onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
@@ -808,10 +821,7 @@ class Backend {
           callback: (_) => onChange())
       .subscribe();
 
-  Future<void> unlisten(RealtimeChannel ch) async {
-    await Future<void>.delayed(Duration.zero); // see [closeChannel]
-    await db.removeChannel(ch);
-  }
+  Future<void> unlisten(LiveChannel ch) => ch.close(); // put off to after the current realtime message, see [closeChannel]
 
   // ------------------------------------------------------------------ mapping helpers
   static double _num(dynamic v) => v == null ? 0 : (v is num ? v.toDouble() : double.tryParse('$v') ?? 0);
@@ -967,8 +977,7 @@ class Backend {
   }
 
   /// Round G2: "typing…" signals of one chat (nothing is stored).
-  RealtimeChannel typingChannel(String conversationId) =>
-      db.channel('dars-typing-$conversationId', opts: const RealtimeChannelConfig(self: false));
+  LiveChannel typingChannel(String conversationId) => liveChannel('dars-typing-$conversationId');
 
   static WalletTx txFromRow(Map<String, dynamic> r) {
     final note = (r['note'] as String?) ?? '';

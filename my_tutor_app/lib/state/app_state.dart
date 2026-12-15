@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase/supabase.dart' show AuthException, PostgrestException, RealtimeChannel;
+import 'package:supabase/supabase.dart' show AuthException, PostgrestException;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
@@ -265,7 +265,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // =====================================================================
   // live mode: loading
   // =====================================================================
-  RealtimeChannel? _channel;
+  LiveChannel? _channel;
   Timer? _poll;
 
   /// Live updates (realtime channel) are connected right now.
@@ -904,7 +904,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// A wallet change arrived live: one reload for a burst of rows (a booking writes several).
   late final _walletChanged = Debounced(walletReloadDelay, () => unawaited(reloadWallet()));
-  RealtimeChannel? _walletChannel;
+  LiveChannel? _walletChannel;
 
   /// Reloads the balance (the booking screen calls it so a credit added a moment ago shows at once).
   Future<void> refreshWallet() async {
@@ -1347,7 +1347,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _sendTyping(RealtimeChannel ch, String me) async {
+  Future<void> _sendTyping(LiveChannel ch, String me) async {
     try {
       await ch.sendBroadcastMessage(event: 'typing', payload: {'u': me});
     } catch (_) {}
@@ -1356,6 +1356,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void _startRealtime() {
     _stopRealtime();
     _presenceTick();
+    // Batch 8: whether the public channels stay open beside the private ones (until batch L).
+    unawaited(_b.refreshRealtimeMode());
     // Round I1 (1.1): every live event is checked against the account that opened this channel, so a late event
     // of a signed-out / switched account never shows here.
     final me = _b.uid;
@@ -3455,7 +3457,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// This app, for "answered on another device" (a new id each start is enough).
   static final String _deviceId = '${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(Object())}';
 
-  Future<void> _sendPickedUp(RealtimeChannel ch) async {
+  Future<void> _sendPickedUp(LiveChannel ch) async {
     try {
       await ch.sendBroadcastMessage(event: 'picked-up', payload: {
         'payload': {'by': _b.uid ?? '', 'device': _deviceId},
@@ -3472,7 +3474,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     say(_t('تم الرد على المكالمة من جهاز آخر', 'The call was answered on another device'));
   }
 
-  Future<void> _sendDecline(RealtimeChannel ch) async {
+  Future<void> _sendDecline(LiveChannel ch) async {
     try {
       await ch.sendBroadcastMessage(event: 'decline', payload: {
         'payload': {'from': 'decline-${DateTime.now().millisecondsSinceEpoch}'},
@@ -3481,7 +3483,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   // D4: while ringing, listen in the call room so the ringing stops the moment the caller hangs up.
-  RealtimeChannel? _ringWatch;
+  LiveChannel? _ringWatch;
   final Set<String> _endedRooms = {};
 
   /// Batch 3-fix2: this call ended on this device (declined, missed, cancelled, hung up) — no "Join call".

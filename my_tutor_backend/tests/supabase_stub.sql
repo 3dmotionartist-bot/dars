@@ -33,3 +33,15 @@ grant usage on schema storage to anon, authenticated, service_role;
 grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
 grant select on storage.buckets to anon, authenticated, service_role;
 grant execute on function storage.foldername(text) to anon, authenticated, service_role;
+
+-- Batch 8: Supabase Realtime's authorization table and realtime.topic() (enough for the private-channel rules)
+create schema realtime;
+create table realtime.messages (id bigserial primary key, topic text not null, extension text not null default 'broadcast',
+  event text, payload jsonb, private boolean default true, inserted_at timestamptz default now());
+alter table realtime.messages enable row level security;
+create function realtime.topic() returns text language sql stable as
+  $$ select nullif(current_setting('realtime.topic', true), '') $$;
+grant usage on schema realtime to anon, authenticated, service_role;
+grant select, insert on realtime.messages to anon, authenticated, service_role;
+grant usage on sequence realtime.messages_id_seq to anon, authenticated, service_role;
+grant execute on function realtime.topic() to anon, authenticated, service_role;

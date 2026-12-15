@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:supabase/supabase.dart' show RealtimeChannel, RealtimeChannelConfig, RealtimeSubscribeStatus;
+import 'package:supabase/supabase.dart' show RealtimeSubscribeStatus;
 
 import '../data/backend.dart';
 import 'board_doc.dart' show opChunks;
@@ -37,11 +37,11 @@ class NoRoomTransport implements RoomTransport {
 class SupabaseRoomTransport implements RoomTransport {
   SupabaseRoomTransport(this.room);
   final String room;
-  RealtimeChannel? _ch;
+  LiveChannel? _ch;
 
   @override
   void open(void Function(Map<String, dynamic>) onMessage, void Function(bool) onStatus) {
-    final ch = Backend.I.db.channel('dars-room-$room', opts: const RealtimeChannelConfig(self: false));
+    final ch = Backend.I.liveChannel('dars-room-$room');
     _ch = ch;
     ch.onBroadcast(event: 'r', callback: (m) {
       final inner = m['payload'];
