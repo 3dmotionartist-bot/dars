@@ -379,7 +379,9 @@ class TutorCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool favorite;
   final VoidCallback? onFavorite;
-  const TutorCard({super.key, required this.tutor, required this.onTap, this.favorite = false, this.onFavorite});
+  /// Batch 5 (9.2): the tutor's top quality badges, already named (at most 2 shown).
+  final List<String> badges;
+  const TutorCard({super.key, required this.tutor, required this.onTap, this.favorite = false, this.onFavorite, this.badges = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -408,6 +410,7 @@ class TutorCard extends StatelessWidget {
                 RatingRow(t.rating, t.reviewCount),
                 AvailablePill(t.available),
                 if (t.isNew) Pill(context.tr('new_tutor'), bg: AppColors.accentSoft, fg: const Color(0xFFB7791F)),
+                for (final b in badges.take(2)) Pill(b, icon: Icons.workspace_premium_rounded, bg: AppColors.successSoft, fg: AppColors.success),
               ]),
             ]),
           ),

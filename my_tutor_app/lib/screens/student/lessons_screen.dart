@@ -6,6 +6,7 @@ import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/rate_lesson_sheet.dart';
 import '../../services/cancel_rule.dart';
 import '../shared/chat_logic.dart' show directionOf;
 import '../shared/chat_screen.dart';
@@ -299,7 +300,13 @@ class LessonCard extends StatelessWidget {
         }
         return [
           l.reviewed
-              ? Pill(context.tr('rated'), icon: Icons.check_rounded, bg: AppColors.successSoft, fg: AppColors.success)
+              // Batch 5: tap "Rated" to add badges or a comment later.
+              ? InkWell(
+                  key: Key('rated-${l.id}'),
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => _review(context, app, again: true),
+                  child: Pill(context.tr('rated'), icon: Icons.check_rounded, bg: AppColors.successSoft, fg: AppColors.success),
+                )
               : btn(context.tr('rate_lesson'), Icons.star_outline_rounded, () => _review(context, app), primary: true),
           btn(context.tr('book_again'), Icons.replay_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookingScreen(tutor: l.tutor, hourPrice: l.tutor.pricePerHour.toDouble(), subjectId: l.subjectId)))),
           // Round H4: "first lesson not right" — the whole amount back, within 24 h, once per tutor.
@@ -360,44 +367,23 @@ class LessonCard extends StatelessWidget {
     );
   }
 
-  void _review(BuildContext context, AppState app) {
-    int stars = 5;
-    final comment = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (sheet) => StatefulBuilder(
-        builder: (ctx, set) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Avatar(name: lesson.tutor.name, color: lesson.tutor.color, size: 60, photo: lesson.tutor.photoUrl),
-            const SizedBox(height: 10),
-            Text(context.tr('your_review'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            Text(lesson.tutor.name.of(context), style: const TextStyle(color: AppColors.text2)),
-            const SizedBox(height: 10),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              for (int i = 1; i <= 5; i++)
-                IconButton(onPressed: () => set(() => stars = i), icon: Icon(Icons.star_rounded, size: 38, color: i <= stars ? AppColors.accent : AppColors.line)),
-            ]),
-            const SizedBox(height: 8),
-            TextField(controller: comment, maxLines: 3, decoration: InputDecoration(hintText: context.tr('review_hint'))),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  app.markReviewed(lesson, stars: stars, comment: comment.text);
-                  Navigator.pop(sheet);
-                  toast(context, context.tr('thanks_review'));
-                },
-                child: Text(context.tr('send')),
-              ),
-            ),
-          ]),
-        ),
-      ),
+  /// Batch 5 (6.3): one tap on a star rates the lesson; badges and a comment can follow now or later.
+  Future<void> _review(BuildContext context, AppState app, {bool again = false}) async {
+    final before = again ? await app.myLessonReview(lesson) : null;
+    if (!context.mounted) return;
+    await showRateLessonSheet(
+      context,
+      lesson: lesson,
+      badges: app.reviewBadges,
+      initialStars: (before?['stars'] as num?)?.toInt() ?? (again ? 5 : null),
+      initialBadges: [for (final b in (before?['badges'] as List? ?? const [])) '$b'],
+      initialComment: (before?['comment'] as String?) ?? '',
+      onRate: (s) => app.rateLesson(lesson, s),
+      onDetails: (s, b, c) async {
+        final ok = await app.rateLesson(lesson, s, badges: b, comment: c);
+        if (ok && context.mounted) toast(context, context.tr('thanks_review'));
+        return ok;
+      },
     );
   }
 }

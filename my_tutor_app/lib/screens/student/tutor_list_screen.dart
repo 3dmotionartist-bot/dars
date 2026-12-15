@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../services/after_lesson.dart';
+
 import '../../data/mock_data.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
@@ -238,6 +240,7 @@ class _TutorListScreenState extends State<TutorListScreen> {
           tutor: t,
           favorite: app.favorites.contains(t.id),
           onFavorite: () => app.toggleFavorite(t.id),
+          badges: [for (final b in app.tutorExtras[t.id]?.badges ?? const <TutorBadge>[]) badgeName(b.code, app.reviewBadges).of(context)],
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TutorProfileScreen(tutor: t))),
         );
 

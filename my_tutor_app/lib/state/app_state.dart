@@ -21,6 +21,8 @@ import '../room/lesson_room_screen.dart' show LessonRoomScreen, RoomExit;
 import '../room/room_state.dart' show useLessonRoom;
 import '../screens/shared/notifications_screen.dart';
 import '../screens/shared/transfer_screens.dart';
+import '../services/after_lesson.dart';
+import '../services/batch5_backend.dart';
 import '../services/local_alarms.dart';
 import '../services/call_logic.dart';
 import '../services/call_native.dart';
@@ -703,6 +705,71 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       ..clear()
       ..addAll(list)
       ..addAll(kept);
+    unawaited(loadTutorExtras(ids)); // Batch 5: badges and stats for the cards
+    unawaited(_loadReviewBadges());
+  }
+
+  // ── Batch 5 (6.3, 9.1, 9.2): one-tap rating, profile stats, quality badges ─────────────────────────────────
+  /// Stats and badges by tutor id, filled in after a list or a profile loads.
+  final Map<String, TutorExtras> tutorExtras = {};
+
+  /// The badges a student can give (the owner's list once loaded).
+  List<ReviewBadge> reviewBadges = defaultBadges;
+
+  Future<void> _loadReviewBadges() async {
+    try {
+      final list = await _b.reviewBadges();
+      if (list.isNotEmpty) reviewBadges = list;
+    } catch (_) {/* an older server: the suggested list */}
+  }
+
+  Future<void> loadTutorExtras(Iterable<String> ids) async {
+    if (!live) return;
+    final list = ids.toSet().toList();
+    try {
+      for (var i = 0; i < list.length; i += 100) {
+        tutorExtras.addAll(await _b.tutorExtras(list.sublist(i, i + 100 < list.length ? i + 100 : list.length)));
+      }
+      notifyListeners();
+    } catch (_) {/* an older server or offline: no badges or stats shown */}
+  }
+
+  /// One tap on a star sends the rating at once; badges and a comment can follow ([badges] / [comment] null = keep).
+  /// Returns false when it could not be sent (the message is shown).
+  Future<bool> rateLesson(Lesson l, int stars, {List<String>? badges, String? comment}) async {
+    l.reviewed = true;
+    notifyListeners();
+    if (!live) return true;
+    try {
+      await _b.rateLesson(l.id, stars, badges: badges, comment: comment);
+      return true;
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST202') {
+        // a server without batch 5: the older call (no badges)
+        try {
+          await _b.rpc('leave_review', {'p_lesson': l.id, 'p_stars': stars, 'p_comment': (comment ?? '').trim().isEmpty ? null : comment!.trim()});
+          return true;
+        } catch (e2) {
+          _error(e2);
+          return false;
+        }
+      }
+      _error(e);
+      return false;
+    } catch (e) {
+      _error(e);
+      return false;
+    }
+  }
+
+  /// What the student gave before (to add a comment later).
+  Future<Map<String, dynamic>?> myLessonReview(Lesson l) async {
+    if (!live) return null;
+    try {
+      return await _b.myLessonReview(l.id);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Loads the tutors of my own lessons, packages and chats that are not known yet (the app start
@@ -764,6 +831,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     );
     final items = [for (final r in rows) Backend.tutorFromRow(r, interests: interests)];
     rememberTutors(items);
+    unawaited(loadTutorExtras(items.map((t) => t.id))); // Batch 5
     final total = rows.isEmpty ? offset : ((rows.first['total_count'] as num?)?.toInt() ?? offset + rows.length);
     return (items: items, total: total);
   }
@@ -776,6 +844,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (r == null) return null;
       final t = Backend.tutorFromRow(r, interests: interests);
       rememberTutors([t]);
+      unawaited(loadTutorExtras([t.id])); // Batch 5
       return t;
     } catch (_) {
       return null;
