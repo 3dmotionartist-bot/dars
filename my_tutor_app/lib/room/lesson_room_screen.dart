@@ -35,6 +35,9 @@ import 'room_screen_share.dart';
 import 'room_state.dart';
 import 'room_video.dart';
 import '../workspace/workspace_backend.dart';
+import '../teach/room_teach.dart';
+import '../teach/teach_logic.dart' show PlanStep, QuizResult, TeachItem;
+import '../teach/teach_screens.dart' show pickTeachItem;
 
 /// How the lesson room was left: [normalCall] = the person pressed «فتح المكالمة العادية».
 enum RoomExit { normalCall }
@@ -158,6 +161,9 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   String _notesSaved = '';
   Timer? _peerWatch;
   Future<Conversation?>? _chat;
+
+  // a game played together (batch 11, 14.8): the student's score, on the tutor's side
+  Map<String, dynamic>? _gameResult;
 
   // participation meter (batch 10, 14.6): the tutor's app only, never in the practice room
   ParticipationMeter? _meter;
@@ -317,7 +323,13 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           } else if (changed == null) {
             _send([_notes.op()]); // I am typing: mine stays and goes out again
           }
-        case 'tab' || 'bpage' || 'file' || 'timer' || 'yt' || 'share':
+        case 'gans':
+          // the student's score in the game (batch 11); only the tutor's app shows it
+          if (_leader && '${op['id']}' == _view.gameId) {
+            _gameResult = {'score': op['score'], 'total': op['total'], 'pct': op['pct']};
+            if (mounted) toast(context, context.isAr ? 'أنهى الطالب اللعبة: ${op['pct']}%' : 'The student finished the game: ${op['pct']}%', icon: Icons.extension_rounded);
+          }
+        case 'tab' || 'bpage' || 'file' || 'timer' || 'yt' || 'share' || 'game':
           if (_leader) continue; // the tutor's own app decides these
           _view.apply(op, now);
           _tab = _view.tab;
@@ -776,6 +788,11 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     final f = r?.files.firstOrNull;
     final bytes = f?.bytes;
     if (f == null || bytes == null || !mounted) return;
+    await _addFileBytes(f.name, bytes);
+  }
+
+  Future<void> _addFileBytes(String fileName, Uint8List bytes) async {
+    final ar = context.isAr;
     final mime = sniffMime(bytes);
     final pdf = mime == 'application/pdf';
     if (!pdf && (!mime.startsWith('image/') || mime == 'image/heic')) {
@@ -785,7 +802,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     int? pages;
     if (pdf) {
       try {
-        final d = await PdfDocument.openData(bytes, sourceName: 'room-${f.name}-${bytes.length}');
+        final d = await PdfDocument.openData(bytes, sourceName: 'room-$fileName-${bytes.length}');
         pages = d.pages.length;
         await d.dispose();
       } catch (_) {}
@@ -797,7 +814,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     }
     setState(() => _uploading = true);
     try {
-      final name = f.name.contains('.') ? f.name : '${f.name}.${extForMime(mime)}';
+      final name = fileName.contains('.') ? fileName : '$fileName.${extForMime(mime)}';
       final stored = await Backend.I.addLessonFile(_lessonId, name, bytes, pdf: pdf, pages: pages);
       await _loadFiles();
       final added = _files.where((x) => x.path == stored).firstOrNull;
@@ -1113,13 +1130,16 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           RoomTab.video => ar ? 'فيديو' : 'Video',
           RoomTab.screen => ar ? 'الشاشة' : 'Screen',
           RoomTab.notes => ar ? 'ملاحظات' : 'Notes',
+          RoomTab.game => ar ? 'لعبة' : 'Game',
         };
     final tabs = [
       RoomTab.board,
       RoomTab.notes,
       RoomTab.file,
       RoomTab.video,
-      if (_canShareScreen || _share.watching || _view.peerSharing) RoomTab.screen
+      if (_canShareScreen || _share.watching || _view.peerSharing) RoomTab.screen,
+      // batch 11: the game tab shows while a game is on (or the tutor opened it to choose one)
+      if (_view.gameId.isNotEmpty || _tab == RoomTab.game) RoomTab.game,
     ];
     return Container(
       color: const Color(0xFF111A2B),
@@ -1177,6 +1197,29 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
               onPressed: _openNormalCall,
               icon: const Icon(Icons.call_rounded, color: Color(0xFFFFD48A), size: 18),
               label: Text(ar ? 'فتح المكالمة العادية' : 'Open the normal call', style: const TextStyle(color: Color(0xFFFFD48A))),
+            ),
+          // batch 11 (14.8): the tutor starts a game (after «open the normal call» so it never hides it)
+          if (_leader && _view.gameId.isEmpty && _tab != RoomTab.game)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4),
+              child: ActionChip(
+                key: const Key('room-game-start'),
+                avatar: const Icon(Icons.extension_rounded, size: 18),
+                label: Text(ar ? 'لعبة' : 'Game'),
+                onPressed: () => _setTab(RoomTab.game),
+              ),
+            ),
+          // batch 11 (14.9): the tutor's plan for this lesson (only the tutor sees it); after «open the normal call» so it never hides it
+          if (_leader)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4),
+              child: ActionChip(
+                key: const Key('room-plan'),
+                avatar: const Icon(Icons.view_timeline_rounded, size: 18),
+                label: Text(ar ? 'الخطة' : 'Plan'),
+                tooltip: ar ? 'خطة الدرس (تراها أنت فقط)' : 'Lesson plan (only you see it)',
+                onPressed: () => showLessonPlanSheet(context, lessonId: _lessonId, live: _live, onStart: _startStep),
+              ),
             ),
           // last, so it never pushes «open the normal call» out of sight on a narrow screen
           if (_meter != null) _meterChip(ar),
@@ -1343,7 +1386,59 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         return _screenArea(context);
       case RoomTab.notes:
         return _notesArea(context);
+      case RoomTab.game:
+        return RoomGamePanel(
+          leader: _leader,
+          gameId: _view.gameId,
+          live: _live,
+          result: _gameResult,
+          onPick: _pickGame,
+          onResult: _gameDone,
+        );
     }
+  }
+
+  // ───────────────────────────────────────────── batch 11: game and plan
+
+  void _pickGame(TeachItem it) {
+    setState(() {
+      _view.gameId = it.id;
+      _gameResult = null;
+    });
+    _send([
+      {'o': 'game', 'id': it.id}
+    ]);
+  }
+
+  /// The student finished the game: the score goes to the tutor's app (the server keeps the result too).
+  void _gameDone(QuizResult r) => _send([
+        {'o': 'gans', 'id': _view.gameId, 'score': r.score, 'total': r.total, 'pct': r.percent}
+      ]);
+
+  void _startStep(PlanStep s) => _setTimer(RoomTimer.off.start(s.min * 60000, _now));
+
+  /// Adds one of my materials (or a library one) to the lesson's files.
+  Future<void> _addFromLibrary() async {
+    final ar = context.isAr;
+    if (!_live || _lessonId.isEmpty) {
+      toast(context, ar ? 'الملفات تعمل في الدروس الحقيقية فقط.' : 'Files work in real lessons only.', icon: Icons.info_outline);
+      return;
+    }
+    final it = await pickTeachItem(context, kind: 'material');
+    if (it == null || !mounted) return;
+    if (it.filePath.isEmpty) {
+      toast(context, ar ? 'هذه المادة بلا ملف.' : 'This material has no file.', icon: Icons.info_outline);
+      return;
+    }
+    setState(() => _uploading = true);
+    final bytes = await Backend.I.storedBytes(it.filePath);
+    if (!mounted) return;
+    setState(() => _uploading = false);
+    if (bytes == null) {
+      toast(context, ar ? 'تعذّر فتح الملف' : 'Could not open the file', icon: Icons.error_outline);
+      return;
+    }
+    await _addFileBytes(it.fileName.isEmpty ? it.filePath.split('/').last : it.fileName, bytes);
   }
 
   Widget _board(String page, Paper paper, {Widget? background}) => Padding(
@@ -1455,6 +1550,13 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
             icon: const Icon(Icons.upload_file_rounded, color: Colors.white),
             label: Text(ar ? 'أضف PDF أو صورة' : 'Add a PDF or picture', style: const TextStyle(color: Colors.white)),
           ),
+          if (_leader)
+            IconButton(
+              key: const Key('room-file-library'),
+              tooltip: ar ? 'من موادي أو المكتبة' : 'From my materials or the library',
+              onPressed: _uploading ? null : _addFromLibrary,
+              icon: const Icon(Icons.local_library_rounded, color: Colors.white),
+            ),
         ]),
       ),
       if (f != null && f.pdf)

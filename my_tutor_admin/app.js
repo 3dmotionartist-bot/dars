@@ -75,6 +75,18 @@
       kind_file: "📎 ملف / فيديو", kind_call: "📞 مكالمة / رابط جلسة", kind_system: "النظام", open_file: "فتح", alarm_enable: "تفعيل صوت الإنذار والإشعارات",
       alarm_ready: "صوت الإنذار مفعّل", alarm_hint: "يرنّ الإنذار عند رصد رقم هاتف أو طلب تواصل خارج درس في أي محادثة. أبقِ هذه الصفحة مفتوحة.",
       live_on: "مراقبة مباشرة", live_question: "سؤال مساعدة فورية", live_question_by: "في سؤال مساعدة فورية من", no_messages: "لا توجد رسائل", role_tutor: "مدرس", role_admin: "مدير", parties: "الطرفان",
+      // Batch 11 (14.10): the library page
+      library: "المكتبة", lib_pending: "بانتظار المراجعة", lib_approved: "في المكتبة", lib_dars: "مواد درس", lib_reported: "عليها بلاغ",
+      lib_add: "إضافة مادة من درس", lib_title: "العنوان", lib_kind_quiz: "لعبة / اختبار", lib_kind_plan: "خطة درس", lib_kind_material: "مادة",
+      lib_level_test: "اختبار تحديد مستوى", lib_owner: "صاحبها", lib_by_dars: "فريق درس", lib_rights: "حق المشاركة", lib_own: "صنعه بنفسه",
+      lib_official: "مادة رسمية عامة", lib_where: "المادة والصف", lib_grade: "الصف", lib_file: "الملف", lib_open: "فتح", lib_reports: "بلاغات",
+      lib_reject_reason: "سبب الرفض (يصل إلى المدرّس)", lib_archive: "إزالة", lib_archive_q: "تُخفى عن الجميع ولا يُحذف شيء.",
+      lib_type: "النوع", mt_lesson: "شرح درس", mt_worksheet: "ورقة عمل", mt_summary: "ملخص", mt_exam_bac: "أسئلة بكالوريا سابقة",
+      mt_exam_ninth: "أسئلة تاسع سابقة", mt_other: "أخرى", lib_track: "الفرع", tr_none: "—", tr_scientific: "علمي", tr_literary: "أدبي",
+      lib_year: "سنة الدورة", lib_unit: "الوحدة", lib_note: "نص أو ملاحظة", lib_file_hint: "PDF أو صورة، حتى 20 ميغابايت",
+      lib_need: "أضف ملفاً أو اكتب النص", lib_too_big: "الملف أكبر من 20 ميغابايت", lib_bad_file: "الملف يجب أن يكون PDF أو صورة",
+      lib_rule: "قاعدة الحقوق: يشارك المدرّس ما صنعه بنفسه أو مادة رسمية عامة من وزارة التربية (مثل أسئلة الدورات السابقة) فقط، لا صفحات من كتب تجارية أو أعمال غيره. لا يظهر شيء للآخرين قبل موافقتكم، وأي شخص يستطيع الإبلاغ، وتُزال المادة عند شكوى صاحب الحق.",
+      t_teach_item: "عنصر في المكتبة", lib_questions: "سؤال", lib_saved: "أُضيفت إلى المكتبة", lib_to_reports: "افتح البلاغات",
     },
     en: {
       brand: "Dars", console: "Admin console", demo: "Demo mode — sample data", live: "Connected to Supabase",
@@ -142,6 +154,18 @@
       kind_file: "📎 File / video", kind_call: "📞 Call / session link", kind_system: "System", open_file: "Open", alarm_enable: "Turn on alarm sound & notifications",
       alarm_ready: "Alarm sound is on", alarm_hint: "The alarm rings when a phone number or a request to talk outside Dars is detected in any chat. Keep this page open.",
       live_on: "Live monitoring", live_question: "Live-help question", live_question_by: "in a live-help question by", no_messages: "No messages", role_tutor: "Tutor", role_admin: "Admin", parties: "People",
+      // Batch 11 (14.10): the library page
+      library: "Library", lib_pending: "Waiting for review", lib_approved: "In the library", lib_dars: "Dars items", lib_reported: "Reported",
+      lib_add: "Add a Dars item", lib_title: "Title", lib_kind_quiz: "Game / test", lib_kind_plan: "Lesson plan", lib_kind_material: "Material",
+      lib_level_test: "Level test", lib_owner: "Owner", lib_by_dars: "Dars team", lib_rights: "Right to share", lib_own: "Made it themselves",
+      lib_official: "Official public material", lib_where: "Subject and year", lib_grade: "School year", lib_file: "File", lib_open: "Open", lib_reports: "Reports",
+      lib_reject_reason: "Reason (sent to the tutor)", lib_archive: "Remove", lib_archive_q: "It is hidden from everyone; nothing is deleted.",
+      lib_type: "Type", mt_lesson: "Lesson", mt_worksheet: "Worksheet", mt_summary: "Summary", mt_exam_bac: "Past baccalaureate exam",
+      mt_exam_ninth: "Past ninth-grade exam", mt_other: "Other", lib_track: "Track", tr_none: "—", tr_scientific: "Scientific", tr_literary: "Literary",
+      lib_year: "Exam year", lib_unit: "Unit", lib_note: "Text or note", lib_file_hint: "PDF or a picture, up to 20 MB",
+      lib_need: "Add a file or write the text", lib_too_big: "The file is over 20 MB", lib_bad_file: "The file must be a PDF or a picture",
+      lib_rule: "Rights rule: tutors share only what they made themselves or official public material of the Ministry of Education (such as past exam papers), never pages of commercial books or other people's work. Nothing shows to others before you approve it, anyone can report an item, and it is removed when a rights holder complains.",
+      t_teach_item: "Library item", lib_questions: "questions", lib_saved: "Added to the library", lib_to_reports: "Open reports",
     },
   };
 
@@ -150,7 +174,7 @@
     get(k) { try { return localStorage.getItem("dars-admin-" + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("dars-admin-" + k, v); } catch (e) { /* ignore */ } },
   };
-  const PAGES = ["overview", "tutors", "students", "lessons", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "leads", "catalog", "config"];
+  const PAGES = ["overview", "tutors", "students", "lessons", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "catalog", "config"];
   const S = {
     lang: store.get("lang") || "ar", page: "overview", mode: "demo", user: null, ready: false,
     data: {}, err: {}, tab: {}, q: {}, drawer: null, dialog: null, toast: null, navOpen: false, busy: false,
@@ -212,6 +236,7 @@
       reviews: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
       reports: '<path d="M5 21V4h11l-1.5 4L16 12H5"/>',
       leads: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
+      library: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16 5l3.5-1 3 15.5-3.5 1z"/>',
       catalog: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19a2 2 0 012-2h13"/>',
       config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
       menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -227,9 +252,21 @@
     const find = (arr, id, key = "id") => DB[arr].find((x) => x[key] === id);
     const wait = (v) => new Promise((r) => setTimeout(() => r(v), 120));
     const day = (d) => new Date(d).toISOString().slice(0, 10);
+    // Batch 11: the same four lists as admin_library_items, from the demo items
+    const demoLibrary = (state) => (DB.teach_items || []).filter((x) => !x.archived_at && (state === "pending" ? x.library === "pending"
+      : state === "dars" ? !x.owner_id : state === "approved" ? x.library === "approved" : state === "reported" ? x.reports > 0 : x.library !== "no"));
     return {
+      async reviewLibrary(id, ok, note) { const x = find("teach_items", id); x.library = ok ? "approved" : "rejected"; x.review_note = note || null; return wait(); },
+      async archiveLibrary(id) { find("teach_items", id).archived_at = new Date().toISOString(); return wait(); },
+      async addLibraryItem(item, file) {
+        const iid = "ti-" + Date.now();
+        DB.teach_items.unshift({ ...item, id: iid, owner_id: null, owner_name: "", library: "approved", reports: 0, updated_at: new Date().toISOString(),
+          ...(file ? { file_path: "library/dars/" + iid + "/" + file.name, file_name: file.name } : {}) });
+        return wait();
+      },
       async load(name) {
         if (name === "settings") return wait({ ...DB.settings });
+        if (name.startsWith("lib_")) return wait(JSON.parse(JSON.stringify(demoLibrary(name.slice(4)))));
         return wait(JSON.parse(JSON.stringify(DB[name] ?? [])));
       },
       async stats() {
@@ -331,6 +368,7 @@
           const rows = must(await sb.from("reports").select("*, reporter:profiles!reporter_id(full_name)").order("created_at", { ascending: false }).limit(300));
           return rows.map((r) => ({ ...r, reporter_name: r.reporter?.full_name, target_label: r.target_type === "lesson" ? "#" + r.target_id.slice(0, 8) : r.target_id.slice(0, 8) }));
         }
+        if (name.startsWith("lib_")) return rpc("admin_library_items", { p_state: name.slice(4) });
         if (name.startsWith("hist_")) {
           try { return await rpc("admin_setting_history", { p_key: name.slice(5), p_limit: 1 }); } catch (_) { return []; }
         }
@@ -360,6 +398,18 @@
       setReviewStatus: (id, status) => rpc("admin_set_review_status", { p_review: id, p_status: status }),
       resolveReport: (id, status, note) => rpc("admin_resolve_report", { p_report: id, p_status: status, p_note: note || null }),
       updateLead: (id, status) => rpc("admin_update_lead", { p_lead: id, p_status: status }),
+      // Batch 11 (14.10): the library
+      reviewLibrary: (id, ok, note) => rpc("admin_review_teach_item", { p_id: id, p_ok: ok, p_note: note || null }),
+      archiveLibrary: (id) => rpc("archive_teach_item", { p_id: id }),
+      async addLibraryItem(item, file) {
+        if (file) {
+          // private bucket "library", folder "dars/<new id>/" (only admins may write under "dars")
+          const path = "dars/" + crypto.randomUUID() + "/" + safeFileName(file.name);
+          must(await sb.storage.from("library").upload(path, file, { contentType: file.type, upsert: false }));
+          item = { ...item, file_path: "library/" + path, file_name: file.name };
+        }
+        return rpc("admin_save_library_item", { p_item: item });
+      },
       async saveSubject(row) { const { id, ...rest } = row; must(await sb.from("subjects").update(rest).eq("id", id)); },
       async saveSettings(obj) { for (const [k, v] of Object.entries(obj)) await rpc("admin_set_setting", { p_key: k, p_value: v }); },
       async thread(id) {
@@ -384,6 +434,7 @@
   const NEEDS = {
     overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
+    library: ["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"],
     leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "calls_history", "hist_app_font", "hist_hidden_curricula", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
@@ -670,6 +721,65 @@
         </tr>`))}</section>`;
   }
 
+  // Batch 11 (14.10): the materials library. Tutors' shared items wait here for the Dars team; the Dars team
+  // adds its own items (approved at once). Removing hides an item from everyone; nothing is deleted.
+  const LIB_LISTS = ["lib_pending", "lib_approved", "lib_dars", "lib_reported"];
+  const MATERIAL_TYPES = ["lesson", "worksheet", "summary", "exam_bac", "exam_ninth", "other"];
+  const LIB_MIMES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+  const LIB_MAX_BYTES = 20 * 1024 * 1024;
+  const safeFileName = (n) => String(n || "file").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^\.+/, "").slice(-80) || "file";
+  function pageLibrary() {
+    const tab = S.tab.library ?? "lib_pending";
+    const counts = Object.fromEntries(LIB_LISTS.map((n) => [n, (S.data[n] || []).length]));
+    const q = S.q.library || "";
+    const list = (S.data[tab] || []).filter((r) => match(r, q, ["title", "owner_name", "unit"]));
+    const kindText = (r) => r.kind === "material" ? (r.material_type ? t("mt_" + r.material_type) : t("lib_kind_material"))
+      : r.kind === "quiz" ? (r.level_test ? t("lib_level_test") : t("lib_kind_quiz")) : t("lib_kind_plan");
+    const qCount = (r) => r.kind === "quiz" ? ` · ${(r.body?.questions || []).length} ${t("lib_questions")}` : "";
+    const where = (r) => [subjName(r.subject_id), r.grade ? t("lib_grade") + " " + r.grade : "", r.track ? t("tr_" + r.track) : "", r.exam_year || "", r.unit || ""].filter(Boolean).join(" · ");
+    return `<section class="panel"><div class="panel-head">${tabsBar("library", LIB_LISTS, counts)}<span style="flex:1"></span>${searchBox("library")}
+        <button class="btn primary" data-act="lib-add">${t("lib_add")}</button></div>
+      <p class="small muted" style="margin:0 16px 12px">${esc(t("lib_rule"))}</p>
+      ${table([{ label: t("time") }, { label: t("lib_title") }, { label: t("lib_where"), cls: "hide-sm" }, { label: t("lib_owner") }, { label: t("lib_rights"), cls: "hide-sm" }, { label: t("status") }, { label: "" }],
+        list.map((r) => `<tr>
+          <td>${ago(r.updated_at)}</td>
+          <td style="max-width:320px"><b>${esc(r.title)}</b><div class="small muted">${esc(kindText(r))}${esc(qCount(r))}</div>
+            ${r.file_path ? `<button class="btn small" style="margin-top:4px" data-act="receipt" data-path="${esc(r.file_path)}">${t("lib_open")} ${esc(r.file_name || t("lib_file"))}</button>` : ""}
+            ${r.body?.note ? `<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(String(r.body.note).slice(0, 300))}</div>` : ""}</td>
+          <td class="hide-sm">${esc(where(r) || "—")}</td>
+          <td>${r.owner_id ? esc(r.owner_name || "—") : `<span class="tag">${t("lib_by_dars")}</span>`}</td>
+          <td class="hide-sm">${r.rights ? t("lib_" + r.rights) : "—"}</td>
+          <td>${pill(r.library)}${r.reports ? ` <span class="pill bad">${r.reports} ${t("lib_reports")}</span>` : ""}${r.review_note ? `<div class="small muted">${esc(r.review_note)}</div>` : ""}</td>
+          <td class="actions">${r.library === "pending"
+            ? `<button class="btn good" data-act="lib-ok" data-id="${esc(r.id)}">${t("approve")}</button><button class="btn bad" data-act="lib-no" data-id="${esc(r.id)}">${t("reject")}</button>` : ""}
+            ${r.reports ? `<button class="btn" data-act="nav" data-page="reports">${t("lib_to_reports")}</button>` : ""}
+            <button class="btn" data-act="lib-archive" data-id="${esc(r.id)}">${t("lib_archive")}</button></td>
+        </tr>`))}</section>`;
+  }
+  function libraryFormHtml() {
+    const subs = (S.data.subjects || []).filter((x) => x.active !== false);
+    // what was typed is kept if the dialog draws again (a check failed); a chosen file has to be picked again
+    const v = (S.dialog && S.dialog.vals) || {};
+    const opt = (val, label, key) => `<option value="${esc(val)}"${String(v[key] ?? "") === String(val) ? " selected" : ""}>${esc(label)}</option>`;
+    return `<div class="scrim" data-act="dialog-cancel"></div><form class="dialog" id="library-form" role="dialog" aria-modal="true">
+      <h3>${t("lib_add")}</h3>
+      <label class="field"><span>${t("lib_title")}</span><input class="input" id="lib-title" maxlength="120" required value="${esc(v.title || "")}"></label>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <label class="field" style="flex:1"><span>${t("lib_type")}</span><select class="input" id="lib-type">${MATERIAL_TYPES.map((m) => opt(m, t("mt_" + m), "type")).join("")}</select></label>
+        <label class="field" style="flex:1"><span>${t("subject")}</span><select class="input" id="lib-subject" required>${subs.map((x) => opt(x.id, S.lang === "ar" ? x.name_ar : x.name_en, "subject")).join("")}</select></label>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <label class="field" style="flex:1"><span>${t("lib_grade")}</span><select class="input" id="lib-grade">${opt("", "—", "grade")}${[...Array(12)].map((_, i) => opt(i + 1, i + 1, "grade")).join("")}</select></label>
+        <label class="field" style="flex:1"><span>${t("lib_track")}</span><select class="input" id="lib-track">${opt("", "—", "track")}${opt("scientific", t("tr_scientific"), "track")}${opt("literary", t("tr_literary"), "track")}</select></label>
+        <label class="field" style="flex:1"><span>${t("lib_year")}</span><input class="input" id="lib-year" type="number" min="1990" max="2100" value="${esc(v.year || "")}"></label>
+      </div>
+      <label class="field"><span>${t("lib_unit")}</span><input class="input" id="lib-unit" maxlength="80" value="${esc(v.unit || "")}"></label>
+      <label class="field"><span>${t("lib_file")}</span><input class="input" id="lib-file" type="file" accept="${LIB_MIMES.join(",")}"><small class="muted">${t("lib_file_hint")}</small></label>
+      <label class="field"><span>${t("lib_note")}</span><textarea class="input" id="lib-note" rows="3" maxlength="4000">${esc(v.note || "")}</textarea></label>
+      <div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-act="dialog-cancel">${t("cancel")}</button><button class="btn primary" type="submit">${t("save")}</button></div>
+    </form>`;
+  }
+
   function pageLeads() {
     const rows = S.data.leads || [];
     const keys = ["new", "contacted", "converted", "closed"];
@@ -946,17 +1056,17 @@
     render();
   }
 
-  const RENDER = { alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, leads: pageLeads, catalog: pageCatalog, config: pageConfig };
+  const RENDER = { alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, catalog: pageCatalog, config: pageConfig };
 
   // ------------------------------------------------------------------ shell
   function navCounts() {
     const s = S.data.stats || {};
-    return { tutors: s.tutors_pending, payments: s.receipts_to_review, payouts: s.payouts_requested_count, reports: s.open_reports, leads: s.new_leads, alerts: S.openFlags };
+    return { tutors: s.tutors_pending, payments: s.receipts_to_review, payouts: s.payouts_requested_count, reports: s.open_reports, library: (S.data.lib_pending || []).length, leads: s.new_leads, alerts: S.openFlags };
   }
   function shell() {
     const c = navCounts();
     const item = (p) => `<button class="nav-item ${S.page === p ? "on" : ""}" data-act="nav" data-page="${p}">${icon(p)}<span>${t(p)}</span>${c[p] ? `<span class="count num">${c[p]}</span>` : ""}</button>`;
-    const groups = [["g_ops", ["overview", "tutors", "students", "lessons", "live"]], ["g_money", ["payments", "payouts"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "leads"]], ["g_setup", ["catalog", "config"]]];
+    const groups = [["g_ops", ["overview", "tutors", "students", "lessons", "live"]], ["g_money", ["payments", "payouts"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads"]], ["g_setup", ["catalog", "config"]]];
     const body = S.busy && !hasData() ? `<div class="empty">…</div>` : pageErrors() + RENDER[S.page]();
     return `<div class="shell">
       <aside class="side ${S.navOpen ? "open" : ""}" aria-label="${esc(t("menu"))}">
@@ -992,6 +1102,7 @@
   }
   function dialogHtml() {
     const d = S.dialog;
+    if (d.form === "library") return libraryFormHtml();
     return `<div class="scrim" data-act="dialog-cancel"></div><form class="dialog" id="dialog-form" role="dialog" aria-modal="true">
       <h3>${esc(d.title)}</h3>
       ${d.info || ""}
@@ -1150,6 +1261,10 @@
       }
       case "review": act(() => api.setReviewStatus(id, el.dataset.status), ["reviews"]); break;
       case "report": ask({ title: t(el.dataset.status === "resolved" ? "resolve" : "dismiss"), label: t("resolution"), confirm: t("confirm"), run: (v) => act(() => api.resolveReport(id, el.dataset.status, v), ["reports"]) }); break;
+      case "lib-add": if (S.data.subjects === undefined) { toast(t("load_failed"), true); break; } S.dialog = { form: "library" }; render(); break;
+      case "lib-ok": act(() => api.reviewLibrary(id, true), LIB_LISTS); break;
+      case "lib-no": ask({ title: t("reject"), label: t("lib_reject_reason"), confirm: t("reject"), danger: true, required: true, run: (v) => act(() => api.reviewLibrary(id, false, v), LIB_LISTS) }); break;
+      case "lib-archive": ask({ title: t("lib_archive"), noText: true, info: `<p>${esc(t("lib_archive_q"))}</p>`, confirm: t("lib_archive"), danger: true, run: () => act(() => api.archiveLibrary(id), LIB_LISTS) }); break;
       case "save-subject": {
         const row = { id, name_ar: document.getElementById("sar-" + id).value.trim(), name_en: document.getElementById("sen-" + id).value.trim(), active: document.getElementById("sact-" + id).checked };
         act(() => api.saveSubject(row), ["subjects"], t("saved")); break;
@@ -1191,6 +1306,17 @@
       const run = S.dialog.run;
       if (amtEl && (!amt || isNaN(amt))) return;
       S.dialog = null; run(v, amt);
+    } else if (f.id === "library-form") {
+      const val = (k) => document.getElementById("lib-" + k).value.trim();
+      const file = (document.getElementById("lib-file").files || [])[0] || null;
+      S.dialog.vals = Object.fromEntries(["title", "type", "subject", "grade", "track", "year", "unit", "note"].map((k) => [k, val(k)]));
+      if (!file && !val("note")) return toast(t("lib_need"), true);
+      if (file && file.size > LIB_MAX_BYTES) return toast(t("lib_too_big"), true);
+      if (file && !LIB_MIMES.includes(file.type)) return toast(t("lib_bad_file"), true);
+      const item = { kind: "material", title: val("title"), material_type: val("type"), subject_id: val("subject") || null, grade: val("grade") || null,
+        track: val("track") || null, exam_year: val("year") || null, unit: val("unit"), body: val("note") ? { note: val("note") } : {} };
+      S.dialog = null;
+      act(() => api.addLibraryItem(item, file), LIB_LISTS, t("lib_saved"));
     } else if (f.id === "settings-form") {
       const out = {};
       SETTINGS.forEach(([key, , kind]) => {
