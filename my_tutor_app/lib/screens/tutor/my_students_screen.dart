@@ -7,6 +7,7 @@ import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../shared/chat_screen.dart';
+import '../../workspace/workspace_screen.dart';
 
 /// Tutor: every student who booked so far and where things stand with each one.
 class MyStudentsScreen extends StatelessWidget {
@@ -137,6 +138,28 @@ class _StudentCard extends StatelessWidget {
           Text(s.name.of(context), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('${lessons.length} ${context.tr('lessons_word')}', style: const TextStyle(color: AppColors.text2)),
+          // Batch 9 (13.7): the student's workspace — homework, review cards, saved notes and boards
+          if (Provider.of<AppState>(context, listen: false).live && s.id.length > 20)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton.tonalIcon(
+                  key: const Key('student-workspace'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => WorkspaceScreen(studentId: s.id, studentName: s.name.of(context), mode: WorkspaceMode.tutor)),
+                  ),
+                  icon: const Icon(Icons.auto_stories_rounded),
+                  label: Text(context.isAr ? 'مساحة الطالب' : "Student's workspace"),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('student-homework'),
+                  onPressed: () => assignHomeworkDialog(context, studentId: s.id),
+                  icon: const Icon(Icons.add_task_rounded),
+                  label: Text(context.isAr ? 'واجب جديد' : 'New homework'),
+                ),
+              ]),
+            ),
           const SizedBox(height: 12),
           for (final l in lessons)
             ListTile(

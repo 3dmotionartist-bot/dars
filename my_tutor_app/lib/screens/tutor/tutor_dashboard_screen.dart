@@ -12,6 +12,7 @@ import '../../widgets/common.dart';
 import '../shared/call_setup_screen.dart';
 import '../shared/notifications_screen.dart';
 import 'my_students_screen.dart';
+import '../../room/lesson_room_screen.dart';
 import 'tutor_documents_screen.dart';
 import 'tutor_shell.dart';
 
@@ -88,6 +89,28 @@ class TutorDashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
               ],
+              // Batch 9 (13.7): «جرّب الغرفة» — try the lesson room alone before a real lesson
+              AppCard(
+                key: const Key('practice-room'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => LessonRoomScreen.practiceRoom(ar: c.isAr))),
+                child: Row(children: [
+                  const Icon(Icons.draw_rounded, color: AppColors.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(context.isAr ? 'جرّب الغرفة' : 'Try the room', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(
+                        context.isAr
+                            ? 'جرّب اللوح والملاحظات والمؤقّت وحدك قبل الدرس. لا يراه أحد ولا يُحفظ شيء.'
+                            : 'Try the board, notes and timer alone before a lesson. Nobody sees it and nothing is saved.',
+                        style: const TextStyle(color: AppColors.text2, fontSize: 12.5),
+                      ),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ]),
+              ),
+              const SizedBox(height: 16),
               if (app.live && app.tutorVerification == 'approved' && app.pendingTutorChanges != null) ...[
                 AppCard(
                   color: AppColors.accentSoft,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -26,9 +27,11 @@ import 'board_doc.dart';
 import 'board_view.dart';
 import 'room_files.dart';
 import 'room_link.dart';
+import 'room_notes.dart';
 import 'room_screen_share.dart';
 import 'room_state.dart';
 import 'room_video.dart';
+import '../workspace/workspace_backend.dart';
 
 /// How the lesson room was left: [normalCall] = the person pressed «فتح المكالمة العادية».
 enum RoomExit { normalCall }
@@ -52,6 +55,7 @@ class LessonRoomScreen extends StatefulWidget {
     this.callWindow,
     this.transport,
     this.callBuilder,
+    this.practice = false,
   });
 
   final String room;
@@ -66,6 +70,31 @@ class LessonRoomScreen extends StatefulWidget {
 
   /// Tests: something in place of the real call.
   final Widget Function(Key key)? callBuilder;
+
+  /// Batch 9 (13.7, «جرّب الغرفة»): the tutor tries the room alone — no call, no chat, nothing saved or
+  /// sent to anyone.
+  final bool practice;
+
+  /// The practice room: the same room with a link that goes nowhere and a note in place of the call.
+  static Widget practiceRoom({required bool ar}) => LessonRoomScreen(
+        room: 'practice',
+        video: false,
+        iAmTutor: true,
+        practice: true,
+        transport: NoRoomTransport(),
+        callBuilder: (k) => Container(
+          key: k,
+          color: const Color(0xFF0F172A),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            ar ? 'غرفة تجريبية: لا مكالمة هنا. في الدرس الحقيقي يظهر الفيديو في هذا المكان.' : 'Practice room: no call here. In a real lesson the video shows here.',
+            key: const Key('practice-call-note'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF9FB0C8), fontSize: 15),
+          ),
+        ),
+      );
 
   @override
   State<LessonRoomScreen> createState() => _LessonRoomScreenState();
@@ -115,6 +144,15 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   bool _videoBig = false;
   bool _weak = false;
   bool _oldPeerHint = false;
+
+  // shared notes (batch 9, 13.4) and saving the lesson's notes and board (13.7)
+  final RoomNotes _notes = RoomNotes();
+  final TextEditingController _notesCtrl = TextEditingController();
+  Timer? _notesSend;
+  Timer? _notesSave;
+  Timer? _boardSave;
+  String _boardSaved = '';
+  String _notesSaved = '';
   Timer? _peerWatch;
   Future<Conversation?>? _chat;
 
@@ -152,7 +190,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     _link = RoomLink(
       transport: widget.transport ?? SupabaseRoomTransport(widget.room),
       iAmTutor: widget.iAmTutor,
-      snapshot: () => [..._doc.snapshot(), if (_leader) ..._leaderView().snapshot(_now)],
+      snapshot: () => [..._doc.snapshot(), if (_leader) ..._leaderView().snapshot(_now), if (_notes.version > 0) _notes.op()],
       onOps: _onOps,
       onPeer: _onPeer,
     )..open();
@@ -173,14 +211,18 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     }
     // Owner question 2 (chosen for now): if the other side never opens the room (an older app), both keep the
     // normal call inside the room; a note says so after 20 seconds.
-    _peerWatch = Timer(const Duration(seconds: 20), () {
-      if (mounted && _link.peer == null) setState(() => _oldPeerHint = true);
-    });
+    if (!widget.practice) {
+      _peerWatch = Timer(const Duration(seconds: 20), () {
+        if (mounted && _link.peer == null) setState(() => _oldPeerHint = true);
+      });
+    }
     _tick = Timer.periodic(const Duration(milliseconds: 250), (_) => _onTick());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_live && _lessonId.isNotEmpty) {
         unawaited(Backend.I.markLessonRoom(_lessonId).catchError((_) {}));
         unawaited(_loadFiles());
+        unawaited(_restoreSaved());
+        _boardSave = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_saveBoard()));
       }
       _chat = _app?.conversationForRoom(widget.room);
       if (mounted) setState(() {});
@@ -224,6 +266,13 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           }
         case 'scr':
           unawaited(_share.onOp(op));
+        case 'notes':
+          final changed = _notes.apply(op, _link.me, now);
+          if (changed == true) {
+            _setNotesText(_notes.text);
+          } else if (changed == null) {
+            _send([_notes.op()]); // I am typing: mine stays and goes out again
+          }
         case 'tab' || 'bpage' || 'file' || 'timer' || 'yt' || 'share':
           if (_leader) continue; // the tutor's own app decides these
           _view.apply(op, now);
@@ -303,6 +352,124 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   }
 
   String get _currentPage => _tab == RoomTab.file && _fileId.isNotEmpty ? filePage(_fileId, _filePage) : _boardPage;
+
+  // ───────────────────────────────────────────── shared notes (batch 9, 13.4)
+
+  /// Puts text from the other side into the box, keeping my cursor where it can stay.
+  void _setNotesText(String t) {
+    final at = _notesCtrl.selection.isValid ? _notesCtrl.selection.baseOffset : t.length;
+    _notesCtrl.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: at.clamp(0, t.length)));
+  }
+
+  void _onNotesTyped(String t) {
+    final op = _notes.edit(t, _link.me, _now);
+    if (op == null) return;
+    _notesSend?.cancel();
+    _notesSend = Timer(const Duration(milliseconds: 350), () => _send([_notes.op()]));
+    // the side that typed last saves the notes for the workspace
+    _notesSave?.cancel();
+    if (_live && _lessonId.isNotEmpty) _notesSave = Timer(const Duration(seconds: 3), () => unawaited(_saveNotes()));
+  }
+
+  void _addNotesSymbol(String sym) {
+    final sel = _notesCtrl.selection;
+    final (text, at) = insertAt(_notesCtrl.text, sel.isValid ? sel.start : -1, sel.isValid ? sel.end : -1, sym);
+    _notesCtrl.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: at));
+    _onNotesTyped(text);
+  }
+
+  Future<void> _saveNotes() async {
+    if (!_live || _lessonId.isEmpty || _notes.text == _notesSaved || _notes.by != _link.me) return;
+    final t = _notes.text;
+    try {
+      await Backend.I.saveLessonNotes(_lessonId, t);
+      _notesSaved = t;
+    } catch (_) {/* saved again with the next change or when the room closes */}
+  }
+
+  /// Saves the board when it changed (both sides do; the newest save wins, and both hold the same board).
+  Future<void> _saveBoard() async {
+    if (!_live || _lessonId.isEmpty) return;
+    final ops = _doc.snapshot();
+    if (ops.isEmpty && _boardSaved.isEmpty) return;
+    final s = jsonEncode(ops);
+    if (s == _boardSaved) return;
+    try {
+      await Backend.I.saveLessonBoard(_lessonId, ops);
+      _boardSaved = s;
+    } catch (_) {}
+  }
+
+  /// Back in the room later (or after a restart): the saved notes and board come back while the other person
+  /// is not here to send theirs.
+  Future<void> _restoreSaved() async {
+    try {
+      final saved = await Backend.I.lessonSaved(_lessonId);
+      _notesSaved = saved.notes;
+      await Future<void>.delayed(const Duration(seconds: 3));
+      if (!mounted || _gone) return;
+      if (_notes.restore(saved.notes)) _setNotesText(_notes.text);
+      if (_link.peer == null && _doc.snapshot().isEmpty && saved.boardOps.isNotEmpty) {
+        for (final op in saved.boardOps) {
+          _doc.apply(op);
+        }
+        if (!_doc.hasPage(_boardPage)) _boardPage = _doc.pages.first.id;
+        _boardSaved = jsonEncode(_doc.snapshot());
+      }
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Widget _notesArea(BuildContext context) {
+    final ar = context.isAr;
+    return Container(
+      color: Colors.white,
+      margin: const EdgeInsets.all(6),
+      child: Column(children: [
+        Container(
+          color: const Color(0xFFF1F5F9),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final sym in mathSymbols)
+                InkWell(
+                  key: Key('notes-sym-$sym'),
+                  onTap: () => _addNotesSymbol(sym),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    child: Text(sym, style: const TextStyle(fontSize: 17, color: Color(0xFF0F172A))),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: TextField(
+              key: const Key('room-notes'),
+              controller: _notesCtrl,
+              onChanged: _onNotesTyped,
+              maxLines: null,
+              expands: true,
+              maxLength: maxNotesChars,
+              textAlignVertical: TextAlignVertical.top,
+              keyboardType: TextInputType.multiline,
+              style: const TextStyle(fontSize: 17, height: 1.5, color: Color(0xFF0F172A)),
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                counterText: '',
+                hintText: ar ? 'ملاحظات الدرس… يراها الطرفان وتُحفظ مع الدرس.' : 'Lesson notes… both of you see them, and they are saved with the lesson.',
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
 
   // ───────────────────────────────────────────── board actions
 
@@ -691,6 +858,14 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     _gone = true;
     _tick?.cancel();
     _peerWatch?.cancel();
+    _notesSend?.cancel();
+    _notesSave?.cancel();
+    _boardSave?.cancel();
+    if (_live && _lessonId.isNotEmpty) {
+      unawaited(_saveNotes());
+      unawaited(_saveBoard());
+    }
+    _notesCtrl.dispose();
     unawaited(_share.dispose());
     unawaited(_link.close());
     _boardView.dispose();
@@ -782,7 +957,19 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         ),
       );
 
-  Widget _chatPanel(BuildContext context) => FutureBuilder<Conversation?>(
+  Widget _chatPanel(BuildContext context) => widget.practice
+      ? Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              context.isAr
+                  ? 'غرفة تجريبية: جرّب اللوح والملاحظات والمؤقّت بحرية. لا يُحفظ شيء ولا يراه أحد. الملفات والصور تعمل في الدروس الحقيقية.'
+                  : 'Practice room: try the board, notes and timer freely. Nothing is saved or seen by anyone. Files and photos work in real lessons.',
+              style: const TextStyle(color: Color(0xFF9FB0C8)),
+            ),
+          ),
+        )
+      : FutureBuilder<Conversation?>(
         future: _chat,
         builder: (context, snap) {
           final c = snap.data;
@@ -872,8 +1059,15 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           RoomTab.file => ar ? 'ملف' : 'File',
           RoomTab.video => ar ? 'فيديو' : 'Video',
           RoomTab.screen => ar ? 'الشاشة' : 'Screen',
+          RoomTab.notes => ar ? 'ملاحظات' : 'Notes',
         };
-    final tabs = [RoomTab.board, RoomTab.file, RoomTab.video, if (_canShareScreen || _share.watching || _view.peerSharing) RoomTab.screen];
+    final tabs = [
+      RoomTab.board,
+      RoomTab.notes,
+      RoomTab.file,
+      RoomTab.video,
+      if (_canShareScreen || _share.watching || _view.peerSharing) RoomTab.screen
+    ];
     return Container(
       color: const Color(0xFF111A2B),
       padding: EdgeInsetsDirectional.only(start: 6, end: wide ? 6 : 128, top: 4, bottom: 4),
@@ -911,18 +1105,26 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
             onPressed: () => setState(() => _weak = !_weak),
             icon: Icon(Icons.network_check_rounded, color: _weak ? AppColors.accent : Colors.white),
           ),
-          if (!wide)
+          if (!wide && !widget.practice)
             IconButton(
                 key: const Key('room-chat'),
                 tooltip: ar ? 'المحادثة' : 'Chat',
                 onPressed: _openChatSheet,
                 icon: const Icon(Icons.chat_rounded, color: Colors.white)),
-          TextButton.icon(
-            key: const Key('room-normal-call'),
-            onPressed: _openNormalCall,
-            icon: const Icon(Icons.call_rounded, color: Color(0xFFFFD48A), size: 18),
-            label: Text(ar ? 'فتح المكالمة العادية' : 'Open the normal call', style: const TextStyle(color: Color(0xFFFFD48A))),
-          ),
+          if (widget.practice)
+            TextButton.icon(
+              key: const Key('practice-leave'),
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(Icons.logout_rounded, color: Color(0xFFFFD48A), size: 18),
+              label: Text(ar ? 'إنهاء التجربة' : 'End the practice', style: const TextStyle(color: Color(0xFFFFD48A))),
+            )
+          else
+            TextButton.icon(
+              key: const Key('room-normal-call'),
+              onPressed: _openNormalCall,
+              icon: const Icon(Icons.call_rounded, color: Color(0xFFFFD48A), size: 18),
+              label: Text(ar ? 'فتح المكالمة العادية' : 'Open the normal call', style: const TextStyle(color: Color(0xFFFFD48A))),
+            ),
         ]),
       ),
     );
@@ -1008,6 +1210,8 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         );
       case RoomTab.screen:
         return _screenArea(context);
+      case RoomTab.notes:
+        return _notesArea(context);
     }
   }
 
