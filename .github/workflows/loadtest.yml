@@ -25,6 +25,11 @@ on:
       storm:
         description: Searches per student in the search storm
         default: '10'
+      channels:
+        description: "Live channels (batch 8): public = older builds, both = batch 8 apps, private = after batch L"
+        type: choice
+        options: [public, both, private]
+        default: public
       reset_after:
         description: Remove the bots' lessons and chats afterwards
         type: boolean
@@ -58,6 +63,7 @@ jobs:
           RESET_AFTER: ${{ inputs.reset_after }}
           SOAK_SECONDS: ${{ inputs.soak_seconds }}
           STORM: ${{ inputs.storm }}
+          CHANNELS: ${{ inputs.channels }}
         run: node run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
