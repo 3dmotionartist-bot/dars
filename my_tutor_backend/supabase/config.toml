@@ -31,3 +31,7 @@ verify_jwt = false
 # The database webhooks prove themselves with the x-dars-hook header, not a user token (Round D).
 [functions.push-notifications]
 verify_jwt = false
+
+# AI lesson report draft (Gemini): only signed-in users; the function also checks the lesson is theirs.
+[functions.ai-lesson-draft]
+verify_jwt = true

@@ -44,6 +44,7 @@ import '../services/app_font.dart';
 import '../services/push_open.dart';
 import '../services/debounce.dart';
 import '../services/batch10_backend.dart';
+import '../services/ai_draft.dart';
 import '../services/duty_hours.dart' as duty;
 import '../services/cancel_rule.dart';
 import '../screens/shared/chat_logic.dart' show placeFailedByTime;
@@ -3912,6 +3913,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {
       return null; // a server without batch 10: the report screen shows only the summary
     }
+  }
+
+  /// The AI lesson report draft (Gemini): written on the server from the lesson's content only, never sent by itself.
+  Future<AiDraftResult> makeAiDraft(String lessonId, String points) async {
+    if (!live) return const AiDraftResult(error: 'not_configured');
+    return _b.aiLessonDraft(lessonId, points, ar: locale.languageCode == 'ar');
   }
 
   /// A tutor's working hours and already-booked times, for choosing a lesson time.
