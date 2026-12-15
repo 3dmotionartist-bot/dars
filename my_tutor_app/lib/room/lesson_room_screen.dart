@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -16,6 +17,7 @@ import '../data/models.dart' show Conversation;
 import '../l10n.dart';
 import '../screens/shared/chat_screen.dart';
 import '../screens/shared/live_call_screen.dart';
+import '../services/batch10_backend.dart';
 import '../services/call_window.dart';
 import '../services/platform_caps.dart';
 import '../services/safe_picker.dart';
@@ -25,6 +27,7 @@ import '../widgets/common.dart' show toast;
 import '../widgets/screen_picker.dart';
 import 'board_doc.dart';
 import 'board_view.dart';
+import 'participation.dart';
 import 'room_files.dart';
 import 'room_link.dart';
 import 'room_notes.dart';
@@ -156,6 +159,14 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   Timer? _peerWatch;
   Future<Conversation?>? _chat;
 
+  // participation meter (batch 10, 14.6): the tutor's app only, never in the practice room
+  ParticipationMeter? _meter;
+  final ValueNotifier<int> _meterTick = ValueNotifier(0);
+  final String _meterSession = 'r${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${math.Random().nextInt(1 << 30).toRadixString(36)}';
+  int _levelAt = 0;
+  Timer? _meterSave;
+  String _meterSaved = '';
+
   int get _now => DateTime.now().millisecondsSinceEpoch;
   String get _lessonId => lessonIdOfRoom(widget.room);
   bool get _leader => widget.iAmTutor;
@@ -178,6 +189,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.iAmTutor && !widget.practice) _meter = ParticipationMeter();
     _call = widget.callBuilder?.call(_callKey) ??
         LiveCallScreen(
           key: _callKey,
@@ -186,6 +198,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           peerName: widget.peerName,
           myName: widget.myName,
           callWindow: widget.callWindow,
+          onAudioLevels: _meter == null ? null : onAudioLevels,
         );
     _link = RoomLink(
       transport: widget.transport ?? SupabaseRoomTransport(widget.room),
@@ -223,6 +236,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         unawaited(_loadFiles());
         unawaited(_restoreSaved());
         _boardSave = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_saveBoard()));
+        if (_meter != null) _meterSave = Timer.periodic(const Duration(seconds: 60), (_) => unawaited(_saveMeter()));
       }
       _chat = _app?.conversationForRoom(widget.room);
       if (mounted) setState(() {});
@@ -238,7 +252,35 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
 
   // ───────────────────────────────────────────── messages
 
-  void _send(List<Map<String, dynamic>> ops) => _link.send(ops);
+  void _send(List<Map<String, dynamic>> ops) {
+    _meter?.boardOps(ops, student: false); // my own new board items (only 'add' counts)
+    _link.send(ops);
+  }
+
+  // ───────────────────────────────────────────── participation meter (14.6)
+
+  /// The call's sound levels, once a second (tutor only). Public for tests.
+  void onAudioLevels(double? mine, double? peer) {
+    final m = _meter;
+    if (m == null || _gone) return;
+    final now = _now;
+    m.tick(tutor: mine, student: peer, ms: _levelAt == 0 ? 1000 : now - _levelAt);
+    _levelAt = now;
+    _meterTick.value++;
+  }
+
+  /// Saves this session's totals for the lesson report (tutor only; the server keeps them from the student).
+  Future<void> _saveMeter() async {
+    final m = _meter;
+    if (m == null || !_live || _lessonId.isEmpty || m.isEmpty) return;
+    final data = m.toJson();
+    final s = jsonEncode(data);
+    if (s == _meterSaved) return;
+    try {
+      await Backend.I.saveLessonParticipation(_lessonId, _meterSession, data);
+      _meterSaved = s;
+    } catch (_) {/* saved again in a minute or when the room closes */}
+  }
 
   void _onPeer(String peer, {required bool tutor}) {
     _oldPeerHint = false;
@@ -267,8 +309,10 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         case 'scr':
           unawaited(_share.onOp(op));
         case 'notes':
+          final before = _notes.text;
           final changed = _notes.apply(op, _link.me, now);
           if (changed == true) {
+            if (!fromTutor) _meter?.notesChange(before, _notes.text, student: true);
             _setNotesText(_notes.text);
           } else if (changed == null) {
             _send([_notes.op()]); // I am typing: mine stays and goes out again
@@ -284,6 +328,10 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
             if (_fileId.isNotEmpty && !_files.any((f) => f.id == _fileId)) unawaited(_loadFiles());
           }
         default:
+          // the student's new item (not one of mine coming back in their copy of the board)
+          if (!fromTutor && o == 'add' && op['it'] is Map && (op['it'] as Map)['by'] == from && _doc.item('${(op['it'] as Map)['id']}') == null) {
+            _meter?.boardOps([op], student: true);
+          }
           _doc.apply(op);
           if (!_doc.hasPage(_boardPage)) _boardPage = _doc.pages.first.id;
       }
@@ -362,8 +410,10 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   }
 
   void _onNotesTyped(String t) {
+    final before = _notes.text;
     final op = _notes.edit(t, _link.me, _now);
     if (op == null) return;
+    _meter?.notesChange(before, _notes.text, student: false);
     _notesSend?.cancel();
     _notesSend = Timer(const Duration(milliseconds: 350), () => _send([_notes.op()]));
     // the side that typed last saves the notes for the workspace
@@ -861,10 +911,13 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     _notesSend?.cancel();
     _notesSave?.cancel();
     _boardSave?.cancel();
+    _meterSave?.cancel();
     if (_live && _lessonId.isNotEmpty) {
       unawaited(_saveNotes());
       unawaited(_saveBoard());
+      unawaited(_saveMeter());
     }
+    _meterTick.dispose();
     _notesCtrl.dispose();
     unawaited(_share.dispose());
     unawaited(_link.close());
@@ -1125,7 +1178,85 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
               icon: const Icon(Icons.call_rounded, color: Color(0xFFFFD48A), size: 18),
               label: Text(ar ? 'فتح المكالمة العادية' : 'Open the normal call', style: const TextStyle(color: Color(0xFFFFD48A))),
             ),
+          // last, so it never pushes «open the normal call» out of sight on a narrow screen
+          if (_meter != null) _meterChip(ar),
         ]),
+      ),
+    );
+  }
+
+  /// The tutor's participation meter: the student's share of the talking; a tap shows the details.
+  Widget _meterChip(bool ar) => ValueListenableBuilder<int>(
+        valueListenable: _meterTick,
+        builder: (context, _, __) {
+          final m = _meter!;
+          final p = m.studentTalkPercent;
+          final low = ParticipationMeter.levelOf(p) == ParticipationLevel.low;
+          return Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4),
+            child: ActionChip(
+              key: const Key('room-meter'),
+              backgroundColor: low ? const Color(0xFFFFE8C2) : null,
+              avatar: Icon(Icons.record_voice_over_rounded, size: 18, color: low ? const Color(0xFFB45309) : null),
+              label: Text(p == null ? (ar ? 'المشاركة' : 'Participation') : (ar ? 'الطالب $p%' : 'Student $p%')),
+              tooltip: ar ? 'مشاركة الطالب (تراها أنت فقط)' : 'Student participation (only you see it)',
+              onPressed: _meterSheet,
+            ),
+          );
+        },
+      );
+
+  Future<void> _meterSheet() async {
+    final ar = context.isAr;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (s) => SafeArea(
+        child: ValueListenableBuilder<int>(
+          valueListenable: _meterTick,
+          builder: (context, _, __) {
+            final m = _meter!;
+            final p = m.studentTalkPercent;
+            Widget row(String a, String b, {Key? key}) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [Expanded(child: Text(a)), Text(b, key: key, style: const TextStyle(fontWeight: FontWeight.w800))]),
+                );
+            return Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(ar ? 'مشاركة الطالب' : 'Student participation', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(ar ? 'تراها أنت فقط، ولا يراها الطالب ولا وليّ الأمر.' : 'Only you see this; the student and the parent do not.',
+                    style: const TextStyle(color: AppColors.text2, fontSize: 12.5)),
+                const SizedBox(height: 12),
+                if (p != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      key: const Key('meter-bar'),
+                      value: p / 100,
+                      minHeight: 12,
+                      backgroundColor: const Color(0xFFDDE5F0),
+                      color: ParticipationMeter.levelOf(p) == ParticipationLevel.low ? const Color(0xFFF59E0B) : AppColors.success,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
+                row(ar ? 'حديث الطالب' : 'Student talking', '${mmss(m.studentTalkMs)}${p == null ? '' : '  ($p%)'}', key: const Key('meter-student-talk')),
+                row(ar ? 'حديثك' : 'You talking', mmss(m.tutorTalkMs)),
+                row(ar ? 'على اللوح (الطالب / أنت)' : 'On the board (student / you)', '${m.studentBoard} / ${m.tutorBoard}', key: const Key('meter-board')),
+                row(ar ? 'حروف في الملاحظات (الطالب / أنت)' : 'Letters in the notes (student / you)', '${m.studentChars} / ${m.tutorChars}', key: const Key('meter-notes')),
+                if (ParticipationMeter.levelOf(p) == ParticipationLevel.low)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(ar ? 'الطالب قليل الكلام حتى الآن: جرّب سؤالاً مفتوحاً أو اطلب منه الحلّ على اللوح.' : 'The student is talking little so far: try an open question, or ask them to solve it on the board.',
+                        style: const TextStyle(color: Color(0xFFB45309))),
+                  ),
+                const SizedBox(height: 6),
+                Text(ar ? 'يُحفظ مع الدرس، وتجده عند كتابة ملخص الدرس.' : 'Saved with the lesson; you find it when you write the lesson summary.',
+                    style: const TextStyle(color: AppColors.text3, fontSize: 12)),
+              ]),
+            );
+          },
+        ),
       ),
     );
   }

@@ -13,6 +13,7 @@ import '../shared/call_setup_screen.dart';
 import '../shared/notifications_screen.dart';
 import 'my_students_screen.dart';
 import '../../room/lesson_room_screen.dart';
+import '../../services/duty_hours.dart' as duty;
 import 'tutor_documents_screen.dart';
 import 'tutor_shell.dart';
 
@@ -177,6 +178,26 @@ class TutorDashboardScreen extends StatelessWidget {
                     ),
                     Switch(value: app.tutorAvailable, activeColor: Colors.white, activeTrackColor: AppColors.accent, onChanged: app.setAvailable),
                   ]),
+                  // Batch 10 (14.7): on duty now (requests come even with the switch off)
+                  if (app.onDutyNow)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(children: [
+                        Icon(Icons.bolt_rounded, size: 18, color: app.tutorAvailable ? Colors.white : AppColors.primary),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            key: const Key('on-duty-line'),
+                            app.liveHelpOn
+                                ? (context.isAr
+                                    ? 'أنت في ساعات المناوبة حتى ${timeOf(context, duty.dutyEndsAt(app.dutyHours, DateTime.now())!)}: تصلك الطلبات الفورية.'
+                                    : 'You are on duty until ${timeOf(context, duty.dutyEndsAt(app.dutyHours, DateTime.now())!)}: live requests reach you.')
+                                : (context.isAr ? 'ساعات المناوبة متوقفة الآن بسبب «عدم الإزعاج».' : 'Duty hours are paused by do not disturb.'),
+                            style: TextStyle(color: app.tutorAvailable ? Colors.white : AppColors.ink, fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ]),
+                    ),
                   const SizedBox(height: 8),
                   Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 6, children: [
                     Icon(Icons.do_not_disturb_on_outlined, size: 18, color: app.tutorAvailable ? Colors.white : AppColors.text2),
@@ -226,11 +247,11 @@ class TutorDashboardScreen extends StatelessWidget {
 
               // Live requests preview
               SectionTitle(context.tr('incoming_requests'), action: context.tr('see_all'), onAction: () => TutorShell.of(context)?.go(1)),
-              if (!app.tutorAvailable || app.liveRequests.isEmpty)
+              if (!app.liveHelpOn || app.liveRequests.isEmpty)
                 AppCard(child: Row(children: [
                   const Icon(Icons.inbox_outlined, color: AppColors.text3),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(app.tutorAvailable ? context.tr('no_requests') : context.tr('no_requests_b'), style: const TextStyle(color: AppColors.text2))),
+                  Expanded(child: Text(app.liveHelpOn ? context.tr('no_requests') : context.tr('no_requests_b'), style: const TextStyle(color: AppColors.text2))),
                 ]))
               else
                 for (final r in app.liveRequests.take(2))

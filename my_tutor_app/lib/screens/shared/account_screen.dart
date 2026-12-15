@@ -270,6 +270,7 @@ class AccountScreen extends StatelessWidget {
   void _notificationSettings(BuildContext context, AppState app) {
     app.loadNotificationPrefs();
     app.checkFullScreen();
+    app.loadAiReport();
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -322,6 +323,17 @@ class AccountScreen extends StatelessWidget {
                 title: Text(ar ? 'تذكير بالدروس' : 'Lesson reminders'),
                 subtitle: Text(ar ? 'قبل الدرس بيوم وبساعة وبعشر دقائق' : '1 day, 1 hour and 10 minutes before'),
               ),
+              // Batch 10 (14.5): shown only once the AI lesson report is switched on.
+              if (a.aiReportEnabled)
+                SwitchListTile(
+                  key: const Key('ai-report-ok'),
+                  value: a.aiReportOk,
+                  onChanged: (v) => a.setAiReportOk(v),
+                  title: Text(ar ? 'مسودة تقرير الدرس بالذكاء الاصطناعي' : 'AI draft of the lesson report'),
+                  subtitle: Text(ar
+                      ? 'يُستخدم صوت الدرس فقط ثم يُحذف؛ يجب أن يوافق الطرفان، والمعلّم يراجع قبل الإرسال'
+                      : 'Uses the lesson audio only, deleted afterwards; both sides must agree, and the tutor edits before sending'),
+                ),
               // Batch 2 (11.1): the Windows app only.
               if (Caps.desktop) ...[
                 SwitchListTile(

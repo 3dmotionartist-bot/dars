@@ -9,8 +9,13 @@ import '../../widgets/common.dart';
 
 /// Tutor: working hours for every day of the week (one or more periods per day).
 /// Students can only book lessons inside these hours.
+///
+/// Batch 10 (14.7): the same screen with [duty] sets «ساعات المناوبة», the hours in which live-help requests
+/// reach the tutor without switching "I'm available now" on. No duty hours at all is allowed.
 class WorkingHoursScreen extends StatefulWidget {
-  const WorkingHoursScreen({super.key});
+  const WorkingHoursScreen({super.key, this.duty = false});
+
+  final bool duty;
   @override
   State<WorkingHoursScreen> createState() => _WorkingHoursScreenState();
 }
@@ -22,7 +27,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
 
   late final Map<int, List<(int, int)>> _days = {
     for (final d in _order) d: [
-      for (final p in context.read<AppState>().workHours.where((p) => p.weekday == d)) (p.start, p.end),
+      for (final p in (widget.duty ? context.read<AppState>().dutyHours : context.read<AppState>().workHours).where((p) => p.weekday == d)) (p.start, p.end),
     ],
   };
   (int, int) _lastPeriod = (16 * 60, 22 * 60);
@@ -75,7 +80,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
       });
 
   String? _problem() {
-    if (_days.values.every((l) => l.isEmpty)) {
+    if (!widget.duty && _days.values.every((l) => l.isEmpty)) {
       return context.isAr ? 'فعّل يوماً واحداً على الأقل حتى يتمكن الطلاب من الحجز.' : 'Turn on at least one day so students can book.';
     }
     for (final d in _order) {
@@ -99,10 +104,12 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
       return;
     }
     setState(() => _saving = true);
-    final ok = await context.read<AppState>().saveWorkHours([
+    final periods = [
       for (final d in _order)
         for (final (s, e) in _days[d]!) WorkPeriod(d, s, e),
-    ]);
+    ];
+    final app = context.read<AppState>();
+    final ok = widget.duty ? await app.saveDutyHours(periods) : await app.saveWorkHours(periods);
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.pop(context);
@@ -127,7 +134,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         surfaceTintColor: AppColors.surface,
-        title: Text(context.tr('working_hours'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(widget.duty ? (context.isAr ? 'ساعات المناوبة' : 'Duty hours') : context.tr('working_hours'), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: MaxWidth(
         max: 720,
@@ -135,11 +142,16 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
           AppCard(
             color: AppColors.primarySoft,
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.schedule_rounded, color: AppColors.primary),
+              Icon(widget.duty ? Icons.bolt_rounded : Icons.schedule_rounded, color: AppColors.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  context.isAr
+                  key: const Key('hours-intro'),
+                  widget.duty
+                      ? (context.isAr
+                          ? 'في ساعات المناوبة تصلك طلبات المساعدة الفورية تلقائياً، حتى لو كان زر «أنا متاح الآن» مطفأً. «عدم الإزعاج» يوقفها مؤقتاً. يرى الطلاب متى تبدأ المناوبة التالية. الأوقات حسب توقيتك ($tz).'
+                          : 'During your duty hours live-help requests reach you by themselves, even with "I\'m available now" off. Do not disturb pauses them. Students see when the next duty starts. Times are in your time zone ($tz).')
+                      : context.isAr
                       ? 'حدّد ساعات عملك لكل يوم. الطلاب يرون فقط الأوقات المتاحة داخل هذه الساعات ولا يمكنهم الحجز خارجها. الأوقات حسب توقيتك ($tz) ويراها كل طالب بتوقيته.'
                       : 'Set your hours for each day. Students only see free times inside these hours and cannot book outside them. Times are in your time zone ($tz); each student sees them in their own.',
                   style: const TextStyle(color: AppColors.ink, height: 1.5),
@@ -155,7 +167,8 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
                 Row(children: [
                   Expanded(child: Text(context.tr(_dayKeys[d]), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
                   if (_days[d]!.isEmpty)
-                    Text(context.isAr ? 'عطلة' : 'Day off', style: const TextStyle(color: AppColors.text3, fontWeight: FontWeight.w700)),
+                    Text(widget.duty ? (context.isAr ? 'لا مناوبة' : 'No duty') : (context.isAr ? 'عطلة' : 'Day off'),
+                        style: const TextStyle(color: AppColors.text3, fontWeight: FontWeight.w700)),
                   Switch(value: _days[d]!.isNotEmpty, activeColor: AppColors.primary, onChanged: (v) => _toggle(d, v)),
                 ]),
                 for (var i = 0; i < _days[d]!.length; i++)

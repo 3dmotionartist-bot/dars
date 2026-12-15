@@ -45,7 +45,7 @@ class TutorShellState extends State<TutorShell> {
       ],
       destinations: [
         ShellDestination(Icons.dashboard_outlined, Icons.dashboard_rounded, context.tr('nav_dashboard')),
-        ShellDestination(Icons.bolt_outlined, Icons.bolt_rounded, context.tr('nav_requests'), badge: app.tutorAvailable ? app.liveRequests.length : 0, highlight: true),
+        ShellDestination(Icons.bolt_outlined, Icons.bolt_rounded, context.tr('nav_requests'), badge: app.liveHelpOn ? app.liveRequests.length : 0, highlight: true),
         ShellDestination(Icons.event_note_outlined, Icons.event_note_rounded, context.tr('nav_lessons')),
         ShellDestination(Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, context.tr('nav_messages'), badge: app.unreadMessages),
         ShellDestination(Icons.person_outline_rounded, Icons.person_rounded, context.tr('nav_account')),
