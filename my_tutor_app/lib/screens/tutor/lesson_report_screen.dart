@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../room/participation.dart';
+import '../../services/ai_draft.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -17,7 +18,10 @@ class LessonReportScreen extends StatefulWidget {
 
   /// For tests: replaces the server call that reads the lesson's report info.
   final Future<Map<String, dynamic>?> Function(String lessonId)? load;
-  const LessonReportScreen({super.key, required this.lesson, this.load});
+
+  /// For tests: replaces the server call that writes the AI draft.
+  final Future<AiDraftResult> Function(String lessonId, String points)? makeDraft;
+  const LessonReportScreen({super.key, required this.lesson, this.load, this.makeDraft});
 
   @override
   State<LessonReportScreen> createState() => _LessonReportScreenState();
@@ -28,6 +32,12 @@ class _LessonReportScreenState extends State<LessonReportScreen> {
   Map<String, dynamic>? _info;
   bool _loading = true;
   bool _sending = false;
+  // the AI draft (Gemini)
+  final TextEditingController _points = TextEditingController();
+  bool _making = false;
+  String? _aiError;
+  String? _newDraft;
+  int? _triesLeft;
 
   @override
   void initState() {
@@ -41,6 +51,7 @@ class _LessonReportScreenState extends State<LessonReportScreen> {
     if (!mounted) return;
     setState(() {
       _info = r;
+      _triesLeft = (r?['ai_tries_left'] as num?)?.toInt();
       _loading = false;
     });
   }
@@ -48,6 +59,7 @@ class _LessonReportScreenState extends State<LessonReportScreen> {
   @override
   void dispose() {
     _text.dispose();
+    _points.dispose();
     super.dispose();
   }
 
@@ -58,6 +70,26 @@ class _LessonReportScreenState extends State<LessonReportScreen> {
     _text.text = next.length > 2000 ? next.substring(0, 2000) : next;
     _text.selection = TextSelection.collapsed(offset: _text.text.length);
     setState(() {});
+  }
+
+  Future<void> _makeDraft() async {
+    setState(() {
+      _making = true;
+      _aiError = null;
+    });
+    final make = widget.makeDraft ?? context.read<AppState>().makeAiDraft;
+    final r = await make(widget.lesson.id, _points.text.trim());
+    if (!mounted) return;
+    setState(() {
+      _making = false;
+      if (r.draft != null) _newDraft = r.draft;
+      _aiError = r.error;
+      if (r.triesLeft != null) {
+        _triesLeft = r.triesLeft;
+      } else if (r.error == 'lesson_limit') {
+        _triesLeft = 0;
+      }
+    });
   }
 
   Future<void> _send() async {
@@ -75,7 +107,8 @@ class _LessonReportScreenState extends State<LessonReportScreen> {
     final meter = _info == null ? null : ParticipationMeter.fromTotals(_info!['participation']);
     final aiOn = _info?['ai_enabled'] == true;
     final bothOk = _info?['ai_both_ok'] == true;
-    final draft = (_info?['ai_draft'] as String?)?.trim() ?? '';
+    final draft = _newDraft ?? (_info?['ai_draft'] as String?)?.trim() ?? '';
+    final noTries = _triesLeft != null && _triesLeft! <= 0;
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'تقرير الدرس' : 'Lesson report')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -131,30 +164,83 @@ class _LessonReportScreenState extends State<LessonReportScreen> {
                   key: const Key('report-ai-needs-ok'),
                   style: const TextStyle(color: AppColors.text2),
                 )
-              else if (draft.isEmpty)
-                Text(ar ? 'لا توجد مسودة لهذا الدرس بعد.' : 'No draft for this lesson yet.', style: const TextStyle(color: AppColors.text2))
               else ...[
-                Text(draft, key: const Key('report-ai-draft')),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton.icon(
-                    key: const Key('report-use-draft'),
-                    onPressed: () => _add(draft),
-                    icon: const Icon(Icons.edit_note_rounded),
-                    label: Text(ar ? 'استخدم المسودة ثم عدّلها' : 'Use the draft, then edit it'),
+                if (draft.isEmpty)
+                  Text(ar ? 'لا توجد مسودة لهذا الدرس بعد.' : 'No draft for this lesson yet.', style: const TextStyle(color: AppColors.text2))
+                else ...[
+                  Text(draft, key: const Key('report-ai-draft')),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      key: const Key('report-use-draft'),
+                      onPressed: () => _add(draft),
+                      icon: const Icon(Icons.edit_note_rounded),
+                      label: Text(ar ? 'استخدم المسودة ثم عدّلها' : 'Use the draft, then edit it'),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('report-ai-points'),
+                  controller: _points,
+                  maxLines: 3,
+                  minLines: 1,
+                  maxLength: 1000,
+                  decoration: InputDecoration(
+                    labelText: ar ? 'نقاط سريعة للمسودة (اختياري)' : 'Quick points for the draft (optional)',
+                    hintText: ar ? 'ما درستم، كيف كان الطالب، الواجب…' : 'What you covered, how the student did, homework…',
                   ),
                 ),
+                Text(
+                  ar
+                      ? 'تُرسل إلى Google محتويات الدرس فقط (المادة، الملاحظات، الخطة، المشاركة ونقاطك) بعد حذف الأسماء والأرقام والبريد والروابط.'
+                      : 'Only the lesson\'s content goes to Google (subject, notes, plan, participation and your points), with names, numbers, e-mails and links taken out.',
+                  key: const Key('report-ai-privacy'),
+                  style: const TextStyle(color: AppColors.text2, fontSize: 12),
+                ),
+                if (_aiError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(aiDraftMessage(_aiError!, ar: ar), key: const Key('report-ai-error'), style: const TextStyle(color: AppColors.danger)),
+                  ),
+                const SizedBox(height: 6),
+                Row(children: [
+                  if (_triesLeft != null)
+                    Expanded(
+                      child: Text(
+                        ar ? 'المحاولات المتبقية اليوم: $_triesLeft' : 'Tries left today: $_triesLeft',
+                        key: const Key('report-ai-tries'),
+                        style: const TextStyle(color: AppColors.text2, fontSize: 12),
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  OutlinedButton.icon(
+                    key: const Key('report-ai-make'),
+                    onPressed: _making || noTries ? null : _makeDraft,
+                    icon: _making
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.auto_awesome_rounded),
+                    label: Text(draft.isEmpty ? (ar ? 'اكتب مسودة' : 'Write a draft') : (ar ? 'مسودة جديدة' : 'New draft')),
+                  ),
+                ]),
               ],
             ]),
           ),
         ],
-        const SizedBox(height: 16),
-        FilledButton(
-          key: const Key('report-send'),
-          onPressed: _sending || _text.text.trim().isEmpty ? null : _send,
-          child: Text(ar ? 'إرسال للطالب' : 'Send to the student'),
-        ),
+        const SizedBox(height: 8),
       ]),
+      // Send stays in view however long the page gets (the AI card adds a few rows).
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton(
+            key: const Key('report-send'),
+            onPressed: _sending || _text.text.trim().isEmpty ? null : _send,
+            child: Text(ar ? 'إرسال للطالب' : 'Send to the student'),
+          ),
+        ),
+      ),
     );
   }
 }

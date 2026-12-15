@@ -15,6 +15,7 @@ payments webhook, push notifications and scheduled jobs. Runs on **Supabase** (f
 | `supabase/demo_data.sql` | **Optional** sample tutors/students/lessons for a test project — never on production |
 | `supabase/functions/payment-webhook` | Receives the payment gateway's callback and confirms/fails the payment |
 | `supabase/functions/push-notifications` | Sends phone notifications through Firebase when a notification row is created |
+| `supabase/functions/ai-lesson-draft` | Writes a short AI draft of the lesson report with Google Gemini (free tier) from the lesson's content only, names taken out; off until the secret `GEMINI_API_KEY` is set and `ai_report_enabled` is on |
 | `tests/` | 56 automated checks of the whole flow (booking → payment → lesson → review → payout, live help, chat filter, permissions) |
 
 ### Business rules built in
