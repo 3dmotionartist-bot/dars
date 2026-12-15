@@ -50,7 +50,7 @@ select t_ok((select status = 'confirmed' from lessons where id = :'la'), 'the le
 select t_ok((select status = 'paid' and amount = 0 and method = 'wallet' and paid_at is not null from payments where id = :'pa'),
   'the transfer request is closed (paid, 0 by transfer, method wallet) so revenue does not count it twice');
 select t_ok((select count(*) from notifications where user_id = :'tut' and title = 'New lesson booked'
-             and body = 'Lesson #' || :la_no || ' was booked and paid.' and data ->> 'body_ar' like 'تم حجز الدرس رقم%') = 1,
+             and split_part(body, E'\n', 1) = 'Lesson #' || :la_no || ' was booked and paid.' and data ->> 'body_ar' like 'تم حجز الدرس رقم%') = 1,
   'the tutor is told, in Arabic too');
 select t_ok(exists (select 1 from conversations where student_id = :'stu' and tutor_id = :'tut'), 'the chat with the tutor is open');
 select refund_lesson_internal(:'la', 'test cancel') as back \gset

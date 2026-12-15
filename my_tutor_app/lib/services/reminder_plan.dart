@@ -1,0 +1,185 @@
+import '../data/models.dart';
+
+/// Batch 4: the pure parts of reminders (6.2), the booked pop-up (6.1) and the get-ready card (12.4), so they
+/// can be tested without a phone or a server.
+
+/// One person's reminder settings (server: my_reminder_settings / set_reminder_settings).
+class ReminderSettings {
+  final bool reminders;
+  final List<int> minutes; // minutes before the lesson, largest first
+  final bool startRing;
+  final bool alarmOn;
+  final String alarmSound;
+  final String ringSound;
+  final bool emailLessons;
+  final bool emailReminders;
+  final bool emailWeekly;
+  final bool hasEmail;
+  final bool emailEnabled;
+  final List<int> choices;
+  final List<String> sounds;
+
+  const ReminderSettings({
+    this.reminders = true,
+    this.minutes = const [1440, 60, 10],
+    this.startRing = true,
+    this.alarmOn = true,
+    this.alarmSound = 'alarm',
+    this.ringSound = 'ringtone',
+    this.emailLessons = true,
+    this.emailReminders = true,
+    this.emailWeekly = true,
+    this.hasEmail = false,
+    this.emailEnabled = false,
+    this.choices = const [5, 10, 15, 30, 60, 120, 1440],
+    this.sounds = const ['alarm', 'ringtone', 'notification'],
+  });
+
+  static List<int> _ints(Object? v, List<int> d) =>
+      v is List ? (v.map((e) => int.tryParse('$e')).whereType<int>().toList()..sort((a, b) => b.compareTo(a))) : d;
+
+  factory ReminderSettings.fromJson(Map<String, dynamic> j) {
+    bool b(String k, bool d) => j[k] is bool ? j[k] as bool : d;
+    const d = ReminderSettings();
+    return ReminderSettings(
+      reminders: b('reminders', true),
+      minutes: _ints(j['minutes'], d.minutes),
+      startRing: b('start_ring', true),
+      alarmOn: b('alarm_on', true),
+      alarmSound: '${j['alarm_sound'] ?? d.alarmSound}',
+      ringSound: '${j['ring_sound'] ?? d.ringSound}',
+      emailLessons: b('email_lessons', true),
+      emailReminders: b('email_reminders', true),
+      emailWeekly: b('email_weekly', true),
+      hasEmail: b('has_email', false),
+      emailEnabled: b('email_enabled', false),
+      choices: _ints(j['choices'], d.choices).reversed.toList(),
+      sounds: j['sounds'] is List ? (j['sounds'] as List).map((e) => '$e').toList() : d.sounds,
+    );
+  }
+
+  ReminderSettings copyWith({
+    List<int>? minutes, bool? startRing, bool? alarmOn, String? alarmSound, String? ringSound,
+    bool? emailLessons, bool? emailReminders, bool? emailWeekly,
+  }) =>
+      ReminderSettings(
+        reminders: reminders,
+        minutes: minutes ?? this.minutes,
+        startRing: startRing ?? this.startRing,
+        alarmOn: alarmOn ?? this.alarmOn,
+        alarmSound: alarmSound ?? this.alarmSound,
+        ringSound: ringSound ?? this.ringSound,
+        emailLessons: emailLessons ?? this.emailLessons,
+        emailReminders: emailReminders ?? this.emailReminders,
+        emailWeekly: emailWeekly ?? this.emailWeekly,
+        hasEmail: hasEmail,
+        emailEnabled: emailEnabled,
+        choices: choices,
+        sounds: sounds,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'minutes': minutes,
+        'start_ring': startRing,
+        'alarm_on': alarmOn,
+        'alarm_sound': alarmSound,
+        'ring_sound': ringSound,
+        'email_lessons': emailLessons,
+        'email_reminders': emailReminders,
+        'email_weekly': emailWeekly,
+      };
+}
+
+/// The server's name for a reminder time ('24h', '1h', '10m' as Round D; '30m', '120m'… for the others).
+String reminderKind(int m) => m == 1440 ? '24h' : m == 60 ? '1h' : m == 10 ? '10m' : '${m}m';
+
+/// "24 hours", "2 hours", "1 hour", "30 minutes" (and the Arabic).
+String reminderLabel(int m, bool ar) {
+  if (m >= 60) {
+    final h = m ~/ 60;
+    if (ar) return h == 1 ? 'ساعة' : h == 2 ? 'ساعتين' : h <= 10 ? '$h ساعات' : '$h ساعة';
+    return h == 1 ? '1 hour' : '$h hours';
+  }
+  if (ar) return m <= 10 ? '$m دقائق' : '$m دقيقة';
+  return '$m minutes';
+}
+
+String soundLabel(String s, bool ar) => switch (s) {
+      'ringtone' => ar ? 'نغمة الرنين' : 'Ringtone',
+      'notification' => ar ? 'صوت الإشعار' : 'Notification sound',
+      _ => ar ? 'صوت المنبّه' : 'Alarm sound',
+    };
+
+/// One alarm the phone rings by itself (Android) or the open app shows (web, Windows).
+class PlannedAlarm {
+  final String lessonId;
+  final String kind;
+  final DateTime at;
+  final String title;
+  final String body;
+  const PlannedAlarm(this.lessonId, this.kind, this.at, this.title, this.body);
+  Map<String, dynamic> toMap() =>
+      {'lesson_id': lessonId, 'kind': kind, 'at': at.millisecondsSinceEpoch, 'title': title, 'body': body};
+}
+
+/// The alarms of the coming week: one per reminder time per upcoming lesson, only those still ahead.
+List<PlannedAlarm> planAlarms(List<Lesson> lessons, ReminderSettings s, DateTime now, {required bool ar}) {
+  if (!s.reminders || !s.alarmOn) return const [];
+  final out = <PlannedAlarm>[];
+  for (final l in lessons) {
+    if (l.status != LessonStatus.upcoming || l.id.isEmpty) continue;
+    if (!l.start.isAfter(now) || l.start.isAfter(now.add(const Duration(days: 8)))) continue;
+    for (final m in s.minutes) {
+      final at = l.start.subtract(Duration(minutes: m));
+      if (!at.isAfter(now)) continue;
+      final subject = ar ? l.subject.ar : l.subject.en;
+      out.add(PlannedAlarm(
+        l.id,
+        reminderKind(m),
+        at,
+        ar ? 'تذكير بالدرس' : 'Lesson reminder',
+        ar ? 'درس $subject يبدأ بعد ${reminderLabel(m, true)}' : 'Your $subject lesson starts in ${reminderLabel(m, false)}',
+      ));
+    }
+  }
+  out.sort((a, b) => a.at.compareTo(b.at));
+  return out.length > 40 ? out.sublist(0, 40) : out;
+}
+
+/// 12.4: the lesson to get ready for: an upcoming online lesson that starts within 10 minutes or is under way.
+Lesson? getReadyLesson(List<Lesson> lessons, DateTime now, {Duration before = const Duration(minutes: 10)}) {
+  Lesson? best;
+  for (final l in lessons) {
+    if (l.status != LessonStatus.upcoming || !l.online) continue;
+    final end = l.start.add(Duration(minutes: l.minutes));
+    if (now.isBefore(l.start.subtract(before)) || !now.isBefore(end)) continue;
+    if (best == null || l.start.isBefore(best.start)) best = l;
+  }
+  return best;
+}
+
+/// "in 2 days 3 h", "in 45 min", "now" (and the Arabic), for the booked pop-up and the get-ready card.
+String countdown(Duration d, bool ar) {
+  if (d.inSeconds <= 30) return ar ? 'الآن' : 'now';
+  final days = d.inDays, hours = d.inHours % 24, mins = d.inMinutes % 60;
+  if (days > 0) return ar ? 'بعد $days يوم${hours > 0 ? ' و$hours ساعة' : ''}' : 'in $days day${days == 1 ? '' : 's'}${hours > 0 ? ' $hours h' : ''}';
+  if (d.inHours > 0) return ar ? 'بعد ${d.inHours} ساعة${mins > 0 ? ' و$mins دقيقة' : ''}' : 'in ${d.inHours} h${mins > 0 ? ' $mins min' : ''}';
+  final m = d.inMinutes < 1 ? 1 : d.inMinutes;
+  return ar ? 'بعد $m دقيقة' : 'in $m min';
+}
+
+String _utc(DateTime t) {
+  final u = t.toUtc();
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${u.year}${two(u.month)}${two(u.day)}T${two(u.hour)}${two(u.minute)}${two(u.second)}Z';
+}
+
+/// 6.1: "Add to calendar": Google Calendar's own page with the lesson filled in (works on phones, Windows and
+/// the web, with no calendar permission in the app).
+Uri calendarLink({required String title, required DateTime start, required int minutes, String details = ''}) =>
+    Uri.https('calendar.google.com', '/calendar/render', {
+      'action': 'TEMPLATE',
+      'text': title,
+      'dates': '${_utc(start)}/${_utc(start.add(Duration(minutes: minutes)))}',
+      if (details.isNotEmpty) 'details': details,
+    });

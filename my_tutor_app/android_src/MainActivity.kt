@@ -211,6 +211,25 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(true)
                     }
+                    // Batch 4 (6.2): alarms the phone rings by itself before a lesson, and the sound for nudges.
+                    "scheduleAlarms" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val list = (call.argument<List<Map<String, Any?>>>("alarms") ?: emptyList())
+                        LessonAlarm.setRingSound(this, call.argument<String>("ring_sound") ?: "ringtone")
+                        result.success(LessonAlarm.schedule(this, list, call.argument<String>("sound") ?: "alarm"))
+                    }
+                    "cancelAlarms" -> {
+                        LessonAlarm.cancelAll(this)
+                        result.success(true)
+                    }
+                    "alert" -> {
+                        LessonAlarm.alert(
+                            this, 40000 + (call.argument<String>("key") ?: "").hashCode().and(0xffff),
+                            call.argument<String>("title") ?: "Dars", call.argument<String>("body") ?: "",
+                            call.argument<String>("sound") ?: LessonAlarm.ringSound(this), call.argument<String>("open") ?: "notifications",
+                        )
+                        result.success(true)
+                    }
                     "notify" -> {
                         DarsNotify.simple(this, call.argument<String>("title") ?: "Dars", call.argument<String>("body") ?: "")
                         result.success(true)

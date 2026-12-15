@@ -5,6 +5,7 @@ import '../../data/mock_data.dart';
 import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../widgets/get_ready_card.dart';
 import '../../widgets/common.dart';
 import '../shared/account_screen.dart';
 import '../shared/family_screen.dart';
@@ -27,6 +28,8 @@ class HomeScreen extends StatelessWidget {
 
     return SafeArea(
       child: ListView(padding: EdgeInsets.zero, children: [
+        // Batch 4 (12.4): 10 minutes before an online lesson
+        if (app.live) GetReadyCard(lessons: app.lessons, tutorSide: false, onJoin: app.joinLesson),
         MaxWidth(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),

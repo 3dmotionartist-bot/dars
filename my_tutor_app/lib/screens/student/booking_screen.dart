@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/backend.dart';
 import '../../data/mock_data.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
+import '../../services/reminder_plan.dart';
 import '../../state/app_state.dart';
 import '../../state/tutor_lookup.dart';
 import '../../theme.dart';
@@ -593,7 +597,15 @@ class _BookingScreenState extends State<BookingScreen> {
                           }
                           Navigator.pushReplacement(
                             context,
-                            MaterialPageRoute(builder: (_) => BookingSuccessScreen(tutor: t, isPackage: _package, awaitingPayment: app.lastAmountDue > 0)),
+                            MaterialPageRoute(
+                                builder: (_) => BookingSuccessScreen(
+                                      tutor: t,
+                                      isPackage: _package,
+                                      awaitingPayment: app.lastAmountDue > 0,
+                                      start: start,
+                                      minutes: _trial ? 20 : _minutes,
+                                      subject: MockData.subject(_subjectId).name,
+                                    )),
                           );
                         },
                   child: _processing
@@ -631,10 +643,24 @@ class BookingSuccessScreen extends StatelessWidget {
   final Tutor tutor;
   final bool isPackage;
   final bool awaitingPayment;
-  const BookingSuccessScreen({super.key, required this.tutor, required this.isPackage, this.awaitingPayment = false});
+  // Batch 4 (6.1): the booked lesson, for the countdown and "Add to calendar" (null: a package, or unknown).
+  final DateTime? start;
+  final int minutes;
+  final L? subject;
+  const BookingSuccessScreen({
+    super.key,
+    required this.tutor,
+    required this.isPackage,
+    this.awaitingPayment = false,
+    this.start,
+    this.minutes = 60,
+    this.subject,
+  });
   @override
   Widget build(BuildContext context) {
     final app = context.read<AppState>();
+    final st = start;
+    final booked = !awaitingPayment && !isPackage && st != null;
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -648,12 +674,42 @@ class BookingSuccessScreen extends StatelessWidget {
                 width: 110,
                 height: 110,
                 decoration: BoxDecoration(color: awaitingPayment ? AppColors.accentSoft : AppColors.successSoft, shape: BoxShape.circle),
-                child: Icon(awaitingPayment ? Icons.hourglass_top_rounded : Icons.check_rounded, color: awaitingPayment ? AppColors.accent : AppColors.success, size: 64),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.3, end: 1),
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.elasticOut,
+                  builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                  child: Icon(awaitingPayment ? Icons.hourglass_top_rounded : Icons.check_rounded, color: awaitingPayment ? AppColors.accent : AppColors.success, size: 64),
+                ),
               ),
               const SizedBox(height: 22),
               Text(context.tr(awaitingPayment ? 'reserved_t' : 'success_t'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               Text(context.tr(awaitingPayment ? 'reserved_b' : 'success_b'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.text2, height: 1.6)),
+              if (booked) ...[
+                const SizedBox(height: 16),
+                BookedCountdown(start: st),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  key: const Key('add-to-calendar'),
+                  icon: const Icon(Icons.event_available_rounded),
+                  label: Text(context.isAr ? 'إضافة للتقويم' : 'Add to calendar'),
+                  onPressed: () {
+                    final ar = context.isAr;
+                    final subj = subject == null ? '' : (ar ? subject!.ar : subject!.en);
+                    launchUrl(
+                      calendarLink(
+                        title: ar ? 'درس $subj مع ${tutor.name.ar}' : '$subj lesson with ${tutor.name.en}',
+                        start: st,
+                        minutes: minutes,
+                        details: ar ? 'افتح تطبيق درس للدخول إلى الدرس.' : 'Open the Dars app to join the lesson.',
+                      ),
+                      mode: LaunchMode.externalApplication,
+                      webOnlyWindowName: '_blank',
+                    );
+                  },
+                ),
+              ],
               const Spacer(),
               SizedBox(
                 width: double.infinity,
@@ -802,4 +858,46 @@ class BookingBarAmount extends StatelessWidget {
         Text(context.isAr ? 'المتبقي للدفع' : 'Left to pay', key: const Key('bar-left-label'), style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),
         Text(money(BookingTotals.leftToPay(total, fromBalance)), key: const Key('bar-left'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
       ]);
+}
+
+/// Batch 4 (6.1): "Your lesson starts in 2 days 3 h", updated every half minute.
+class BookedCountdown extends StatefulWidget {
+  final DateTime start;
+  const BookedCountdown({super.key, required this.start});
+  @override
+  State<BookedCountdown> createState() => _BookedCountdownState();
+}
+
+class _BookedCountdownState extends State<BookedCountdown> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = context.isAr;
+    final left = widget.start.difference(DateTime.now());
+    return Container(
+      key: const Key('booked-countdown'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(14)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.timer_outlined, color: AppColors.primary),
+        const SizedBox(width: 8),
+        Text(ar ? 'يبدأ درسك ${countdown(left, true)}' : 'Your lesson starts ${countdown(left, false)}',
+            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+      ]),
+    );
+  }
 }

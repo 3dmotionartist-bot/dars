@@ -7,8 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../workspace/workspace_logic.dart' show isCorrection, correctionBody, makeCorrection, clipMaxSeconds;
+import '../../data/backend.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
+import '../../services/batch4_backend.dart';
 import '../../services/calls.dart';
 import '../../services/media_bridge.dart';
 import '../../services/platform_caps.dart';
@@ -566,6 +568,18 @@ class _ChatScreenState extends State<ChatScreen> {
                 if (link == null) return;
                 await Clipboard.setData(ClipboardData(text: link));
                 if (context.mounted) toast(context, context.tr('meeting_created'));
+              } else if (v == 'nudge') {
+                // Batch 4 (12.1): ring the other person without a call.
+                final ar = context.isAr;
+                try {
+                  final rings = await Backend.I.nudge(c.counterpartId ?? c.tutor?.id ?? '');
+                  if (context.mounted) {
+                    toast(context, rings ? (ar ? 'تم النكز: سيرن هاتفه' : 'Nudged: their phone rings') : (ar ? 'تم النكز' : 'Nudged'),
+                        icon: Icons.notifications_active_outlined);
+                  }
+                } catch (e) {
+                  if (context.mounted) toast(context, Backend.errorText(e), icon: Icons.info_outline);
+                }
               } else if (v == 'mute') {
                 app.toggleMute(c);
                 if (context.mounted) {
@@ -596,6 +610,16 @@ class _ChatScreenState extends State<ChatScreen> {
                 PopupMenuItem(
                   value: 'meeting',
                   child: Row(children: [const Icon(Icons.add_link_rounded, color: AppColors.primary), const SizedBox(width: 10), Text(context.tr('create_meeting'))]),
+                ),
+              if (app.live && c.id.isNotEmpty && (c.counterpartId ?? c.tutor?.id ?? '').isNotEmpty)
+                PopupMenuItem(
+                  key: const Key('nudge'),
+                  value: 'nudge',
+                  child: Row(children: [
+                    const Icon(Icons.vibration_rounded, color: AppColors.primary),
+                    const SizedBox(width: 10),
+                    Text(context.isAr ? 'نكز' : 'Nudge'),
+                  ]),
                 ),
               if (c.id.isNotEmpty)
                 PopupMenuItem(

@@ -159,6 +159,7 @@ export function notificationPush(n: NotificationRow, lang: Lang, now = Date.now(
     };
   }
   const urgent = data.urgent === true || data.urgent === "true"; // live-help requests ring like a call
+  if (type) str.event = type; // batch 4: the phone rings a "nudge" / "lesson_start" with the chosen sound
   return {
     kind: "general",
     // Round H1: the Arabic saved with the notification (server_texts), else the usual titles.

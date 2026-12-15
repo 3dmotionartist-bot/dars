@@ -126,6 +126,11 @@ const msg = (over = {}) => ({ id: 7, conversation_id: CONV, sender_id: STU, kind
     "Round H1: the Arabic saved with a notification is used for Arabic phones, the English for English ones");
   const live = notificationPush({ id: 9, user_id: TUT, title: "Real time request!", body: "x", data: { live_request_id: "Q", urgent: true } }, "en", NOW);
   ok(live.urgent && live.title === "Real time request!", "live-help requests are high priority");
+  const nudge = notificationPush({ id: 11, user_id: TUT, title: "Nudge", body: "Layan nudged you.",
+    data: { type: "nudge", urgent: true, by_user: "S", title_ar: "نكزة", body_ar: "ليان نكزك." } }, "ar", NOW);
+  ok(nudge.urgent && nudge.title === "نكزة" && fcmMessage("t", nudge).message.data.event === "nudge"
+     && fcmMessage("t", nudge).message.data.type === "general", "batch 4: a nudge reaches the phone as a ringing notice it can tell apart");
+  ok(rem("30m", 28).body === "يبدأ درسك بعد 28 دقيقة", "batch 4: a reminder at a time the person picked says the real time left");
   const { d, calls } = deps();
   await handle(hook("notifications", n), d);
   ok(calls.sent.length === 2 && calls.sent.every((m) => m.data.type === "missed_call"), "a notification row goes to the person's phones");

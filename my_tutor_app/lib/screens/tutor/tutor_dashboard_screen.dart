@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../widgets/get_ready_card.dart';
 import '../../widgets/common.dart';
 import '../shared/call_setup_screen.dart';
 import '../shared/notifications_screen.dart';
@@ -30,6 +31,8 @@ class TutorDashboardScreen extends StatelessWidget {
 
     return SafeArea(
       child: ListView(padding: EdgeInsets.zero, children: [
+        // Batch 4 (12.4): 10 minutes before an online lesson
+        if (app.live) GetReadyCard(lessons: app.tutorLessons, tutorSide: true, onJoin: app.joinLesson),
         MaxWidth(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),

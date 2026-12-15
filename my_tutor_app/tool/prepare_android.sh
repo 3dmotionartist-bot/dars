@@ -40,6 +40,10 @@ grep -q '.DarsMessagingService' "$M" || \
   sed -i 's#</application>#    <service android:name=".DarsMessagingService" android:exported="false">\n            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>\n        </service>\n    </application>#' "$M"
 grep -q '.CallActionReceiver' "$M" || \
   sed -i 's#</application>#    <receiver android:name=".CallActionReceiver" android:exported="false"/>\n    </application>#' "$M"
+# Batch 4 (6.2): lesson alarms the phone rings by itself (exact time where Android allows it)
+grep -q '.LessonAlarmReceiver' "$M" || \
+  sed -i 's#</application>#    <receiver android:name=".LessonAlarmReceiver" android:exported="false"/>\n    </application>#' "$M"
+perm SCHEDULE_EXACT_ALARM
 
 # Meeting links (dars://join?room=...) open the app
 grep -q 'android:scheme="dars"' "$M" || \

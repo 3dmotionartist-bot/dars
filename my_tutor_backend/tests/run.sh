@@ -41,6 +41,7 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch8.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch10.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch11.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/ai_draft.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch4.sql"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000032_launch1c.sql" >/dev/null && echo "ok   launch fixes migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261214000033_batch6.sql" >/dev/null 2>&1 && echo "ok   batch 6 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261215000034_batch7.sql" >/dev/null 2>&1 && echo "ok   batch 7 migration runs twice without error"
@@ -49,6 +50,7 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261215000036
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261215000037_batch10.sql" >/dev/null 2>&1 && echo "ok   batch 10 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261216000038_batch11.sql" >/dev/null 2>&1 && echo "ok   batch 11 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261216000039_ai_draft.sql" >/dev/null 2>&1 && echo "ok   AI draft migration runs twice without error"
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261216000040_batch4.sql" >/dev/null 2>&1 && echo "ok   batch 4 migration runs twice without error"
 # Batch 3: the migration is safe to run a second time
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261209000029_batch3.sql" >/dev/null && echo "ok   batch 3 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000031_batch3fix2.sql" >/dev/null && echo "ok   batch 3-fix2 migration runs twice without error"
@@ -62,6 +64,8 @@ if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versi
     || { echo "FAIL: push-notifications tests"; exit 1; }
   node --experimental-strip-types --no-warnings "$HERE/tests/ai_lesson_draft.test.mjs" \
     || { echo "FAIL: ai-lesson-draft tests"; exit 1; }
+  node --experimental-strip-types --no-warnings "$HERE/tests/send_emails.test.mjs" \
+    || { echo "FAIL: send-emails tests"; exit 1; }
   node "$HERE/tests/admin_dashboard.test.mjs" || { echo "FAIL: admin dashboard tests"; exit 1; }
 else
   echo "skip edge-function tests (Node 22+ not found)"

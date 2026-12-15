@@ -16,6 +16,7 @@ import '../../data/backend.dart';
 import '../../data/models.dart' show UserRole;
 import '../../l10n.dart';
 import '../../room/participation.dart' show AudioLevelReader;
+import '../../services/media_choice.dart';
 import '../../services/board_sync.dart';
 import '../../services/call_logic.dart';
 import '../../services/call_native.dart';
@@ -242,19 +243,26 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     await _remote.initialize();
     if (widget.video) await _loadVideoCap();
     const audio = {'echoCancellation': true, 'noiseSuppression': true, 'autoGainControl': true};
+    // Batch 4 (12.5): the camera / microphone picked on the check screen; if it is gone, the usual ones.
+    final choice = await MediaChoice.load();
+    Map<String, dynamic> videoBase() => {
+          'facingMode': 'user',
+          'width': {'ideal': (_capHeight * 4 / 3).round()},
+          'height': {'ideal': _capHeight},
+          'frameRate': {'ideal': 24, 'max': 24},
+        };
     try {
-      _stream = await navigator.mediaDevices.getUserMedia({
-        'audio': audio,
-        // Camera at most 640×480 at 24 frames a second by default ("ideal": phones pick the nearest they have).
-        'video': widget.video
-            ? {
-                'facingMode': 'user',
-                'width': {'ideal': (_capHeight * 4 / 3).round()},
-                'height': {'ideal': _capHeight},
-                'frameRate': {'ideal': 24, 'max': 24},
-              }
-            : false,
-      });
+      try {
+        _stream = await navigator.mediaDevices.getUserMedia({
+          'audio': choice.audio(audio),
+          // Camera at most 640×480 at 24 frames a second by default ("ideal": phones pick the nearest they have).
+          'video': widget.video ? choice.video(videoBase()) : false,
+        });
+      } catch (e) {
+        if (choice.cameraId.isEmpty && choice.micId.isEmpty) rethrow;
+        _note('media-choice', e);
+        _stream = await navigator.mediaDevices.getUserMedia({'audio': audio, 'video': widget.video ? videoBase() : false});
+      }
     } catch (e) {
       _note('media', e);
       if (widget.video) {
@@ -272,6 +280,13 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       }
     }
     if (!mounted) return _cleanup();
+    if (choice.startCameraOff && widget.video) {
+      // Batch 4 (12.5): join with the camera off; the camera button turns it on.
+      _camOn = false;
+      for (final t in _stream?.getVideoTracks() ?? const <MediaStreamTrack>[]) {
+        t.enabled = false;
+      }
+    }
     _local.srcObject = _stream;
     if (_videoFallback) {
       _speaker = false;

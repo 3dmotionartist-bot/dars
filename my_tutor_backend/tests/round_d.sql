@@ -83,7 +83,7 @@ insert into lessons (id, student_id, tutor_id, starts_at, duration_min, status, 
   ('00000000-0000-0000-0000-00000000d006', :'stu', :'tut', now() + interval '30 hours',            60, 'confirmed', 10, now() - interval '3 days'),
   ('00000000-0000-0000-0000-00000000d007', :'stu', :'tut', now() - interval '5 minutes',           60, 'confirmed', 10, now() - interval '3 days');
 set session_replication_role = origin;
-select t_ok(send_lesson_reminders() = 3, 'three reminders are due now (24 h, 1 h, 10 min)');
+select t_ok(send_lesson_reminders() = 6, 'three reminders are due now (24 h, 1 h, 10 min), counted per person since batch 4');
 select t_ok((select array_agg(lesson_id::text || ':' || kind order by kind) from lesson_reminders)
             = array['00000000-0000-0000-0000-00000000d003:10m', '00000000-0000-0000-0000-00000000d002:1h',
                     '00000000-0000-0000-0000-00000000d001:24h'],
@@ -93,7 +93,7 @@ select t_ok((select body from notifications where data ->> 'type' = 'reminder' a
   'the text says when');
 select t_ok(send_lesson_reminders() = 0, 'running again sends nothing twice');
 update lessons set starts_at = now() + interval '8 minutes' where id = '00000000-0000-0000-0000-00000000d002';
-select t_ok(send_lesson_reminders() = 1, 'the same lesson later gets its 10-minute reminder …');
+select t_ok(send_lesson_reminders() = 2, 'the same lesson later gets its 10-minute reminder …');
 select t_ok(exists (select 1 from lesson_reminders where lesson_id = '00000000-0000-0000-0000-00000000d002' and kind = '10m'), '… recorded as sent');
 
 \echo '--- D1 / D4. missed call'
