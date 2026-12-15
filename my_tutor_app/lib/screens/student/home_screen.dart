@@ -6,6 +6,7 @@ import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/get_ready_card.dart';
+import '../../widgets/after_lesson_prompt.dart';
 import '../../widgets/common.dart';
 import '../shared/account_screen.dart';
 import '../shared/family_screen.dart';
@@ -30,6 +31,8 @@ class HomeScreen extends StatelessWidget {
       child: ListView(padding: EdgeInsets.zero, children: [
         // Batch 4 (12.4): 10 minutes before an online lesson
         if (app.live) GetReadyCard(lessons: app.lessons, tutorSide: false, onJoin: app.joinLesson),
+        // Batch 5 (6.3): after a lesson, ask for a one-tap rating
+        if (app.live) const AfterLessonPrompt(),
         MaxWidth(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),

@@ -8,6 +8,7 @@ import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../services/price_rule.dart';
+import '../../services/after_lesson.dart';
 import '../../widgets/media.dart';
 import '../shared/edit_profile_screen.dart';
 import '../shared/chat_screen.dart';
@@ -164,6 +165,11 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
           _stat('${t.hoursTaught}', context.tr('hours_taught'), Icons.schedule_rounded, AppColors.info),
           _stat('${t.students}', context.tr('students'), Icons.groups_rounded, AppColors.primary),
         ]),
+        // Batch 5 (9.1, 9.2): stats with enough behind them, and the badges students gave
+        if (app.tutorExtras[t.id] case final x? when x.hasStats || x.badges.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          TutorExtrasView(extras: x, badges: app.reviewBadges),
+        ],
       ]),
     );
 
@@ -578,4 +584,40 @@ class HourPriceRow extends StatelessWidget {
           ),
         ],
       );
+}
+
+/// Batch 5: attendance, lessons per student, reply time (9.1) and the quality badges with their counts (9.2).
+class TutorExtrasView extends StatelessWidget {
+  final TutorExtras extras;
+  final List<ReviewBadge> badges;
+  const TutorExtrasView({super.key, required this.extras, this.badges = defaultBadges});
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = context.isAr;
+    final x = extras;
+    final lps = x.lessonsPerStudent;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (x.hasStats)
+        Wrap(key: const Key('tutor-stats'), spacing: 8, runSpacing: 6, children: [
+          if (x.attendancePct != null)
+            Pill(ar ? 'حضور ${x.attendancePct}٪ من الدروس' : 'Attends ${x.attendancePct}% of lessons', icon: Icons.event_available_rounded, bg: AppColors.infoSoft, fg: AppColors.info),
+          if (lps != null)
+            Pill(ar ? '${_n(lps)} درس لكل طالب' : '${_n(lps)} lessons per student', icon: Icons.repeat_rounded, bg: AppColors.infoSoft, fg: AppColors.info),
+          if (x.responseMinutes != null)
+            Pill(responseText(x.responseMinutes!, ar), icon: Icons.chat_bubble_outline_rounded, bg: AppColors.infoSoft, fg: AppColors.info),
+        ]),
+      if (x.badges.isNotEmpty) ...[
+        if (x.hasStats) const SizedBox(height: 10),
+        Text(ar ? 'ما يقوله الطلاب' : 'What students say', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+        const SizedBox(height: 6),
+        Wrap(key: const Key('tutor-badges'), spacing: 8, runSpacing: 6, children: [
+          for (final b in x.badges)
+            Pill('${badgeName(b.code, badges).of(context)} · ${b.n}', icon: Icons.workspace_premium_rounded, bg: AppColors.successSoft, fg: AppColors.success),
+        ]),
+      ],
+    ]);
+  }
+
+  static String _n(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 }
