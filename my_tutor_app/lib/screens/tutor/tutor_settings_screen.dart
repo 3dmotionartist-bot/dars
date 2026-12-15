@@ -91,6 +91,30 @@ class TutorSettingsScreen extends StatelessWidget {
               ChoiceTile(title: context.tr('rt_any'), icon: Icons.all_inclusive_rounded, selected: app.realtimeMode == 'any', onTap: () => app.updateTutorSettings(rtMode: 'any')),
               const SizedBox(height: 8),
               ChoiceTile(title: context.tr('rt_working'), icon: Icons.work_history_outlined, selected: app.realtimeMode == 'working', onTap: () => app.updateTutorSettings(rtMode: 'working')),
+              // Batch 10 (14.7): duty hours for live help
+              SectionTitle(context.isAr ? 'ساعات المناوبة للمساعدة الفورية' : 'Duty hours for live help'),
+              AppCard(
+                key: const Key('duty-card'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkingHoursScreen(duty: true))),
+                child: Row(children: [
+                  const Icon(Icons.bolt_rounded, color: AppColors.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      app.dutyHours.isEmpty
+                          ? (context.isAr ? 'لا مناوبة بعد. حدّد ساعات تصلك فيها الطلبات الفورية دون تشغيل الزر.' : 'No duty hours yet. Set hours in which live requests reach you without the switch.')
+                          : [
+                              for (final d in const [6, 0, 1, 2, 3, 4, 5])
+                                if (app.dutyHours.any((p) => p.weekday == d))
+                                  '${context.tr(const ['day_sun', 'day_mon', 'day_tue', 'day_wed', 'day_thu', 'day_fri', 'day_sat'][d])}: ${app.dutyHours.where((p) => p.weekday == d).map((p) => '${_t(context, p.start)} – ${_t(context, p.end)}').join('، ')}',
+                            ].join('\n'),
+                      key: const Key('duty-summary'),
+                      style: TextStyle(color: app.dutyHours.isEmpty ? AppColors.text2 : AppColors.ink, height: 1.5),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: AppColors.text3),
+                ]),
+              ),
             ]),
           ),
           MaxWidth(

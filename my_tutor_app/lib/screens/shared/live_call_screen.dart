@@ -15,6 +15,7 @@ import 'package:supabase/supabase.dart' show RealtimeSubscribeStatus;
 import '../../data/backend.dart';
 import '../../data/models.dart' show UserRole;
 import '../../l10n.dart';
+import '../../room/participation.dart' show AudioLevelReader;
 import '../../services/board_sync.dart';
 import '../../services/call_logic.dart';
 import '../../services/call_native.dart';
@@ -50,7 +51,12 @@ class LiveCallScreen extends StatefulWidget {
     this.outgoing = false,
     this.direct = false,
     this.callWindow,
+    this.onAudioLevels,
   });
+
+  /// Batch 10 (14.6): every second while connected, the sound level of my microphone and of the other
+  /// person's voice (0–1, null when not known). Only the tutor's lesson room asks for it.
+  final void Function(double? mine, double? peer)? onAudioLevels;
 
   /// Round I1b (1.2): the lesson window of a chat call. When the lesson time is over the call is not
   /// dropped: both people see a notice, and it closes after the grace minutes.
@@ -184,6 +190,27 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     if (!kIsWeb && widget.video) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     _start();
     widget.callWindow?.then(_watchLessonEnd, onError: (_) {});
+    if (widget.onAudioLevels != null) _levelTimer = Timer.periodic(const Duration(seconds: 1), (_) => _readLevels());
+  }
+
+  // Batch 10 (14.6): sound levels for the tutor's participation meter.
+  Timer? _levelTimer;
+  final _soundLevels = AudioLevelReader();
+  bool _readingLevels = false;
+
+  Future<void> _readLevels() async {
+    final pc = _pc, cb = widget.onAudioLevels;
+    if (pc == null || cb == null || _phase != _Phase.connected || _readingLevels) return;
+    _readingLevels = true;
+    try {
+      final stats = await pc.getStats();
+      final l = _soundLevels.read([for (final r in stats) (r.type, r.values)]);
+      if (mounted && !_closing) cb(_micOn ? l.mine : 0, l.peer);
+    } catch (_) {
+      // no statistics on this phone: the meter shows only the board and the notes
+    } finally {
+      _readingLevels = false;
+    }
   }
 
   Timer? _lessonEndTimer;
@@ -1649,6 +1676,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
 
   @override
   void dispose() {
+    _levelTimer?.cancel();
     _lessonEndTimer?.cancel();
     _lessonCloseTimer?.cancel();
     if (!kIsWeb) SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]); // back to upright

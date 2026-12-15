@@ -174,6 +174,44 @@ class _LiveHelpScreenState extends State<LiveHelpScreen> with SingleTickerProvid
     return SafeArea(child: MaxWidth(max: 640, child: child));
   }
 
+  Future<({int ready, DateTime? nextDuty})?>? _readyNow;
+  String _readyFor = '';
+
+  Widget _readyLine(BuildContext context, AppState app) {
+    if (!app.live) return const SizedBox.shrink();
+    if (_readyFor != _subject) {
+      _readyFor = _subject;
+      _readyNow = app.liveHelpNow(_subject);
+    }
+    return FutureBuilder<({int ready, DateTime? nextDuty})?>(
+      future: _readyNow,
+      builder: (context, snap) {
+        final r = snap.data;
+        if (r == null) return const SizedBox.shrink();
+        final ar = context.isAr;
+        final String text;
+        if (r.ready > 0) {
+          text = ar ? 'معلّمون جاهزون الآن لهذه المادة: ${r.ready}' : 'Tutors ready now for this subject: ${r.ready}';
+        } else if (r.nextDuty != null) {
+          final t = r.nextDuty!.toLocal();
+          text = ar
+              ? 'لا يوجد معلّم جاهز الآن. تبدأ المناوبة التالية ${dayOf(context, t)} ${timeOf(context, t)}.'
+              : 'No tutor is ready right now. The next duty hours start ${dayOf(context, t)} ${timeOf(context, t)}.';
+        } else {
+          text = ar ? 'لا يوجد معلّم جاهز الآن. أرسل سؤالك وسيصل لمن يصبح متاحاً.' : 'No tutor is ready right now. Send your question; it reaches whoever becomes available.';
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(children: [
+            Icon(r.ready > 0 ? Icons.circle : Icons.schedule_rounded, size: r.ready > 0 ? 10 : 18, color: r.ready > 0 ? AppColors.success : AppColors.text2),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, key: const Key('live-ready-line'), style: const TextStyle(color: AppColors.text2))),
+          ]),
+        );
+      },
+    );
+  }
+
   Widget _compose(BuildContext context) {
     final app = context.read<AppState>();
     return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
@@ -209,6 +247,8 @@ class _LiveHelpScreenState extends State<LiveHelpScreen> with SingleTickerProvid
             onSelected: (_) => setState(() => _subject = s.id),
           ),
       ]),
+      // Batch 10 (14.7): tutors ready now, or when the next duty hours start
+      _readyLine(context, app),
       const SizedBox(height: 18),
       TextField(controller: _text, maxLines: 4, maxLength: 400, decoration: InputDecoration(hintText: context.tr('live_hint'))),
       const SizedBox(height: 6),

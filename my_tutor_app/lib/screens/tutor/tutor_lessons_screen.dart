@@ -8,6 +8,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../shared/classroom_screen.dart';
 import '../student/lessons_screen.dart';
+import 'lesson_report_screen.dart';
 
 /// Tutor lessons: add lesson link, start classroom, mark delivered, report student no-show.
 class TutorLessonsScreen extends StatelessWidget {
@@ -108,25 +109,8 @@ class TutorLessonsScreen extends StatelessWidget {
   }
 
   Future<void> _summary(BuildContext context, AppState app, Lesson l) async {
-    final ar = context.isAr;
-    final ctl = TextEditingController(text: l.summary);
-    final text = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(ar ? 'ملخص الدرس' : 'Lesson summary'),
-        content: TextField(
-          controller: ctl,
-          maxLines: 6,
-          maxLength: 2000,
-          decoration: InputDecoration(hintText: ar ? 'ماذا درستم؟ ما الواجب؟ ما الخطوة القادمة؟' : 'What did you cover? Homework? Next step?'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(ar ? 'إلغاء' : 'Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: Text(ar ? 'إرسال للطالب' : 'Send to the student')),
-        ],
-      ),
-    );
-    if (text != null && text.trim().isNotEmpty) await app.saveLessonSummary(l, text);
+    // Batch 10: a full screen with the participation numbers and, when on, the AI draft.
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => LessonReportScreen(lesson: l)));
   }
 
   void _addLink(BuildContext context, AppState app, Lesson l) {

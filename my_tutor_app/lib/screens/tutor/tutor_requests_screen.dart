@@ -37,7 +37,7 @@ class _TutorRequestsScreenState extends State<TutorRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final items = app.tutorAvailable ? app.liveRequests : <LiveRequest>[];
+    final items = app.liveHelpOn ? app.liveRequests : <LiveRequest>[]; // batch 10: on duty counts too
 
     return SafeArea(
       child: MaxWidth(

@@ -43,6 +43,8 @@ import '../services/call_window.dart';
 import '../services/app_font.dart';
 import '../services/push_open.dart';
 import '../services/debounce.dart';
+import '../services/batch10_backend.dart';
+import '../services/duty_hours.dart' as duty;
 import '../services/cancel_rule.dart';
 import '../screens/shared/chat_logic.dart' show placeFailedByTime;
 import '../services/password_rules.dart';
@@ -182,6 +184,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final List<Lesson> tutorLessons = DarsConfig.live ? <Lesson>[] : MockData.tutorLessons();
   final List<LiveRequest> liveRequests = DarsConfig.live ? <LiveRequest>[] : MockData.liveRequests();
   bool tutorAvailable = !DarsConfig.live;
+
+  /// Batch 10 (14.7): «ساعات المناوبة», weekly duty hours for live help (the tutor's own clock).
+  List<WorkPeriod> dutyHours = const [];
+
+  /// When do-not-disturb ends (null = not running).
+  DateTime? dndUntil;
+
+  /// I am inside one of my duty periods now.
+  bool get onDutyNow => duty.onDutyAt(dutyHours, DateTime.now());
+
+  /// Live-help requests reach me now: "available" is on, or I am on duty, and do-not-disturb is not running.
+  bool get liveHelpOn => duty.liveHelpOn(switchedOn: tutorAvailable, onDuty: onDutyNow, dndUntil: dndUntil, now: DateTime.now());
+
+  /// Batch 10 (14.5): the AI first draft of the lesson report is switched on by the Dars team (setting
+  /// 'ai_report_enabled'); then each person may say yes for themselves.
+  bool aiReportEnabled = false;
+  bool aiReportOk = false;
   int dndHours = 0;
   bool instantBooking = true;
   bool packagesEnabled = true;
@@ -628,6 +647,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {}
     final dnd = tp['dnd_until'] == null ? null : Backend.time(tp['dnd_until']);
     tutorAvailable = tp['available_now'] == true && (dnd == null || dnd.isBefore(DateTime.now()));
+    dndUntil = dnd != null && dnd.isAfter(DateTime.now()) ? dnd : null;
     instantBooking = tp['instant_booking'] != false;
     packagesEnabled = ((tp['max_package_discount'] as num?) ?? 0) > 0;
     final pd = tp['package_discounts'];
@@ -647,6 +667,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           WorkPeriod((x['weekday'] as num).toInt(), WorkPeriod.parse('${x['start_time']}'), WorkPeriod.parse('${x['end_time']}')),
       ];
     } catch (_) {}
+    try {
+      dutyHours = [
+        for (final x in await _b.myDutyHours())
+          WorkPeriod((x['weekday'] as num).toInt(), WorkPeriod.parse('${x['start_time']}'), WorkPeriod.parse('${x['end_time']}')),
+      ];
+    } catch (_) {/* a server without batch 10: no duty hours */}
     final subjects = await _b.mySubjects();
     _me = Backend.tutorFromRow({...tp, 'id': _b.uid, 'full_name': name, 'subject_ids': subjects, 'avatar_url': avatarUrl});
     myTrialPrice = tp['trial_price'] == null ? null : (tp['trial_price'] as num).toDouble();
@@ -3744,7 +3770,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     tutorAvailable = v;
-    if (v) dndHours = 0;
+    if (v) {
+      dndHours = 0;
+      dndUntil = null;
+    }
     notifyListeners();
     if (live) _run(() => _b.rpc('set_availability', {'p_available': v, 'p_dnd_hours': 0}), reload: false);
   }
@@ -3755,6 +3784,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     dndHours = hours;
+    dndUntil = hours > 0 ? DateTime.now().add(Duration(hours: hours)) : null;
     tutorAvailable = hours == 0;
     notifyListeners();
     if (live) _run(() => _b.rpc('set_availability', {'p_available': hours == 0, 'p_dnd_hours': hours}), reload: false);
@@ -3816,6 +3846,71 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       _error(e);
       return false;
+    }
+  }
+
+  /// Batch 10 (14.7): saves the tutor's weekly duty hours for live help (an empty list = none).
+  Future<bool> saveDutyHours(List<WorkPeriod> periods) async {
+    final sorted = [...periods]..sort((a, b) => a.weekday != b.weekday ? a.weekday - b.weekday : a.start - b.start);
+    if (live) {
+      try {
+        await _b.setDutyHours(DateTime.now().timeZoneOffset.inMinutes, [
+          for (final p in sorted) {'weekday': p.weekday, 'start': WorkPeriod.hm(p.start), 'end': WorkPeriod.hm(p.end)},
+        ]);
+      } catch (e) {
+        _error(e);
+        return false;
+      }
+    }
+    dutyHours = sorted;
+    notifyListeners();
+    say(_t('تم حفظ ساعات المناوبة', 'Duty hours saved'));
+    return true;
+  }
+
+  /// Batch 10: how many tutors are ready for live help in this subject now, and when the next duty starts.
+  Future<({int ready, DateTime? nextDuty})?> liveHelpNow(String subject) async {
+    if (!live) return null;
+    try {
+      final r = await _b.liveHelpNow(subject);
+      final n = r['next_duty'];
+      return (ready: (r['ready'] as num?)?.toInt() ?? 0, nextDuty: n == null ? null : Backend.time(n));
+    } catch (_) {
+      return null; // a server without batch 10
+    }
+  }
+
+  /// Batch 10 (14.5): reads whether the AI report is switched on, and my own yes.
+  Future<void> loadAiReport() async {
+    if (!live) return;
+    try {
+      aiReportEnabled = (await _b.setting('ai_report_enabled')) == true;
+      if (aiReportEnabled) aiReportOk = await _b.myAiReportOk();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> setAiReportOk(bool ok) async {
+    final before = aiReportOk;
+    aiReportOk = ok;
+    notifyListeners();
+    if (!live) return;
+    try {
+      await _b.setAiReportOk(ok);
+    } catch (e) {
+      aiReportOk = before;
+      notifyListeners();
+      _error(e);
+    }
+  }
+
+  /// Batch 10: the tutor's report screen for one lesson (participation totals, the AI draft when on).
+  Future<Map<String, dynamic>?> lessonReportInfo(String lessonId) async {
+    if (!live) return null;
+    try {
+      return await _b.lessonReportInfo(lessonId);
+    } catch (_) {
+      return null; // a server without batch 10: the report screen shows only the summary
     }
   }
 
