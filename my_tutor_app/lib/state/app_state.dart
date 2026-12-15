@@ -17,6 +17,8 @@ import '../l10n.dart';
 import '../screens/shared/call_setup_screen.dart';
 import '../screens/shared/incoming_call_screen.dart';
 import '../screens/shared/live_call_screen.dart';
+import '../room/lesson_room_screen.dart' show LessonRoomScreen, RoomExit;
+import '../room/room_state.dart' show useLessonRoom;
 import '../screens/shared/notifications_screen.dart';
 import '../screens/shared/transfer_screens.dart';
 import '../services/call_logic.dart';
@@ -2982,7 +2984,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   String _nameOf(L n) => locale.languageCode == 'ar' ? n.ar : n.en;
 
   bool _inCall = false;
-  Route<void>? _callRoute; // 1.3: the open call screen, to tell a real call from a stale flag
+  Route<Object?>? _callRoute; // 1.3: the open call screen, to tell a real call from a stale flag
 
   /// Launch fixes (test 1c): the Windows window's X during a call or lesson — "Leave the lesson?".
   Future<CallCloseChoice> _askLeaveCall() async {
@@ -3055,7 +3057,25 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     try {
       // fetched while the call opens (no wait): the call is told when the lesson time is over
       final window = _roomWindow(room).catchError((_) => null);
-      final route = MaterialPageRoute<void>(
+      // Batch 7 (file 13): a booked lesson opens the lesson room (today's call inside it, with the board,
+      // files, video and timer around it). The Dars team can switch it off with the 'lesson_room' setting;
+      // «فتح المكالمة العادية» in the room comes back here and opens the normal call of the same lesson.
+      if (await _lessonRoomOn(room)) {
+        final roomRoute = MaterialPageRoute<Object?>(
+          fullscreenDialog: true,
+          builder: (_) => LessonRoomScreen(
+            room: room,
+            video: video,
+            iAmTutor: role == UserRole.tutor,
+            peerName: peer,
+            myName: name,
+            callWindow: window,
+          ),
+        );
+        _callRoute = roomRoute;
+        if (await nav.push(roomRoute) != RoomExit.normalCall) return;
+      }
+      final route = MaterialPageRoute<Object?>(
         fullscreenDialog: true,
         builder: (_) => LiveCallScreen(room: room, video: video, peerName: peer, myName: name, outgoing: outgoing, direct: direct, callWindow: window),
       );
@@ -3076,6 +3096,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       }
       Ringer.callEnded(); // the app stops showing over the lock screen
     }
+  }
+
+  /// Batch 7: lesson rooms open the new room unless the Dars team switched it off (asked each time; a slow or
+  /// failed answer keeps the room on, and the room itself has «فتح المكالمة العادية»).
+  Future<bool> _lessonRoomOn(String room) async {
+    if (!live || !room.startsWith('lesson-')) return false;
+    Object? setting;
+    try {
+      setting = await _b.setting('lesson_room').timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    return useLessonRoom(room, setting: setting);
   }
 
   /// Calls the other person in a chat: sends them a "join call" message (and a pop-up if their app is open),
