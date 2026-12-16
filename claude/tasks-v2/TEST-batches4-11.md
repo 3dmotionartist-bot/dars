@@ -46,7 +46,7 @@ In the Devices column: **2** = needs two devices at once, **3** = three devices,
 4. Group J: **the 30-minute lesson** (all lesson-room tests in one lesson).
 5. Groups K and Q right after the lesson (20 min).
 6. Group M: a second short lesson with the same pair (15 min).
-7. Groups O and P (30 min). H.12 / K.13 the next day (24-hour reminders).
+7. Groups O and P (30 min). K.13 the next day (24-hour reminder).
 
 ---
 
