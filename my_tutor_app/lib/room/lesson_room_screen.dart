@@ -108,6 +108,7 @@ class LessonRoomScreen extends StatefulWidget {
 
 class _LessonRoomScreenState extends State<LessonRoomScreen> {
   final _callKey = GlobalKey();
+  bool _handingOver = false; // Session 1 (1): the normal call is opening
   late final Widget _call;
   late final RoomLink _link;
   late final ScreenShareLink _share;
@@ -917,7 +918,12 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         ],
       ),
     );
-    if (ok == true && mounted) Navigator.of(context).pop(RoomExit.normalCall);
+    if (ok != true || !mounted) return;
+    // Session 1 (1): end the room's call and free the camera first; the normal call opened while the room still
+    // held it ("Camera error: 2") and the tablet hung on «جارٍ التحضير…».
+    setState(() => _handingOver = true);
+    await LiveCallScreen.endIn(_callKey);
+    if (mounted) Navigator.of(context).pop(RoomExit.normalCall);
   }
 
   @override
@@ -1194,9 +1200,13 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           else
             TextButton.icon(
               key: const Key('room-normal-call'),
-              onPressed: _openNormalCall,
+              onPressed: _handingOver ? null : _openNormalCall,
               icon: const Icon(Icons.call_rounded, color: Color(0xFFFFD48A), size: 18),
-              label: Text(ar ? 'فتح المكالمة العادية' : 'Open the normal call', style: const TextStyle(color: Color(0xFFFFD48A))),
+              label: Text(
+                  _handingOver
+                      ? (ar ? 'جارٍ فتح المكالمة العادية…' : 'Opening the normal call…')
+                      : (ar ? 'فتح المكالمة العادية' : 'Open the normal call'),
+                  style: const TextStyle(color: Color(0xFFFFD48A))),
             ),
           // batch 11 (14.8): the tutor starts a game (after «open the normal call» so it never hides it)
           if (_leader && _view.gameId.isEmpty && _tab != RoomTab.game)

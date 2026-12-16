@@ -128,7 +128,9 @@ object LessonAlarm {
             val code = reminderId(lesson, kind)
             val pi = pending(c, code, mapOf(
                 "id" to code.toString(), "title" to (a["title"]?.toString() ?: "Dars"),
-                "body" to (a["body"]?.toString() ?: ""), "sound" to sound,
+                "body" to (a["body"]?.toString() ?: ""),
+                // Session 1 (6): the start ring has its own sound (the ring sound); reminders use [sound].
+                "sound" to (a["sound"]?.toString()?.takeIf { it.isNotEmpty() } ?: sound),
             )) ?: continue
             try {
                 if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {

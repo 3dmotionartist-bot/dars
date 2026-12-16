@@ -4,7 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show DeviceOrientation, SystemChrome;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -79,7 +79,30 @@ class LiveCallScreen extends StatefulWidget {
 
   @override
   State<LiveCallScreen> createState() => _LiveCallScreenState();
+
+  /// Session 1 (1): set while a call screen frees the camera and the microphone. A new call waits for it
+  /// before it asks for the camera: asked too early, the camera is still held ("Camera error: 2") and the
+  /// tablet hung on «جارٍ التحضير…».
+  static Future<void> _mediaFree = Future<void>.value();
+
+  /// For tests: a call that is still freeing the camera until [f] completes.
+  @visibleForTesting
+  static void debugHoldMedia(Future<void> f) => _mediaFree = f;
+
+  /// Waits until the last call screen has let go of the camera and microphone (at most [max]).
+  static Future<void> waitMediaFree({Duration max = const Duration(seconds: 4)}) =>
+      _mediaFree.timeout(max, onTimeout: () {});
+
+  /// Session 1 (1): the lesson room's call ends here before the normal call opens: says goodbye to the other
+  /// person and frees the camera and microphone, then returns (at most [max]).
+  static Future<void> endIn(GlobalKey key, {Duration max = const Duration(seconds: 4)}) async {
+    final st = key.currentState;
+    if (st is _LiveCallScreenState) await st._endForHandOver().timeout(max, onTimeout: () {});
+  }
 }
+
+/// Session 1 (1): how long a new call waits for the camera before it carries on as a voice call.
+const cameraWait = Duration(seconds: 12);
 
 enum _Phase { starting, waiting, connecting, connected, reconnecting, failed, noAnswer, declined, denied, offline, full, ended }
 
@@ -245,6 +268,9 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     const audio = {'echoCancellation': true, 'noiseSuppression': true, 'autoGainControl': true};
     // Batch 4 (12.5): the camera / microphone picked on the check screen; if it is gone, the usual ones.
     final choice = await MediaChoice.load();
+    // Session 1 (1): the call that was open before (the lesson room's) may still be freeing the camera.
+    await LiveCallScreen.waitMediaFree();
+    if (!mounted) return;
     Map<String, dynamic> videoBase() => {
           'facingMode': 'user',
           'width': {'ideal': (_capHeight * 4 / 3).round()},
@@ -257,18 +283,18 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
           'audio': choice.audio(audio),
           // Camera at most 640×480 at 24 frames a second by default ("ideal": phones pick the nearest they have).
           'video': widget.video ? choice.video(videoBase()) : false,
-        });
+        }).timeout(cameraWait); // Session 1 (1): a camera that never answers is not a screen stuck on «جارٍ التحضير…»
       } catch (e) {
         if (choice.cameraId.isEmpty && choice.micId.isEmpty) rethrow;
         _note('media-choice', e);
-        _stream = await navigator.mediaDevices.getUserMedia({'audio': audio, 'video': widget.video ? videoBase() : false});
+        _stream = await navigator.mediaDevices.getUserMedia({'audio': audio, 'video': widget.video ? videoBase() : false}).timeout(cameraWait);
       }
     } catch (e) {
       _note('media', e);
       if (widget.video) {
         // D4: the camera is busy, broken or not allowed — continue as a voice call instead of failing.
         try {
-          _stream = await navigator.mediaDevices.getUserMedia({'audio': audio, 'video': false});
+          _stream = await navigator.mediaDevices.getUserMedia({'audio': audio, 'video': false}).timeout(cameraWait);
           _videoFallback = true;
         } catch (e2) {
           _note('media', e2);
@@ -1643,7 +1669,29 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
       ]);
 
-  Future<void> _cleanup() async {
+  /// Session 1 (1): the room hands over to the normal call: end this one now and wait until it is free.
+  Future<void> _endForHandOver() async {
+    if (!_closing) {
+      _endedUnanswered();
+      _send('bye', {});
+    }
+    _closing = true;
+    _phase = _Phase.ended;
+    await _cleanup();
+  }
+
+  bool _cleaned = false;
+  Future<void> _cleanup() {
+    if (_cleaned) return LiveCallScreen._mediaFree;
+    _cleaned = true;
+    final done = Completer<void>();
+    LiveCallScreen._mediaFree = done.future;
+    return _cleanupNow().whenComplete(() {
+      if (!done.isCompleted) done.complete();
+    });
+  }
+
+  Future<void> _cleanupNow() async {
     _flush?.cancel();
     _drip?.cancel();
     _qualityTimer?.cancel();

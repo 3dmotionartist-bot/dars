@@ -50,6 +50,7 @@ import '../services/batch10_backend.dart';
 import '../services/ai_draft.dart';
 import '../services/duty_hours.dart' as duty;
 import '../services/cancel_rule.dart';
+import '../services/reminder_plan.dart' show nextUpcomingLesson;
 import '../screens/shared/chat_logic.dart' show placeFailedByTime;
 import '../services/password_rules.dart';
 import '../services/url_fragment.dart';
@@ -612,6 +613,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(loadAgeChanges()); // Batch 3 (3.3)
       await _loadLessons();
       // Batch 4 (6.2): the alarms before each lesson, planned again with the newest lessons.
+      LocalAlarms.onStart = offerLessonStart; // Session 1 (6)
       unawaited(LocalAlarms.plan(role == UserRole.tutor ? tutorLessons : lessons, ar: locale.languageCode == 'ar'));
       await _loadConversations();
       if (role == UserRole.tutor) {
@@ -1474,12 +1476,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           if (data is Map && data['type'] == 'missed_call') _ringCancelled('${data['room'] ?? ''}');
           // Batch 4 (12.1, 6.2): a nudge, or a lesson that starts now, rings here too (push skips an open app).
           if (data is Map && (data['type'] == 'nudge' || data['type'] == 'lesson_start') && (data['urgent'] == true || data['urgent'] == 'true')) {
-            unawaited(LocalAlarms.alert(
-              title: _t(n.title.ar, n.title.en),
-              body: _t(n.body.ar, n.body.en),
-              key: '${data['lesson_id'] ?? ''}${data['type']}${data['by_user'] ?? ''}',
-              open: data['type'] == 'nudge' ? 'notifications' : 'lessons',
-            ));
+            final lessonId = '${data['lesson_id'] ?? ''}';
+            // Session 1 (6): the phone already rings for the start by itself (a planned alarm): don't ring twice.
+            if (!(data['type'] == 'lesson_start' && LocalAlarms.plannedHere(lessonId, 'start'))) {
+              unawaited(LocalAlarms.alert(
+                title: _t(n.title.ar, n.title.en),
+                body: _t(n.body.ar, n.body.en),
+                key: '$lessonId${data['type']}${data['by_user'] ?? ''}',
+                open: data['type'] == 'nudge' ? 'notifications' : 'lessons',
+              ));
+            }
+            // Session 1 (6): a lesson that starts now gets a box with Join, not only a line at the bottom.
+            if (data['type'] == 'lesson_start') offerLessonStart(lessonId);
           }
           // With push on, the phone shows it itself (also when the app is closed): don't show it twice.
           if ((!_onScreen || kIsWeb) && !_pushReady && _deskAllows(data is Map && data['type'] == 'reminder' ? DeskEvent.reminder : DeskEvent.notification)) {
@@ -2478,6 +2486,50 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Session 1 (6): "your lesson starts now" as a box with Join (web, Windows and an open phone app), once per
+  /// lesson. Nothing when the lesson is not one of mine, has ended, or waits for the tutor's answer.
+  final Set<String> _startOffered = {};
+  Lesson? lessonToRing(String lessonId) {
+    if (lessonId.isEmpty || _startOffered.contains(lessonId)) return null;
+    final now = DateTime.now();
+    for (final l in [...lessons, ...tutorLessons]) {
+      if (l.id != lessonId) continue;
+      if (l.status != LessonStatus.upcoming || l.awaitingTutor || !l.online) return null;
+      if (!l.start.add(Duration(minutes: l.minutes)).isAfter(now)) return null;
+      return l;
+    }
+    return null;
+  }
+
+  void offerLessonStart(String lessonId) {
+    final l = lessonToRing(lessonId);
+    final ctx = navigatorKey.currentContext;
+    if (l == null || ctx == null || !ctx.mounted) return;
+    _startOffered.add(lessonId);
+    final who = role == UserRole.tutor ? l.studentName : l.tutor.name;
+    showDialog<void>(
+      context: ctx,
+      builder: (d) => AlertDialog(
+        key: const Key('lesson-start-ring'),
+        icon: const Icon(Icons.notifications_active_rounded, color: Color(0xFF0E8F7E), size: 44),
+        title: Text(_t('درسك يبدأ الآن', 'Your lesson starts now'), textAlign: TextAlign.center),
+        content: Text(_t('الدرس مع ${who.ar}', 'Lesson with ${who.en}'), textAlign: TextAlign.center),
+        actionsAlignment: MainAxisAlignment.spaceEvenly,
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(_t('ليس الآن', 'Not now'))),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.pop(d);
+              joinLesson(l);
+            },
+            icon: const Icon(Icons.videocam_rounded),
+            label: Text(_t('دخول الدرس', 'Join')),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Set by the shells: pushes the chat screen for a conversation.
   void Function(Conversation c)? openChatRoute;
 
@@ -2552,10 +2604,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   int get unreadMessages => conversations.fold(0, (s, c) => s + c.unread);
   int get unreadNotifications => notifications.where((n) => !n.read).length;
 
-  Lesson? get nextLesson {
-    final up = lessons.where((l) => l.status == LessonStatus.upcoming).toList()..sort((a, b) => a.start.compareTo(b.start));
-    return up.isEmpty ? null : up.first;
-  }
+  Lesson? get nextLesson => nextUpcomingLesson(lessons, DateTime.now()); // Session 1 (11)
 
   /// Books a single lesson or buys a package. Returns the new lesson (single) or null (package).
   /// Live mode throws a readable error if the server refuses (slot taken, tutor unavailable…).
@@ -2736,6 +2785,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     walletBalance += l.price;
     transactions.insert(0, WalletTx(L('استرداد ${l.id}', 'Refund ${l.id}'), l.price, DateTime.now(), const L('مسترد', 'Refunded')));
     notifyListeners();
+  }
+
+  /// Session 1 (2): the tutor answers a booking request. Accept confirms it; decline gives the student
+  /// all their money back (the server does both, and tells the student).
+  Future<bool> answerBookingRequest(Lesson l, {required bool accept, String reason = ''}) async {
+    if (!live) {
+      l.awaitingTutor = false;
+      if (!accept) l.status = LessonStatus.cancelled;
+      notifyListeners();
+      return true;
+    }
+    return _run(
+      () => _b.rpc('answer_booking_request', {'p_lesson': l.id, 'p_accept': accept, 'p_reason': reason.trim()}),
+      ok: accept
+          ? (Money.arabic ? 'قبلت الحجز، وأُبلغ الطالب.' : 'Booking accepted. The student has been told.')
+          : (Money.arabic ? 'رفضت الحجز، وأُعيد المبلغ كاملاً إلى الطالب.' : 'Booking declined. The student gets all their money back.'),
+    );
   }
 
   /// "Complete payment" on a booking that waits for payment: opens the transfer + receipt screens.
@@ -3185,6 +3251,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         );
         _callRoute = roomRoute;
         if (await nav.push(roomRoute) != RoomExit.normalCall) return;
+        await LiveCallScreen.waitMediaFree(); // Session 1 (1): the room's call has let go of the camera
       }
       final route = MaterialPageRoute<Object?>(
         fullscreenDialog: true,

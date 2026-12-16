@@ -17,7 +17,9 @@ class TutorLessonsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final up = app.tutorLessons.where((l) => l.status == LessonStatus.upcoming).toList()..sort((a, b) => a.start.compareTo(b.start));
+    // Session 1 (2): requests waiting for an answer come first.
+    final up = app.tutorLessons.where((l) => l.status == LessonStatus.upcoming).toList()
+      ..sort((a, b) => a.awaitingTutor != b.awaitingTutor ? (a.awaitingTutor ? -1 : 1) : a.start.compareTo(b.start));
     final past = app.tutorLessons.where((l) => l.status != LessonStatus.upcoming).toList();
 
     return DefaultTabController(
@@ -48,6 +50,8 @@ class TutorLessonsScreen extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Column(children: [
                               LessonCard(lesson: l, tutorView: true),
+                              // Session 1 (2): a request waits for Accept / Decline on its card; nothing to join yet.
+                              if (!l.awaitingTutor) ...[
                               const SizedBox(height: 6),
                               Wrap(spacing: 8, runSpacing: 8, children: [
                                 ElevatedButton.icon(
@@ -78,6 +82,7 @@ class TutorLessonsScreen extends StatelessWidget {
                                   label: Text(context.tr('student_no_show')),
                                 ),
                               ]),
+                              ],
                             ]),
                           ),
                       ]),

@@ -106,6 +106,18 @@ ok((app.match(/lib_rule: "/g) || []).length === 2 && (app.match(/t_teach_item: "
   ok(items.some((x) => x.library === "pending") && items.some((x) => !x.owner_id) && items.some((x) => x.reports > 0),
     "…the demo shows an item in each list");
 }
+// Session 1 (12): the TURN password is never written into the page
+ok(/\["turn_credential", "s_turn_pass", "secret"\]/.test(app) && /kind === "secret"/.test(app)
+  && /type="password" autocomplete="new-password" dir="ltr" value=""/.test(app) && /case "secret-replace"/.test(app),
+  "Session 1 (12): Settings shows the TURN password only as set / not set, with a Replace button and an empty field");
+ok(/if \(kind === "secret"\) \{ if \(!el\.hidden && el\.value\.trim\(\)\) out\[key\] = el\.value\.trim\(\); return; \}/.test(app),
+  "…Save keeps the old password unless Replace was pressed and a new one typed");
+ok((app.match(/secret_replace: "/g) || []).length === 2, "…with Arabic and English labels");
+{
+  // render check: the value never appears in the settings HTML
+  const m = app.match(/const input = kind === "secret"\n\s*\? (`[\s\S]*?`)\n\s*\+ (`[\s\S]*?`)\n\s*\+ (`[\s\S]*?`)\n/);
+  ok(m && !/\$\{[^}]*\bv\b(?!\s*\?)[^}]*\}/.test(m[2]) && !m.slice(1).join("").includes("esc(v"), "…the HTML for it never uses the stored value");
+}
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
 console.log(`${n} dashboard checks passed`);

@@ -417,7 +417,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 const Icon(Icons.verified_rounded, color: AppColors.success),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(ar ? 'سيُدفع الحجز كاملاً من رصيدك ويتأكد فوراً.' : 'Paid in full from your credit — confirmed right away.',
+                  child: Text(bookingPaidText(ar, instant: _t.instantBooking),
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ]),
@@ -434,7 +434,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
-                Text(ar ? 'اشحن رصيدك ثم احجز، فيتأكد الحجز فوراً.' : 'Add credit, then book — the booking is confirmed right away.',
+                Text(bookingTopUpText(ar, instant: _t.instantBooking),
                     style: const TextStyle(color: AppColors.text2, fontSize: 13.5)),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
@@ -661,6 +661,9 @@ class BookingSuccessScreen extends StatelessWidget {
     final app = context.read<AppState>();
     final st = start;
     final booked = !awaitingPayment && !isPackage && st != null;
+    // Session 1 (2): this tutor accepts each booking first; the lesson is not confirmed yet.
+    final request = !awaitingPayment && !isPackage && !tutor.instantBooking;
+    final ar = context.isAr;
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -683,9 +686,17 @@ class BookingSuccessScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 22),
-              Text(context.tr(awaitingPayment ? 'reserved_t' : 'success_t'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+              Text(request ? (ar ? 'تم إرسال طلب الحجز' : 'Booking request sent') : context.tr(awaitingPayment ? 'reserved_t' : 'success_t'),
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
-              Text(context.tr(awaitingPayment ? 'reserved_b' : 'success_b'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.text2, height: 1.6)),
+              Text(
+                  request
+                      ? (ar
+                          ? 'سنخبرك عندما يقبل المعلّم. المبلغ محجوز من رصيدك ويعود كاملاً إذا رفض أو لم يردّ.'
+                          : "We'll tell you when the tutor accepts. The amount is held from your credit and comes back in full if they decline or don't answer.")
+                      : context.tr(awaitingPayment ? 'reserved_b' : 'success_b'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.text2, height: 1.6)),
               if (booked) ...[
                 const SizedBox(height: 16),
                 BookedCountdown(start: st),
@@ -901,3 +912,15 @@ class _BookedCountdownState extends State<BookedCountdown> {
     );
   }
 }
+
+/// Session 1 (2): what happens after paying from the balance. A tutor who approves first must accept;
+/// until then the money is held, and it all comes back if they decline or don't answer.
+String bookingPaidText(bool ar, {required bool instant}) => instant
+    ? (ar ? 'سيُدفع الحجز كاملاً من رصيدك ويتأكد فوراً.' : 'Paid in full from your credit — confirmed right away.')
+    : (ar
+        ? 'يُحجز المبلغ من رصيدك، ويتأكد الدرس عندما يقبله المعلّم. إذا رفض أو لم يردّ يعود المبلغ كاملاً.'
+        : 'The amount is held from your credit. The lesson is confirmed when the tutor accepts; if they decline or don\'t answer, it all comes back.');
+
+String bookingTopUpText(bool ar, {required bool instant}) => instant
+    ? (ar ? 'اشحن رصيدك ثم احجز، فيتأكد الحجز فوراً.' : 'Add credit, then book — the booking is confirmed right away.')
+    : (ar ? 'اشحن رصيدك ثم احجز، ويتأكد الحجز عندما يقبله المعلّم.' : 'Add credit, then book — the booking is confirmed when the tutor accepts.');

@@ -926,6 +926,9 @@ class Backend {
       summary: '${r['summary'] ?? ''}',
       firstRefunded: r['first_refund_at'] != null,
       rescheduleCount: _int(r['reschedule_count']),
+      // Session 1 (2): the server holds the booking until the tutor accepts (older servers send nothing).
+      awaitingTutor: status == 'confirmed' && r['awaiting_tutor'] == true,
+      approvalDeadline: r['approval_deadline'] == null ? null : time(r['approval_deadline']),
     );
   }
 

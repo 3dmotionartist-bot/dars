@@ -34,8 +34,9 @@ grep -n "minSdk" android/app/build.gradle* || true
 # Dars' own Android code (android_src/): MainActivity, notifications, call service, push service, decline button.
 K=android/app/src/main/kotlin/com/dars/my_tutor_app
 cp android_src/*.kt "$K/"
+# Session 1 (1): swiping Dars away ends the call (the service stops with the app, even if the app hangs).
 grep -q '.CallService' "$M" || \
-  sed -i 's#</application>#    <service android:name=".CallService" android:exported="false" android:foregroundServiceType="microphone|camera|mediaProjection"/>\n    </application>#' "$M"
+  sed -i 's#</application>#    <service android:name=".CallService" android:exported="false" android:stopWithTask="true" android:foregroundServiceType="microphone|camera|mediaProjection"/>\n    </application>#' "$M"
 grep -q '.DarsMessagingService' "$M" || \
   sed -i 's#</application>#    <service android:name=".DarsMessagingService" android:exported="false">\n            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>\n        </service>\n    </application>#' "$M"
 grep -q '.CallActionReceiver' "$M" || \
