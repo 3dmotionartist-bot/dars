@@ -73,7 +73,8 @@ void main() {
         _lesson('e', now.subtract(const Duration(hours: 1))), // past
       ];
       final plan = planAlarms(lessons, const ReminderSettings(), now, ar: false);
-      expect(plan.map((p) => '${p.lessonId}:${p.kind}').toList(), ['b:10m', 'a:24h', 'a:1h', 'a:10m']);
+      // Session 1 (6): plus the start ring of each lesson, at its start time.
+      expect(plan.map((p) => '${p.lessonId}:${p.kind}').toList(), ['b:10m', 'b:start', 'a:24h', 'a:1h', 'a:10m', 'a:start']);
       expect(plan.first.body, 'Your Math lesson starts in 10 minutes');
       expect(plan.first.at, now.add(const Duration(minutes: 20)));
       expect(plan.first.toMap()['at'], now.add(const Duration(minutes: 20)).millisecondsSinceEpoch);
@@ -81,9 +82,9 @@ void main() {
 
     test('none when the alarm or the reminders are off, and the person\'s own times are used', () {
       final lessons = [_lesson('a', now.add(const Duration(hours: 3)))];
-      expect(planAlarms(lessons, const ReminderSettings(alarmOn: false), now, ar: false), isEmpty);
+      expect(planAlarms(lessons, const ReminderSettings(alarmOn: false, startRing: false), now, ar: false), isEmpty);
       expect(planAlarms(lessons, const ReminderSettings(reminders: false), now, ar: false), isEmpty);
-      final mine = planAlarms(lessons, const ReminderSettings(minutes: [120, 15]), now, ar: true);
+      final mine = planAlarms(lessons, const ReminderSettings(minutes: [120, 15], startRing: false), now, ar: true);
       expect(mine.map((p) => p.kind).toList(), ['120m', '15m']);
       expect(mine.first.title, 'تذكير بالدرس');
     });

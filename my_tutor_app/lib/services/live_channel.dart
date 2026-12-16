@@ -21,6 +21,10 @@ import 'package:supabase/supabase.dart'
 
 enum LiveMode { both, fallback }
 
+/// Session 1 (3): the name each channel is opened under. The private one is "priv:<topic>" (the server's
+/// realtime_can_join reads the same rules from it); the public one keeps the name older builds know.
+String channelName(String topic, String which) => which == 'private' ? 'priv:$topic' : topic;
+
 /// The id added to each message so that a message heard on both channels is passed on once.
 const liveIdKey = '_m';
 
@@ -140,7 +144,9 @@ class LiveChannel {
 
   void _open(String which) {
     if (_closed || _chs.containsKey(which)) return;
-    var ch = _db.channel(topic, opts: RealtimeChannelConfig(self: self, private: which == 'private'));
+    // Session 1 (3): the private channel has its own name. Two channels with the same name on one connection
+    // replace each other on the server (the second join closes the first), so only "public" stayed open.
+    var ch = _db.channel(channelName(topic, which), opts: RealtimeChannelConfig(self: self, private: which == 'private'));
     for (final (event, cb) in _broadcast) {
       ch = ch.onBroadcast(event: event, callback: (m) {
         if (_merge.firstTime(m)) cb(m);

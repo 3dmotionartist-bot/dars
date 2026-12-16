@@ -58,7 +58,8 @@
       s_support: "واتساب الدعم", s_support_h: "يظهر في التطبيق والموقع",
       s_turn_urls: "خادم ترحيل المكالمات (TURN) — الروابط", s_turn_urls_h: "يجعل مكالمات الفيديو تعمل على بيانات الجوال. مثال: turn:global.relay.metered.ca:80, turns:global.relay.metered.ca:443?transport=tcp",
       s_turn_user: "TURN — اسم المستخدم", s_turn_user_h: "من حسابك المجاني في Metered أو Cloudflare",
-      s_turn_pass: "TURN — كلمة المرور (credential)", s_turn_pass_h: "تُرسل للتطبيق عند المكالمة فقط",
+      s_turn_pass: "TURN — كلمة المرور (credential)", s_turn_pass_h: "تُرسل للتطبيق عند المكالمة فقط. لا تظهر هنا أبداً: اضغط «استبدال» لكتابة كلمة جديدة.",
+      secret_set: "محفوظة ✓", secret_not_set: "غير محفوظة", secret_replace: "استبدال", secret_new: "كلمة المرور الجديدة",
       s_guarantee: "ضمان الساعة الأولى", s_guarantee_h: "استرداد كامل عند عدم الرضا",
       s_font: "خط التطبيق", s_font_h: "يُطبَّق عند فتح التطبيق في المرة التالية.", s_curricula: "المناهج المعروضة", s_curricula_h: "المنهج غير المحدَّد يختفي من التسجيل والبحث، ويبقى عند من اختاره من قبل.",
       pw_show: "إظهار كلمة المرور", pw_hide: "إخفاء كلمة المرور", age_changes: "تغيير سنة الميلاد (من أقل من 18 إلى 18+)", age_from_to: "من → إلى", age_waits_for: "بانتظار", age_by_parent: "وليّ الأمر (لم يقرّر بعد)", age_by_admin: "فريق درس", age_refuse_q: "تبقى سنة الميلاد القديمة ويُبلَّغ المستخدم.", parent: "وليّ الأمر",
@@ -137,7 +138,8 @@
       s_support: "Support WhatsApp", s_support_h: "Shown in the app and website",
       s_turn_urls: "Call relay (TURN) server URLs", s_turn_urls_h: "Makes video calls work on mobile data. Example: turn:global.relay.metered.ca:80, turns:global.relay.metered.ca:443?transport=tcp",
       s_turn_user: "TURN username", s_turn_user_h: "From your free Metered or Cloudflare account",
-      s_turn_pass: "TURN credential", s_turn_pass_h: "Sent to the app only when a call starts",
+      s_turn_pass: "TURN credential", s_turn_pass_h: "Sent to the app only when a call starts. Never shown here: press Replace to type a new one.",
+      secret_set: "Set ✓", secret_not_set: "Not set", secret_replace: "Replace", secret_new: "New password",
       s_guarantee: "First-hour guarantee", s_guarantee_h: "Full refund if not satisfied",
       s_font: "App font", s_font_h: "Used the next time the app is opened.", s_curricula: "Curricula offered", s_curricula_h: "An unticked curriculum disappears from sign-up and search, and stays for those who chose it before.",
       pw_show: "Show password", pw_hide: "Hide password", age_changes: "Year-of-birth changes (under 18 → 18+)", age_from_to: "From → to", age_waits_for: "Waiting for", age_by_parent: "Parent (not decided yet)", age_by_admin: "Dars team", age_refuse_q: "The old year stays and the user is told.", parent: "Parent",
@@ -817,7 +819,7 @@
     ["commission_rate", "s_commission", "pct"], ["vat_rate", "s_vat", "pct"], ["live_request_seconds", "s_live_seconds", "int"],
     ["live_max_tutors", "s_live_max", "int"], ["pending_payment_hours", "s_pending", "int"], ["referral_commission", "s_referral", "pct"],
     ["support_whatsapp", "s_support", "text"], ["first_hour_guarantee", "s_guarantee", "bool"],
-    ["turn_urls", "s_turn_urls", "text"], ["turn_username", "s_turn_user", "text"], ["turn_credential", "s_turn_pass", "text"],
+    ["turn_urls", "s_turn_urls", "text"], ["turn_username", "s_turn_user", "text"], ["turn_credential", "s_turn_pass", "secret"],
     ["top_up_min", "s_top_up_min", "num"], ["top_up_max", "s_top_up_max", "num"],
     ["pay_to_sham_cash", "s_pay_sham", "text", "s_pay_h"], ["pay_to_syriatel_cash", "s_pay_syriatel", "text", "s_pay_h"],
     ["pay_to_mtn_cash", "s_pay_mtn", "text", "s_pay_h"], ["pay_to_bank", "s_pay_bank", "text", "s_pay_h"],
@@ -867,7 +869,12 @@
       ${SETTINGS.map(([key, label, kind, help]) => {
         const v = s[key];
         const on = v === true || v === "true";
-        const input = kind === "font"
+        // Session 1 (12): a secret (TURN password) is never written on the page: only "set / not set" and Replace.
+        const input = kind === "secret"
+          ? `<div style="display:flex;gap:8px;align-items:center"><span class="pill ${v ? "good" : ""}" id="secret-state-${key}">${t(v ? "secret_set" : "secret_not_set")}</span>`
+            + `<input class="input" id="set-${key}" name="${key}" type="password" autocomplete="new-password" dir="ltr" value="" placeholder="${esc(t("secret_new"))}" hidden data-secret="1">`
+            + `<button class="btn" type="button" data-act="secret-replace" data-key="${esc(key)}">${t("secret_replace")}</button></div>`
+          : kind === "font"
           ? `<select class="input" id="set-${key}" name="${key}">${FONTS.map(([id, name]) => `<option value="${id}" ${fontName(v) === name ? "selected" : ""}>${name}</option>`).join("")}</select>${lastChange(key, fontName)}`
           : kind === "curricula"
           ? `${curriculaBoxes(key)}${lastChange(key)}`
@@ -1203,6 +1210,11 @@
       case "changes-no": ask({ title: t("reject_changes"), label: t("reject_reason"), confirm: t("reject_changes"), danger: true, required: true, run: (v) => act(() => api.reviewChanges(id, false, v), ["tutors"]) }); break;
       case "reject": ask({ title: t("reject"), label: t("reject_reason"), confirm: t("reject"), danger: true, required: true, run: (v) => act(() => api.verifyTutor(id, "rejected", v), ["tutors"]) }); break;
       case "block": act(() => api.setUserStatus(id, el.dataset.status), ["students", "tutors"]); break;
+      case "secret-replace": {
+        const inp = document.getElementById("set-" + el.dataset.key);
+        if (inp) { inp.hidden = false; inp.value = ""; inp.focus(); el.hidden = true; }
+        break;
+      }
       case "phone-lessons": {
         const list = phoneExceptions();
         const next = list.includes(String(id)) ? list.filter((x) => x !== String(id)) : [...list, String(id)];
@@ -1329,7 +1341,10 @@
           if (boxes.length) out[key] = boxes.filter((b) => !b.checked).map((b) => b.dataset.cur);
           return;
         }
-        const raw = document.getElementById("set-" + key).value;
+        const el = document.getElementById("set-" + key);
+        // a secret is sent only when Replace was pressed and a new value typed (blank = keep the old one)
+        if (kind === "secret") { if (!el.hidden && el.value.trim()) out[key] = el.value.trim(); return; }
+        const raw = el.value;
         out[key] = kind === "pct" ? Number(raw) / 100 : kind === "int" ? (parseInt(raw, 10) || 0) : kind === "num" ? (Number(raw) || 0) : (kind === "bool" || kind === "calls") ? raw === "true" : raw.trim();
       });
       if (!["off", "sms", "whatsapp"].includes(out.phone_signin)) out.phone_signin = "off";

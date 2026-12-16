@@ -81,7 +81,10 @@ class DarsMessagingService : FirebaseMessagingService() {
                 title, body, true, mapOf("dars_open" to "lessons"),
             )
             // Batch 4: a nudge, or a lesson that starts now, rings with the person's chosen sound.
-            else -> if (!open && (d["event"] == "nudge" || d["event"] == "lesson_start")) LessonAlarm.alert(
+            // Session 1 (6): the start of a lesson this phone already rings for by itself is not shown twice.
+            else -> if (d["event"] == "lesson_start" && LessonAlarm.planned(this, d["lesson_id"] ?: "", "start")) {
+                // the planned alarm rings at the start
+            } else if (!open && (d["event"] == "nudge" || d["event"] == "lesson_start")) LessonAlarm.alert(
                 this, 40000 + ((d["lesson_id"] ?: "") + (d["event"] ?: "") + (d["by_user"] ?: "")).hashCode().and(0xffff),
                 title, body, LessonAlarm.ringSound(this), if (d["event"] == "nudge") "notifications" else "lessons",
             ) else if (!open) DarsNotify.notice(

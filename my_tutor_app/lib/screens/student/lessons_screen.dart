@@ -163,6 +163,11 @@ class LessonsScreen extends StatelessWidget {
   }
 }
 
+/// Session 1 (2): the label of a booking the tutor has not answered yet.
+String awaitingLabel(bool ar, {required bool tutorView}) => tutorView
+    ? (ar ? 'طلب حجز: بانتظار ردّك' : 'Booking request: waiting for you')
+    : (ar ? 'بانتظار موافقة المعلّم' : 'Waiting for the tutor to accept');
+
 class LessonCard extends StatelessWidget {
   final Lesson lesson;
   final bool tutorView;
@@ -182,6 +187,8 @@ class LessonCard extends StatelessWidget {
     final (String st, Color sfg, Color sbg) = switch (l.state) {
       'no_show' => (context.isAr ? 'غياب' : 'No-show', AppColors.danger, AppColors.dangerSoft),
       'disputed' => (context.isAr ? 'قيد المراجعة' : 'Under review', const Color(0xFFB7791F), AppColors.accentSoft),
+      // Session 1 (2): a request the tutor has not answered yet
+      _ when l.awaitingTutor => (awaitingLabel(context.isAr, tutorView: tutorView), const Color(0xFFB7791F), AppColors.accentSoft),
       _ => (statusText, fg, bg),
     };
     final soon = l.status == LessonStatus.upcoming && l.start.difference(DateTime.now()).inMinutes < 60 * 6;
@@ -253,6 +260,18 @@ class LessonCard extends StatelessWidget {
     }
 
     switch (l.status) {
+      case LessonStatus.upcoming when l.awaitingTutor:
+        // Session 1 (2): nothing to join yet. The tutor accepts or declines; the student can wait, write or cancel.
+        if (tutorView) {
+          return [
+            btn(context.isAr ? 'قبول الحجز' : 'Accept', Icons.check_rounded, () => app.answerBookingRequest(l, accept: true), primary: true),
+            btn(context.isAr ? 'رفض' : 'Decline', Icons.close_rounded, () => _decline(context, app), color: AppColors.danger),
+          ];
+        }
+        return [
+          btn(context.tr('message_tutor'), Icons.chat_bubble_outline_rounded, chat),
+          btn(context.tr('cancel_lesson'), Icons.close_rounded, () => _confirmCancel(context, app), color: AppColors.danger),
+        ];
       case LessonStatus.upcoming:
         if (tutorView) {
           // Batch 9 (14.4): a task for the student to do before this lesson (one per lesson; giving it again changes it)
@@ -352,6 +371,37 @@ class LessonCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Session 1 (2): the tutor says no, with an optional reason the student sees.
+  Future<void> _decline(BuildContext context, AppState app) async {
+    final ar = context.isAr;
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(ar ? 'رفض الحجز؟' : 'Decline this booking?', style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(ar ? 'يعود المبلغ كاملاً إلى رصيد الطالب.' : 'The student gets all their money back.'),
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('decline-reason'),
+            controller: reason,
+            maxLength: 300,
+            decoration: InputDecoration(hintText: ar ? 'السبب (اختياري)' : 'Reason (optional)'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(context.tr('cancel'))),
+          TextButton(
+            onPressed: () => Navigator.pop(d, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: Text(ar ? 'رفض' : 'Decline'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await app.answerBookingRequest(lesson, accept: false, reason: reason.text);
   }
 
   void _confirmCancel(BuildContext context, AppState app) {

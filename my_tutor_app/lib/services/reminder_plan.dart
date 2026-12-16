@@ -117,18 +117,54 @@ class PlannedAlarm {
   final DateTime at;
   final String title;
   final String body;
-  const PlannedAlarm(this.lessonId, this.kind, this.at, this.title, this.body);
-  Map<String, dynamic> toMap() =>
-      {'lesson_id': lessonId, 'kind': kind, 'at': at.millisecondsSinceEpoch, 'title': title, 'body': body};
+  /// Session 1 (6): the sound of this alarm ('' = the reminder sound). The start ring uses the ring sound.
+  final String sound;
+  const PlannedAlarm(this.lessonId, this.kind, this.at, this.title, this.body, {this.sound = ''});
+  Map<String, dynamic> toMap() => {
+        'lesson_id': lessonId,
+        'kind': kind,
+        'at': at.millisecondsSinceEpoch,
+        'title': title,
+        'body': body,
+        if (sound.isNotEmpty) 'sound': sound,
+      };
+}
+
+/// Session 1 (11): the lesson for «درسك القادم»: the first confirmed lesson that has not ended yet. A lesson
+/// stays "confirmed" until someone marks it delivered, so the earliest one could be one that already finished.
+/// A booking the tutor has not accepted yet is not a lesson to join, so it is left out too.
+Lesson? nextUpcomingLesson(List<Lesson> lessons, DateTime now) {
+  Lesson? best;
+  for (final l in lessons) {
+    if (l.status != LessonStatus.upcoming || l.awaitingTutor) continue;
+    if (!l.start.add(Duration(minutes: l.minutes)).isAfter(now)) continue;
+    if (best == null || l.start.isBefore(best.start)) best = l;
+  }
+  return best;
 }
 
 /// The alarms of the coming week: one per reminder time per upcoming lesson, only those still ahead.
+/// Session 1 (6): plus a "lesson starts now" ring at the start (when the start ring is on), so a phone with Dars
+/// closed still rings: the server's push for it does not always reach a swiped-away app.
+/// A booking the tutor has not accepted yet gets no alarms.
 List<PlannedAlarm> planAlarms(List<Lesson> lessons, ReminderSettings s, DateTime now, {required bool ar}) {
-  if (!s.reminders || !s.alarmOn) return const [];
+  if (!s.reminders || (!s.alarmOn && !s.startRing)) return const [];
   final out = <PlannedAlarm>[];
   for (final l in lessons) {
-    if (l.status != LessonStatus.upcoming || l.id.isEmpty) continue;
+    if (l.status != LessonStatus.upcoming || l.id.isEmpty || l.awaitingTutor) continue;
     if (!l.start.isAfter(now) || l.start.isAfter(now.add(const Duration(days: 8)))) continue;
+    if (s.startRing && l.online) {
+      final subject = ar ? l.subject.ar : l.subject.en;
+      out.add(PlannedAlarm(
+        l.id,
+        'start',
+        l.start,
+        ar ? 'درسك يبدأ الآن' : 'Your lesson starts now',
+        ar ? 'درس $subject يبدأ الآن. افتح درس للدخول.' : 'Your $subject lesson starts now. Open Dars to join.',
+        sound: s.ringSound,
+      ));
+    }
+    if (!s.alarmOn) continue;
     for (final m in s.minutes) {
       final at = l.start.subtract(Duration(minutes: m));
       if (!at.isAfter(now)) continue;
@@ -150,7 +186,7 @@ List<PlannedAlarm> planAlarms(List<Lesson> lessons, ReminderSettings s, DateTime
 Lesson? getReadyLesson(List<Lesson> lessons, DateTime now, {Duration before = const Duration(minutes: 10)}) {
   Lesson? best;
   for (final l in lessons) {
-    if (l.status != LessonStatus.upcoming || !l.online) continue;
+    if (l.status != LessonStatus.upcoming || !l.online || l.awaitingTutor) continue;
     final end = l.start.add(Duration(minutes: l.minutes));
     if (now.isBefore(l.start.subtract(before)) || !now.isBefore(end)) continue;
     if (best == null || l.start.isBefore(best.start)) best = l;

@@ -38,6 +38,23 @@ class CallService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * Session 1 (1): Dars swiped away from the recent apps ends the call: hang up (the other person is told),
+     * free the camera and the microphone, and stop. The manifest also says stopWithTask, so Android stops the
+     * service even when the app no longer answers.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        try {
+            onHangUp?.invoke()
+        } catch (e: Exception) {
+        }
+        shareReady = false
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(Service.STOP_FOREGROUND_REMOVE) else stopForeground(true)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             HANG_UP -> {

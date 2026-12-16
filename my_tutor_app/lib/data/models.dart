@@ -144,6 +144,10 @@ class Lesson {
   String summary; // Round H5: the tutor's short summary ('' = none)
   bool firstRefunded; // Round H4: refunded as "first lesson not right"
   final int rescheduleCount; // Round I1 (1.4): times the student already moved this lesson
+  /// Session 1 (2): booked with a "request to book" tutor and not answered yet (the money is held).
+  bool awaitingTutor;
+  /// Session 1 (2): when the request lapses on its own (the money then goes back to the student).
+  final DateTime? approvalDeadline;
 
   Lesson({
     required this.id,
@@ -167,6 +171,8 @@ class Lesson {
     this.summary = '',
     this.firstRefunded = false,
     this.rescheduleCount = 0,
+    this.awaitingTutor = false,
+    this.approvalDeadline,
   });
 }
 

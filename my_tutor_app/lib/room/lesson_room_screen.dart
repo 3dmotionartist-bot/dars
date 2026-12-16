@@ -108,6 +108,9 @@ class LessonRoomScreen extends StatefulWidget {
 
 class _LessonRoomScreenState extends State<LessonRoomScreen> {
   final _callKey = GlobalKey();
+  bool _handingOver = false; // Session 1 (1): the normal call is opening
+  bool _boardChecked = false; // Session 1 (5): the saved board was looked at
+  Offset? _bubbleAt; // Session 1 (9): where the video bubble was dragged (null: its usual place)
   late final Widget _call;
   late final RoomLink _link;
   late final ScreenShareLink _share;
@@ -329,6 +332,13 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
             _gameResult = {'score': op['score'], 'total': op['total'], 'pct': op['pct']};
             if (mounted) toast(context, context.isAr ? 'أنهى الطالب اللعبة: ${op['pct']}%' : 'The student finished the game: ${op['pct']}%', icon: Icons.extension_rounded);
           }
+        case 'files':
+          // Session 1 (4): the other side added a file: list it here too (it used to show only after a reload,
+          // so a PDF added on the tablet never reached the laptop).
+          unawaited(_loadFiles());
+          if (_leader && !fromTutor && mounted) {
+            toast(context, context.isAr ? 'أضاف الطالب ملفاً إلى الدرس' : 'The student added a file to the lesson', icon: Icons.attach_file_rounded);
+          }
         case 'tab' || 'bpage' || 'file' || 'timer' || 'yt' || 'share' || 'game':
           if (_leader) continue; // the tutor's own app decides these
           _view.apply(op, now);
@@ -452,6 +462,9 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   /// Saves the board when it changed (both sides do; the newest save wins, and both hold the same board).
   Future<void> _saveBoard() async {
     if (!_live || _lessonId.isEmpty) return;
+    // Session 1 (5): an empty board is never saved before the saved one was looked at: it wrote a blank board
+    // over the real one 20 seconds after someone came back.
+    if (!canSaveBoard(items: _doc.itemCount, checked: _boardChecked)) return;
     final ops = _doc.snapshot();
     if (ops.isEmpty && _boardSaved.isEmpty) return;
     final s = jsonEncode(ops);
@@ -471,15 +484,22 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
       await Future<void>.delayed(const Duration(seconds: 3));
       if (!mounted || _gone) return;
       if (_notes.restore(saved.notes)) _setNotesText(_notes.text);
-      if (_link.peer == null && _doc.snapshot().isEmpty && saved.boardOps.isNotEmpty) {
+      // Session 1 (5): the board's page list is always in a snapshot, so "snapshot is empty" was never true and
+      // the saved board never came back. Now: nothing drawn here yet (also when the other person came back at
+      // the same time with an empty board) → the saved board, sent on to the other side too.
+      if (shouldRestoreBoard(itemsHere: _doc.itemCount, saved: saved.boardOps)) {
         for (final op in saved.boardOps) {
           _doc.apply(op);
         }
         if (!_doc.hasPage(_boardPage)) _boardPage = _doc.pages.first.id;
         _boardSaved = jsonEncode(_doc.snapshot());
+        if (_link.peer != null) _send(saved.boardOps);
       }
+      _boardChecked = true;
       if (mounted) setState(() {});
-    } catch (_) {}
+    } catch (_) {
+      _boardChecked = true;
+    }
   }
 
   Widget _notesArea(BuildContext context) {
@@ -802,7 +822,9 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     int? pages;
     if (pdf) {
       try {
-        final d = await PdfDocument.openData(bytes, sourceName: 'room-$fileName-${bytes.length}');
+        // Session 1 (4): a copy. On the web the PDF reader takes the bytes it is given (they are moved to its
+        // worker and left empty here), so every PDF then counted as "The file is empty." and uploaded empty.
+        final d = await PdfDocument.openData(Uint8List.fromList(bytes), sourceName: 'room-$fileName-${bytes.length}');
         pages = d.pages.length;
         await d.dispose();
       } catch (_) {}
@@ -817,6 +839,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
       final name = fileName.contains('.') ? fileName : '$fileName.${extForMime(mime)}';
       final stored = await Backend.I.addLessonFile(_lessonId, name, bytes, pdf: pdf, pages: pages);
       await _loadFiles();
+      _send([roomFilesChanged]); // Session 1 (4): the other side lists it at once
       final added = _files.where((x) => x.path == stored).firstOrNull;
       if (added != null) {
         if (pages != null) _pdfPages[added.id] = pages;
@@ -917,7 +940,12 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         ],
       ),
     );
-    if (ok == true && mounted) Navigator.of(context).pop(RoomExit.normalCall);
+    if (ok != true || !mounted) return;
+    // Session 1 (1): end the room's call and free the camera first; the normal call opened while the room still
+    // held it ("Camera error: 2") and the tablet hung on «جارٍ التحضير…».
+    setState(() => _handingOver = true);
+    await LiveCallScreen.endIn(_callKey);
+    if (mounted) Navigator.of(context).pop(RoomExit.normalCall);
   }
 
   @override
@@ -991,26 +1019,38 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
             ),
           ),
         ] else
-          PositionedDirectional(
-            top: MediaQuery.of(context).padding.top + 104,
-            end: 8,
-            width: 112,
-            height: 160,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Stack(fit: StackFit.expand, children: [
-                _callBox(small: true),
-                // a tap on the bubble opens the call big (its small buttons are too small to press)
-                Positioned.fill(
-                  child: GestureDetector(
-                    key: const Key('room-video-bubble'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _videoBig = true),
+          Builder(builder: (context) {
+            // Session 1 (9): the bubble can be dragged anywhere (it covered the game's buttons on the tablet).
+            final pad = MediaQuery.of(context).padding;
+            final at = bubbleSpot(_bubbleAt, box.biggest, top: pad.top, bottom: pad.bottom, rtl: Directionality.of(context) == TextDirection.rtl);
+            return Positioned(
+              left: at.dx,
+              top: at.dy,
+              width: bubbleSize.width,
+              height: bubbleSize.height,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Stack(fit: StackFit.expand, children: [
+                  _callBox(small: true),
+                  // a tap on the bubble opens the call big (its small buttons are too small to press); a drag moves it
+                  Positioned.fill(
+                    child: GestureDetector(
+                      key: const Key('room-video-bubble'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _videoBig = true),
+                      onPanUpdate: (d) => setState(() =>
+                          _bubbleAt = bubbleSpot(at + d.delta, box.biggest, top: pad.top, bottom: pad.bottom, rtl: false)),
+                    ),
                   ),
-                ),
-              ]),
-            ),
-          ),
+                  const PositionedDirectional(
+                    top: 4,
+                    start: 4,
+                    child: IgnorePointer(child: Icon(Icons.open_with_rounded, color: Colors.white70, size: 16)),
+                  ),
+                ]),
+              ),
+            );
+          }),
       ]);
 
   /// Today's call, drawn at a fixed size and scaled into the box (its buttons stay where they always are).
@@ -1194,9 +1234,13 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           else
             TextButton.icon(
               key: const Key('room-normal-call'),
-              onPressed: _openNormalCall,
+              onPressed: _handingOver ? null : _openNormalCall,
               icon: const Icon(Icons.call_rounded, color: Color(0xFFFFD48A), size: 18),
-              label: Text(ar ? 'فتح المكالمة العادية' : 'Open the normal call', style: const TextStyle(color: Color(0xFFFFD48A))),
+              label: Text(
+                  _handingOver
+                      ? (ar ? 'جارٍ فتح المكالمة العادية…' : 'Opening the normal call…')
+                      : (ar ? 'فتح المكالمة العادية' : 'Open the normal call'),
+                  style: const TextStyle(color: Color(0xFFFFD48A))),
             ),
           // batch 11 (14.8): the tutor starts a game (after «open the normal call» so it never hides it)
           if (_leader && _view.gameId.isEmpty && _tab != RoomTab.game)

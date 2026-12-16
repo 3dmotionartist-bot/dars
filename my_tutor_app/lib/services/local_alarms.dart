@@ -20,6 +20,12 @@ class LocalAlarms {
   static ReminderSettings settings = const ReminderSettings();
   static bool _loaded = false;
   static final List<Timer> _timers = [];
+  /// Session 1 (6): "lessonId|kind" of the alarms this phone rings by itself (Android), so the open app
+  /// doesn't ring a second time for the same thing.
+  static final Set<String> _planned = {};
+  static bool plannedHere(String lessonId, String kind) => _planned.contains('$lessonId|$kind');
+  /// Session 1 (6): opens the Join box when a lesson's start time comes in an open tab or window.
+  static void Function(String lessonId)? onStart;
 
   static Future<ReminderSettings> load({bool force = false}) async {
     if (_loaded && !force) return settings;
@@ -44,7 +50,9 @@ class LocalAlarms {
       t.cancel();
     }
     _timers.clear();
+    _planned.clear();
     if (Caps.android) {
+      _planned.addAll(list.map((a) => '${a.lessonId}|${a.kind}'));
       try {
         return await _ch.invokeMethod<int>('scheduleAlarms', {
               'alarms': list.map((a) => a.toMap()).toList(),
@@ -60,7 +68,11 @@ class LocalAlarms {
     for (final a in list) {
       final wait = a.at.difference(now);
       if (wait > const Duration(days: 2)) continue; // timers in an open tab: the next two days are enough
-      _timers.add(Timer(wait, () => alert(title: a.title, body: a.body, key: '${a.lessonId}${a.kind}', open: 'lessons')));
+      // The start ring in an open tab: the server's ring opens the Join box; this rings if that one doesn't come.
+      _timers.add(Timer(wait, () {
+        alert(title: a.title, body: a.body, key: '${a.lessonId}${a.kind}', open: 'lessons', sound: a.sound.isEmpty ? null : a.sound);
+        if (a.kind == 'start') onStart?.call(a.lessonId);
+      }));
     }
     return _timers.length;
   }
@@ -70,6 +82,7 @@ class LocalAlarms {
       t.cancel();
     }
     _timers.clear();
+    _planned.clear();
     _loaded = false;
     settings = const ReminderSettings();
     if (!Caps.android) return;

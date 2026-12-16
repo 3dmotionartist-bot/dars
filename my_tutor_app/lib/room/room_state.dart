@@ -8,6 +8,8 @@
 /// No Flutter widgets here: tested in test/batch7_test.dart.
 library;
 
+import 'dart:ui' show Offset, Size;
+
 /// The tabs of the work area.
 /// Batch 9 adds [notes] and batch 11 [game] at the end (an older app maps an unknown tab name to the board).
 enum RoomTab { board, file, video, screen, notes, game }
@@ -234,6 +236,16 @@ const leaderOps = {'tab', 'bpage', 'file', 'timer', 'yt', 'game'};
 /// takes view operations from the student (an older or changed student app cannot drive the room).
 bool acceptOp(String op, {required bool fromTutor}) => fromTutor || !leaderOps.contains(op);
 
+// ─────────────────────────────────────────────────────────────── the saved board (session 1, item 5)
+
+/// Whether the saved board comes back: nothing is drawn here yet and the saved one has drawings.
+bool shouldRestoreBoard({required int itemsHere, required List<Map<String, dynamic>> saved}) =>
+    itemsHere == 0 && saved.any((op) => op['o'] == 'add');
+
+/// Whether the board may be saved now: something is drawn, or the saved one was already looked at (so a board
+/// cleared on purpose is still saved, but a fresh empty one never replaces the saved drawings).
+bool canSaveBoard({required int items, required bool checked}) => items > 0 || checked;
+
 // ─────────────────────────────────────────────────────────────── when the room opens
 
 /// Owner question 1 (chosen for now): the room opens only for a booked lesson, from its Join button (call
@@ -252,5 +264,17 @@ bool camAndScreenTogether({required bool desktopApp, required bool web, required
 /// Phones get the work area full screen with a small video bubble; wider screens get video and chat at
 /// the side.
 bool wideRoom(double width) => width >= 840;
+
+/// Session 1 (9): the phone's video bubble.
+const bubbleSize = Size(112, 160);
+
+/// Where the video bubble is drawn: [want] (where it was dragged) kept inside the screen, or its usual place
+/// (top corner on the reading end, under the room's top bar) when it was never moved.
+Offset bubbleSpot(Offset? want, Size screen, {double top = 0, double bottom = 0, required bool rtl}) {
+  final maxX = (screen.width - bubbleSize.width - 8).clamp(8.0, double.infinity);
+  final maxY = (screen.height - bubbleSize.height - bottom - 8).clamp(top + 8, double.infinity);
+  final w = want ?? Offset(rtl ? 8 : maxX, top + 104);
+  return Offset(w.dx.clamp(8.0, maxX), w.dy.clamp(top + 8, maxY));
+}
 
 int _int(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
