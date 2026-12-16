@@ -27,6 +27,8 @@ class _DeviceCheckScreenState extends State<DeviceCheckScreen> {
   RTCPeerConnection? _pc;
   Timer? _tick;
   final _levels = AudioLevelReader();
+  final _heard = AudioLevelReader(); // Session 1 (8): the receiving side of the test connection
+  RTCPeerConnection? _echo;
   MediaChoice _choice = const MediaChoice();
   List<MediaDeviceInfo> _cams = const [], _mics = const [];
   double? _level; // null: this device does not report it
@@ -76,21 +78,34 @@ class _DeviceCheckScreenState extends State<DeviceCheckScreen> {
     if (mounted) setState(() => _ready = true);
   }
 
-  // The microphone level, read from WebRTC's own statistics of a connection that goes nowhere.
+  // The microphone level, read from WebRTC's own statistics.
+  // Session 1 (8): the connection used to go nowhere, and such a connection never measures anything (the bar
+  // stayed at 0% on the web and the tablet). Now two connections on this device talk to each other, so the
+  // sound is really sent and measured: what this side sends, or else what the other side hears.
   Future<void> _startLevels() async {
     final s = _stream;
     if (s == null || s.getAudioTracks().isEmpty) return;
     try {
       final pc = await createPeerConnection({});
+      final echo = await createPeerConnection({});
       _pc = pc;
+      _echo = echo;
+      pc.onIceCandidate = (c) => echo.addCandidate(c).catchError((_) {});
+      echo.onIceCandidate = (c) => pc.addCandidate(c).catchError((_) {});
       for (final t in s.getAudioTracks()) {
         await pc.addTrack(t, s);
       }
+      final offer = await pc.createOffer({'offerToReceiveAudio': false, 'offerToReceiveVideo': false});
+      await pc.setLocalDescription(offer);
+      await echo.setRemoteDescription(offer);
+      final answer = await echo.createAnswer();
+      await echo.setLocalDescription(answer);
+      await pc.setRemoteDescription(answer);
       _tick = Timer.periodic(const Duration(milliseconds: 300), (_) async {
         try {
-          final stats = await pc.getStats();
-          final l = _levels.read([for (final r in stats) (r.type, r.values)]);
-          if (mounted) setState(() => _level = l.mine);
+          final sent = _levels.read([for (final r in await pc.getStats()) (r.type, r.values)]).mine;
+          final heard = _heard.read([for (final r in await echo.getStats()) (r.type, r.values)]).peer;
+          if (mounted) setState(() => _level = micLevel(sent: sent, heard: heard));
         } catch (_) {}
       });
     } catch (_) {}
@@ -103,6 +118,10 @@ class _DeviceCheckScreenState extends State<DeviceCheckScreen> {
       await _pc?.close();
     } catch (_) {}
     _pc = null;
+    try {
+      await _echo?.close();
+    } catch (_) {}
+    _echo = null;
     for (final t in _stream?.getTracks() ?? const <MediaStreamTrack>[]) {
       try {
         await t.stop();
@@ -127,8 +146,8 @@ class _DeviceCheckScreenState extends State<DeviceCheckScreen> {
     super.dispose();
   }
 
-  String _name(MediaDeviceInfo d, int i, bool ar, bool cam) =>
-      d.label.isNotEmpty ? d.label : (cam ? (ar ? 'كاميرا ${i + 1}' : 'Camera ${i + 1}') : (ar ? 'ميكروفون ${i + 1}' : 'Microphone ${i + 1}'));
+  // Session 1 (8): "Back camera" instead of "Camera 0, Facing back, Orientation 90".
+  String _name(MediaDeviceInfo d, int i, bool ar, bool cam) => friendlyDeviceName(d.label, i, ar: ar, camera: cam);
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +165,7 @@ class _DeviceCheckScreenState extends State<DeviceCheckScreen> {
                   child: Container(
                     color: AppColors.ink,
                     child: camOk
-                        ? RTCVideoView(_view, mirror: true, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
+                        ? RTCVideoView(_view, mirror: !(_choice.cameraId.isNotEmpty && _choice.cameraFacing == 'environment'), objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
                         : Center(
                             child: Text(
                               _error == 'all'
@@ -195,7 +214,9 @@ class _DeviceCheckScreenState extends State<DeviceCheckScreen> {
                     DropdownMenuItem(value: '', child: Text(ar ? 'الكاميرا الأمامية' : 'Front camera')),
                     for (final (i, d) in _cams.indexed) DropdownMenuItem(value: d.deviceId, child: Text(_name(d, i, ar, true))),
                   ],
-                  onChanged: (v) => _set(_choice.copyWith(cameraId: v ?? '')),
+                  onChanged: (v) => _set(_choice.copyWith(
+                      cameraId: v ?? '',
+                      cameraFacing: cameraFacingOf(_cams.where((d) => d.deviceId == v).firstOrNull?.label ?? ''))),
                 ),
               if (_mics.length > 1) ...[
                 const SizedBox(height: 12),
@@ -221,4 +242,12 @@ class _DeviceCheckScreenState extends State<DeviceCheckScreen> {
             ]),
     );
   }
+}
+
+/// Session 1 (8): the level the bar shows: the louder of what is sent and what the other side hears (null when
+/// this device reports neither).
+double? micLevel({double? sent, double? heard}) {
+  if (sent == null && heard == null) return null;
+  final a = sent ?? 0, b = heard ?? 0;
+  return a > b ? a : b;
 }

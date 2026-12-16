@@ -387,6 +387,27 @@ bool answered(PlayQuestion q, Object? a) => switch (q.type) {
       QType.match => a is List && a.isNotEmpty && a.every((x) => x is String && x.isNotEmpty),
     };
 
+/// Session 1 (13): a matching answer as lines "left ← right". The player's answer is one right side for each
+/// left side; the server's right answer can come as [left, right] pairs, which showed as raw data before.
+String matchAnswerText(List<String> left, Object? ans) {
+  if (ans is! List) return '';
+  final lines = <String>[];
+  for (var i = 0; i < ans.length; i++) {
+    final x = ans[i];
+    final String l, r;
+    if (x is List && x.length >= 2) {
+      l = '${x[0]}';
+      r = '${x[1]}';
+    } else {
+      if (i >= left.length) break;
+      l = left[i];
+      r = x == null ? '' : '$x';
+    }
+    lines.add('$l ← $r');
+  }
+  return lines.join('\n');
+}
+
 /// The mark of one answer: 1 right, 0 wrong; matching gives part marks (right pairs / pairs). Same as the server.
 double scoreOf(QuizQuestion x, Object? a) {
   switch (x.type) {

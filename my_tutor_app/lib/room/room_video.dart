@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
@@ -11,6 +12,26 @@ import 'room_state.dart';
 /// The YouTube player runs inside the app on Android and in the web app. The Windows app has no web view
 /// for it: there the room shows the video's place and play / pause, and opens the video on YouTube.
 bool get youtubeInApp => kIsWeb || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Session 1 (13): whether this Android device has a working system WebView ("Android System WebView"). The
+/// player needs one; without it the tablet only logged "No WebView installed" and the tab stayed blank. Older
+/// app builds' native code does not answer: then the player is tried as before.
+Future<bool>? _webViewCheck;
+Future<bool> androidHasWebView() => _webViewCheck ??= () async {
+      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return true;
+      try {
+        return await const MethodChannel('dars/ring').invokeMethod<bool>('hasWebView') ?? true;
+      } catch (_) {
+        return true;
+      }
+    }();
+
+/// The text shown where the player would be when it cannot play inside the app.
+String noPlayerText({required bool ar, required bool noWebView}) => noWebView
+    ? (ar
+        ? 'لا يمكن تشغيل الفيديو داخل درس على هذا الجهاز لأن «Android System WebView» غير مثبّت أو متوقف. ثبّته أو فعّله من Google Play، أو افتح الفيديو في يوتيوب.'
+        : 'The video cannot play inside Dars on this device because Android System WebView is missing or turned off. Install or turn it on from Google Play, or open the video on YouTube.')
+    : (ar ? 'مشغّل يوتيوب داخل التطبيق غير متاح على الكمبيوتر بعد.' : 'The YouTube player inside the app is not on the computer yet.');
 
 /// Batch 7 (14.2): a YouTube video playing in sync on both sides. The tutor's player leads: when the tutor
 /// plays, pauses or jumps, the student's player follows (and every few seconds while playing, so the two
@@ -39,12 +60,21 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
   PlayerState _state = PlayerState.unknown;
   final _link = TextEditingController();
   String? _linkError;
+  bool? _webView; // Session 1 (13): null while the Android check runs
+
+  /// The player can run here: web, iPhone, or Android once the device is known to have a WebView.
+  bool get _inApp => youtubeInApp && (kIsWeb || defaultTargetPlatform != TargetPlatform.android || _webView == true);
 
   int get _now => DateTime.now().millisecondsSinceEpoch;
 
   @override
   void initState() {
     super.initState();
+    androidHasWebView().then((ok) {
+      if (!mounted) return;
+      setState(() => _webView = ok);
+      _follow();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
     if (widget.leader) {
       _beat = Timer.periodic(const Duration(seconds: 4), (_) => _heartbeat());
@@ -59,7 +89,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
 
   /// The player is made only once there is a video to show (no web view is opened for an empty tab).
   YoutubePlayerController? _player() {
-    if (!youtubeInApp || !widget.video.isSet) return _c;
+    if (!_inApp || !widget.video.isSet) return _c;
     if (_c == null) {
       _c = YoutubePlayerController(params: const YoutubePlayerParams(showControls: true, showFullscreenButton: false, strictRelatedVideos: true));
       _sub = _c!.stream.listen(_onPlayer);
@@ -191,8 +221,10 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
                   ),
                 )
               : Stack(children: [
-                  if (youtubeInApp)
+                  if (_inApp)
                     Center(child: YoutubePlayer(controller: _player()!, aspectRatio: 16 / 9))
+                  else if (youtubeInApp && _webView == null)
+                    const Center(child: CircularProgressIndicator())
                   else
                     Center(child: _noPlayer(ar, v)),
                   if (widget.weak && !widget.leader)
@@ -229,7 +261,8 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
           ),
           const SizedBox(height: 6),
           Text(
-            ar ? 'مشغّل يوتيوب داخل التطبيق غير متاح على الكمبيوتر بعد.' : 'The YouTube player inside the app is not on the computer yet.',
+            noPlayerText(ar: ar, noWebView: youtubeInApp && _webView == false),
+            key: const Key('room-yt-no-player'),
             textAlign: TextAlign.center,
             style: const TextStyle(color: Color(0xFF9FB0C8)),
           ),

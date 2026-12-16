@@ -135,6 +135,9 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
     final live = _live(context);
     try {
       switch (action) {
+        case 'open': // Session 1 (13): the tutor opens their own PDF or picture (tapping the row edits it)
+          await openMaterial(context, it);
+          return;
         case 'try':
           await Navigator.push(context, MaterialPageRoute(builder: (_) => QuizPlayScreen(local: it, title: it.title)));
           return;
@@ -258,6 +261,7 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
                 key: Key('teach-menu-${it.id}'),
                 onSelected: (a) => _menu(it, a),
                 itemBuilder: (_) => [
+                  if (kind == 'material') PopupMenuItem(key: const Key('teach-do-open'), value: 'open', child: Text(it.filePath.isNotEmpty ? (ar ? 'افتح الملف' : 'Open the file') : (ar ? 'اعرض النص' : 'Show the text'))),
                   if (kind == 'quiz') PopupMenuItem(key: const Key('teach-do-try'), value: 'try', child: Text(ar ? 'جرّبها' : 'Try it')),
                   if (it.library == 'no' || it.library == 'rejected') PopupMenuItem(key: const Key('teach-do-share'), value: 'share', child: Text(ar ? 'شاركها في المكتبة' : 'Share in the library')),
                   if (it.library == 'pending' || it.library == 'approved') PopupMenuItem(key: const Key('teach-do-unshare'), value: 'unshare', child: Text(ar ? 'أخرجها من المكتبة' : 'Take it out of the library')),
@@ -1042,6 +1046,14 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
             icon: const Icon(Icons.upload_file_rounded),
             label: Text(fileName.isEmpty ? (ar ? 'اختر PDF أو صورة (20 ميغابايت كحد أقصى)' : 'Choose a PDF or picture (20 MB at most)') : fileName),
           ),
+          // Session 1 (13): the saved file can be opened from here too.
+          if (_file == null && (widget.item?.filePath ?? '').isNotEmpty)
+            TextButton.icon(
+              key: const Key('material-open'),
+              onPressed: () => openMaterial(context, widget.item!),
+              icon: const Icon(Icons.open_in_new_rounded),
+              label: Text(ar ? 'افتح الملف المحفوظ' : 'Open the saved file'),
+            ),
           const SizedBox(height: 12),
           TextField(
             key: const Key('material-note'),
@@ -1697,7 +1709,7 @@ class _QuizPlayViewState extends State<QuizPlayView> {
       QType.mc => ans is num && ans.toInt() < pq.choices.length ? pq.choices[ans.toInt()] : '',
       QType.fix => ans is num && ans.toInt() < pq.lines.length ? pq.lines[ans.toInt()] : '',
       QType.tf => ans == true ? (ar ? 'صح' : 'True') : (ar ? 'خطأ' : 'False'),
-      QType.match => ans is List ? [for (var i = 0; i < pq.left.length && i < ans.length; i++) '${pq.left[i]} ← ${ans[i]}'].join('\n') : '',
+      QType.match => matchAnswerText(pq.left, ans), // Session 1 (13)
     };
   }
 

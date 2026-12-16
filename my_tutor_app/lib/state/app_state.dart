@@ -137,6 +137,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   String name = DarsConfig.live ? '' : 'محمد';
   String levelId = 'high';
   String curriculumId = 'syrian';
+  /// Session 1 (10): true once the profile came from the server in this run. Until then [levelId] may be the
+  /// default or a cached value, so a booking sends no level and the server uses the student's own.
+  bool profileLoaded = false;
+  String? get bookingLevel => profileLoaded ? levelId : null;
   final Set<String> interests = {'math', 'english'};
 
   String avatarUrl = ''; // my profile photo
@@ -542,7 +546,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _saveProfileCache() async {
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString(_profileKey, jsonEncode({'uid': _b.uid, 'role': role.name, 'name': name, 'phone': phone, 'avatar': avatarUrl, 'locale': locale.languageCode}));
+      await p.setString(_profileKey, jsonEncode({'uid': _b.uid, 'role': role.name, 'name': name, 'phone': phone, 'avatar': avatarUrl, 'locale': locale.languageCode, 'level': levelId, 'curriculum': curriculumId}));
     } catch (_) {}
   }
 
@@ -558,6 +562,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       phone = '${m['phone'] ?? ''}';
       avatarUrl = '${m['avatar'] ?? ''}';
       if (m['locale'] == 'en' || m['locale'] == 'ar') locale = Locale(m['locale'] as String);
+      if (m['level'] is String) levelId = m['level'] as String; // Session 1 (10)
+      if (m['curriculum'] is String) curriculumId = m['curriculum'] as String;
       return name.trim().isNotEmpty;
     } catch (_) {
       return false;
@@ -608,6 +614,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Reloads everything for the signed-in user (pull-to-refresh, after actions).
   Future<void> refresh() async {
     if (!live || _b.uid == null) return;
+    // Session 1 (10): the app started offline on cached or default profile values; load the real ones now.
+    if (!profileLoaded) {
+      try {
+        if (await _loadProfile()) await _saveProfileCache();
+      } catch (_) {}
+    }
     try {
       await Future.wait([_loadTutors(), _loadWallet(), _loadNotifications()]);
       unawaited(loadAgeChanges()); // Batch 3 (3.3)
@@ -637,6 +649,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     phone = (p['phone'] as String?) ?? (p['email'] as String?) ?? '';
     levelId = (p['level_id'] as String?) ?? levelId;
     curriculumId = (p['curriculum_id'] as String?) ?? curriculumId;
+    profileLoaded = true; // Session 1 (10)
     birthYear = (p['birth_year'] as num?)?.toInt();
     if (p['locale'] == 'en' || p['locale'] == 'ar') locale = Locale(p['locale'] as String);
     unawaited(loadTermsStatus());
@@ -1792,6 +1805,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     tutorConfirmed = 0;
     tutorPending = 0;
     name = '';
+    profileLoaded = false; // Session 1 (10)
     notifyListeners();
   }
 
@@ -2626,6 +2640,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     bool? useBalance, // Round I1b: the "Use my balance" switch; the server decides how much (not a stale local balance)
   }) async {
     if (live) {
+      // Session 1 (10): never book on a default study level; reload the profile, or let the server use its own.
+      if (!profileLoaded) {
+        try {
+          await _loadProfile();
+        } catch (_) {}
+      }
       final pm = methodValue(method);
       final useWallet = useBalance ?? balanceUsed > 0;
       final Map res;
@@ -2633,7 +2653,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         res = await _b.bookTrialLesson(
             tutorId: tutor.id, start: start, subject: subjectId ?? tutor.subjectIds.first, online: online, useWallet: useWallet, method: pm);
       } else if (isPackage) {
-        res = await _b.rpc('buy_package', {'p_tutor': tutor.id, 'p_hours': hours, 'p_level': levelId, 'p_use_wallet': useWallet, 'p_method': pm}) as Map;
+        res = await _b.rpc('buy_package', {'p_tutor': tutor.id, 'p_hours': hours, 'p_level': bookingLevel, 'p_use_wallet': useWallet, 'p_method': pm}) as Map;
       } else {
         res = await _b.rpc(childId == null ? 'book_lesson' : 'book_lesson_for_child', {
           if (childId != null) 'p_child': childId,
@@ -2641,7 +2661,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           'p_starts_at': start.toUtc().toIso8601String(),
           'p_duration': minutes,
           'p_subject': subjectId ?? tutor.subjectIds.first,
-          'p_level': levelId,
+          'p_level': bookingLevel,
           'p_mode': online ? 'online' : 'in_person',
           'p_use_wallet': useWallet,
           'p_method': pm,

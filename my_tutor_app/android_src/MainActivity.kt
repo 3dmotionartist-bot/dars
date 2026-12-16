@@ -193,6 +193,16 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(true)
                     }
+                    "hasWebView" -> {
+                        // Session 1 (13): the room's YouTube player needs the system WebView; without it the
+                        // app shows a message instead of a blank tab.
+                        result.success(
+                            try {
+                                if (Build.VERSION.SDK_INT >= 26) android.webkit.WebView.getCurrentWebViewPackage() != null
+                                else { android.webkit.CookieManager.getInstance(); true }
+                            } catch (e: Throwable) { false },
+                        )
+                    }
                     "abis" -> {
                         // Which app file fits this phone (arm64 / arm32 / other), for the update download.
                         result.success(Build.SUPPORTED_ABIS.toList())

@@ -28,6 +28,9 @@ class RoomFile {
   }
 }
 
+/// Session 1 (4): sent after a file is added, so the other side reloads the list (older apps ignore it).
+const roomFilesChanged = <String, dynamic>{'o': 'files'};
+
 /// The lesson id inside a lesson call room ("lesson-<id>"), or '' for any other room.
 String lessonIdOfRoom(String room) => room.startsWith('lesson-') ? room.substring(7) : '';
 

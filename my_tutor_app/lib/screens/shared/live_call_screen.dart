@@ -268,6 +268,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     const audio = {'echoCancellation': true, 'noiseSuppression': true, 'autoGainControl': true};
     // Batch 4 (12.5): the camera / microphone picked on the check screen; if it is gone, the usual ones.
     final choice = await MediaChoice.load();
+    _backCam = widget.video && choice.cameraId.isNotEmpty && choice.cameraFacing == 'environment'; // Session 1 (8)
     // Session 1 (1): the call that was open before (the lesson room's) may still be freeing the camera.
     await LiveCallScreen.waitMediaFree();
     if (!mounted) return;
@@ -964,11 +965,15 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   /// Voice call on the earpiece: the screen turns off at the ear (D2).
   void _applyProximity() => CallNative.proximity(!_video && !_speaker && !_sharing && !_board);
 
+  /// Session 1 (8): the back camera is on. My own picture is shown mirrored only for the front camera.
+  bool _backCam = false;
+
   Future<void> _flip() async {
     final v = _stream?.getVideoTracks() ?? const <MediaStreamTrack>[];
     if (v.isEmpty) return;
     try {
       await Helper.switchCamera(v.first);
+      if (mounted) setState(() => _backCam = !_backCam);
     } catch (_) {}
   }
 
@@ -1805,6 +1810,16 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     final name = _peerName.isEmpty ? context.tr(widget.video ? 'video_call' : 'voice_call') : _peerName;
     final bad = const {_Phase.noAnswer, _Phase.failed, _Phase.declined, _Phase.denied, _Phase.offline, _Phase.full}.contains(_phase);
     final diag = kDebugMode || widget.testMode || _showDiag;
+    final buttons = <Widget>[
+      _CallButton(icon: _micOn ? Icons.mic_rounded : Icons.mic_off_rounded, off: !_micOn, onTap: _toggleMic),
+      if (_video) _CallButton(icon: _camOn ? Icons.videocam_rounded : Icons.videocam_off_rounded, off: !_camOn, onTap: _toggleCam),
+      if (_video && !kIsWeb) _CallButton(icon: Icons.cameraswitch_rounded, onTap: _flip),
+      if (_video) _CallButton(key: const Key('weak-button'), icon: Icons.network_check_rounded, off: _weak, onTap: _toggleWeak),
+      if (Caps.android) _CallButton(icon: _speaker ? Icons.volume_up_rounded : Icons.hearing_rounded, off: !_speaker, onTap: _toggleSpeaker),
+      _CallButton(icon: Icons.draw_rounded, off: _board, dot: _boardUnseen, onTap: _toggleBoard),
+      _CallButton(icon: _sharing ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded, off: _sharing, onTap: _toggleShare),
+      _CallButton(icon: Icons.call_end_rounded, color: AppColors.danger, onTap: _hangUp),
+    ];
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
@@ -1828,24 +1843,34 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                 ),
               ),
             ),
+            // Session 1 (13): the waiting texts stay above the call buttons, also in the lesson room's narrow side
+            // panel, where they were drawn behind the buttons. A small space gets a smaller picture and text.
             if (!showRemote)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: MediaQuery.of(context).padding.top,
+                bottom: MediaQuery.of(context).padding.bottom + callButtonsHeight(MediaQuery.of(context).size.width, buttons.length) + 8,
+                child: LayoutBuilder(builder: (context, box) {
+                  final small = box.maxHeight < 380 || box.maxWidth < 340;
+                  return Center(
+                child: SingleChildScrollView(
+                  child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: small ? 12 : 28),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Container(
-                      width: 112,
-                      height: 112,
+                      width: small ? 56 : 112,
+                      height: small ? 56 : 112,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(40),
+                        borderRadius: BorderRadius.circular(small ? 20 : 40),
                         gradient: const LinearGradient(colors: [Color(0xFF13B39E), AppColors.primary]),
                       ),
                       child: Text(name.trim().isEmpty ? 'د' : name.trim().characters.first,
-                          style: const TextStyle(color: Colors.white, fontSize: 46, fontWeight: FontWeight.w800)),
+                          style: TextStyle(color: Colors.white, fontSize: small ? 24 : 46, fontWeight: FontWeight.w800)),
                     ),
-                    const SizedBox(height: 22),
-                    Text(name, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                    SizedBox(height: small ? 10 : 22),
+                    Text(name, textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: small ? 17 : 26, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
                     // Long-press: show / hide the connection details (also in normal builds, D0).
                     GestureDetector(
@@ -1857,7 +1882,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                               color: bad
                                   ? const Color(0xFFFFB4B4)
                                   : (_phase == _Phase.waiting && _peerWentAway ? const Color(0xFFFFD48A) : const Color(0xFF9FB0C8)),
-                              fontSize: 16,
+                              fontSize: small ? 13 : 16,
                               height: 1.5)),
                     ),
                     if (_phase == _Phase.failed) ...[
@@ -1870,7 +1895,10 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                       ),
                     ],
                   ]),
+                  ),
                 ),
+                  );
+                }),
               ),
             if (showRemote)
               PositionedDirectional(
@@ -1896,7 +1924,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                     color: const Color(0xFF222222),
                     child: Opacity(
                       opacity: _camOn ? 1 : 0.25,
-                      child: RTCVideoView(_local, mirror: true, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover),
+                      child: RTCVideoView(_local, mirror: !_backCam, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover),
                     ),
                   ),
                 ),
@@ -1982,16 +2010,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                 alignment: WrapAlignment.center,
                 spacing: 16,
                 runSpacing: 12,
-                children: [
-                  _CallButton(icon: _micOn ? Icons.mic_rounded : Icons.mic_off_rounded, off: !_micOn, onTap: _toggleMic),
-                  if (_video) _CallButton(icon: _camOn ? Icons.videocam_rounded : Icons.videocam_off_rounded, off: !_camOn, onTap: _toggleCam),
-                  if (_video && !kIsWeb) _CallButton(icon: Icons.cameraswitch_rounded, onTap: _flip),
-                  if (_video) _CallButton(key: const Key('weak-button'), icon: Icons.network_check_rounded, off: _weak, onTap: _toggleWeak),
-                  if (Caps.android) _CallButton(icon: _speaker ? Icons.volume_up_rounded : Icons.hearing_rounded, off: !_speaker, onTap: _toggleSpeaker),
-                  _CallButton(icon: Icons.draw_rounded, off: _board, dot: _boardUnseen, onTap: _toggleBoard),
-                  _CallButton(icon: _sharing ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded, off: _sharing, onTap: _toggleShare),
-                  _CallButton(icon: Icons.call_end_rounded, color: AppColors.danger, onTap: _hangUp),
-                ],
+                children: buttons,
               ),
             ),
           ],

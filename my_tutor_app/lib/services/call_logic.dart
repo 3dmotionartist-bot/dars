@@ -299,3 +299,14 @@ String waitingText({required bool peerLeft, required WhoLeft who, required bool 
         : 'The other person left the call. They may come back, so you can wait here or leave.',
   };
 }
+
+/// Session 1 (13): the height the call buttons take at the bottom of the call screen: 58 px buttons 16 apart,
+/// rows 12 apart, 28 px from the bottom. The waiting texts are laid out above it, so in the lesson room's narrow
+/// side panel (buttons on several rows) they are no longer drawn behind the buttons.
+double callButtonsHeight(double width, int buttons) {
+  if (buttons <= 0) return 28;
+  var perRow = ((width + 16) / (58 + 16)).floor();
+  if (perRow < 1) perRow = 1;
+  final rows = (buttons / perRow).ceil();
+  return 28 + rows * 58 + (rows - 1) * 12;
+}
