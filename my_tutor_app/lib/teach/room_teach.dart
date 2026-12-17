@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/backend.dart';
+import '../services/bidi_text.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/common.dart' show toast;
@@ -92,7 +93,7 @@ class _RoomGamePanelState extends State<RoomGamePanel> {
           Card(
             color: const Color(0xFF1B2538),
             child: ListTile(
-              title: Text('${i + 1}. ${q.q.isEmpty ? qTypeName(q.type, ar: ar) : q.q}', style: const TextStyle(color: fg)),
+              title: Text('${i + 1}. ${q.q.isEmpty ? qTypeName(q.type, ar: ar) : bidiSafe(q.q)}', style: const TextStyle(color: fg)),
               subtitle: Text(
                 switch (q.type) {
                   QType.mc => '✓ ${q.answerIndex < q.choices.length ? q.choices[q.answerIndex] : ''}',

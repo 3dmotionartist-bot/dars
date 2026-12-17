@@ -151,6 +151,8 @@ class MainActivity : FlutterActivity() {
                 "open" to open,
                 "conversation_id" to (i?.getStringExtra("conversation_id") ?: ""),
                 "notification_id" to (i?.getStringExtra("dars_notification") ?: ""),
+                // Session 2 (I.6): the Join button of "your lesson starts now"
+                "lesson_id" to (i?.getStringExtra("lesson_id") ?: ""),
             )
         }
     }

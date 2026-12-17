@@ -49,6 +49,7 @@ import '../services/debounce.dart';
 import '../services/batch10_backend.dart';
 import '../services/ai_draft.dart';
 import '../services/duty_hours.dart' as duty;
+import '../services/tutor_counts.dart';
 import '../services/cancel_rule.dart';
 import '../services/reminder_plan.dart' show nextUpcomingLesson;
 import '../screens/shared/chat_logic.dart' show placeFailedByTime;
@@ -58,6 +59,8 @@ import '../screens/shared/account_security.dart';
 import 'poll_policy.dart';
 import 'tutor_lookup.dart';
 import '../widgets/common.dart' show LeaveCallDialog, Money, money, showNotice;
+import '../screens/student/lessons_screen.dart' show OneLessonScreen;
+import '../teach/teach_screens.dart' show TeachingToolsScreen;
 
 /// Lets the state show short messages (errors, confirmations) from anywhere.
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -210,7 +213,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// 'ai_report_enabled'); then each person may say yes for themselves.
   bool aiReportEnabled = false;
   bool aiReportOk = false;
-  int dndHours = 0;
+  /// Session 2 (O.3): do-not-disturb chosen in minutes (30 minutes was added), 0 = off.
+  int dndMinutes = 0;
   bool instantBooking = true;
   bool packagesEnabled = true;
   String realtimeMode = 'any'; // any | working
@@ -667,7 +671,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       pendingTutorChanges = await _b.myPendingTutorChanges();
     } catch (_) {}
     final dnd = tp['dnd_until'] == null ? null : Backend.time(tp['dnd_until']);
-    tutorAvailable = tp['available_now'] == true && (dnd == null || dnd.isBefore(DateTime.now()));
+    // Session 2 (O.3): "I'm available now" is the tutor's own switch; do-not-disturb only pauses it.
+    tutorAvailable = tp['available_now'] == true;
     dndUntil = dnd != null && dnd.isAfter(DateTime.now()) ? dnd : null;
     instantBooking = tp['instant_booking'] != false;
     packagesEnabled = ((tp['max_package_discount'] as num?) ?? 0) > 0;
@@ -1109,7 +1114,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       tutorLessons
         ..clear()
         ..addAll(list);
-      tutorPending = list.where((l) => l.status == LessonStatus.upcoming).fold(0.0, (s, l) => s + l.price - l.commission);
+      tutorPending = pendingEarnings(list); // Session 2 (9): not the bookings still waiting for my answer
     } else {
       lessons
         ..clear()
@@ -2380,40 +2385,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // =====================================================================
   // tutor: my students
   // =====================================================================
-  List<StudentSummary> get myStudents {
-    final by = <String, List<Lesson>>{};
-    for (final l in tutorLessons) {
-      final key = l.studentId.isNotEmpty ? l.studentId : _nameOf(l.studentName);
-      by.putIfAbsent(key, () => []).add(l);
-    }
-    final now = DateTime.now();
-    final list = <StudentSummary>[];
-    by.forEach((id, ls) {
-      ls.sort((a, b) => a.start.compareTo(b.start));
-      final upcoming = ls.where((l) => l.status == LessonStatus.upcoming && l.start.isAfter(now.subtract(Duration(minutes: l.minutes)))).toList();
-      final done = ls.where((l) => l.status == LessonStatus.delivered).toList();
-      final pending = ls.where((l) => l.status == LessonStatus.pending).length;
-      final cancelled = ls.where((l) => l.status == LessonStatus.cancelled).length;
-      list.add(StudentSummary(
-        id: id,
-        name: ls.first.studentName,
-        lessons: ls,
-        completed: done.length,
-        upcoming: upcoming.length,
-        pendingPayment: pending,
-        cancelled: cancelled,
-        next: upcoming.isEmpty ? null : upcoming.first,
-        last: done.isEmpty ? null : done.last,
-        earned: done.fold(0.0, (s, l) => s + l.price - l.commission),
-      ));
-    });
-    list.sort((a, b) {
-      if ((a.next == null) != (b.next == null)) return a.next == null ? 1 : -1;
-      if (a.next != null) return a.next!.start.compareTo(b.next!.start);
-      return (b.last?.start ?? DateTime(2000)).compareTo(a.last?.start ?? DateTime(2000));
-    });
-    return list;
-  }
+  List<StudentSummary> get myStudents =>
+      studentSummaries(tutorLessons, DateTime.now(), (l) => l.studentId.isNotEmpty ? l.studentId : _nameOf(l.studentName));
 
   /// Opens (or starts) the chat with one of my students.
   Future<Conversation?> chatWithStudent(String studentId, L name) async {
@@ -2472,6 +2445,29 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
     }
+    // Session 2 (P.3): a library answer opens the teaching tools, where the item and the reason are.
+    final opens = noticeOpens(d, tutor: tutor);
+    if (opens == NoticeOpen.teachingTools) {
+      nav.push(MaterialPageRoute(builder: (_) => const TeachingToolsScreen()));
+      return;
+    }
+    // Session 2 (Q.4): a notice about one lesson (its summary, a request, a change) opens that lesson.
+    if (opens == NoticeOpen.lesson && !d.containsKey('live_request_id')) {
+      final id = '${d['lesson_id']}';
+      Lesson? l = _lessonById(id);
+      if (l == null) {
+        try {
+          await refresh();
+        } catch (_) {}
+        l = _lessonById(id);
+      }
+      if (l != null) {
+        tutor ? goTutorTab(2) : goTab(3);
+        final one = l;
+        nav.push(MaterialPageRoute(builder: (_) => OneLessonScreen(lessonId: one.id, tutorView: tutor)));
+        return;
+      }
+    }
     if (d.containsKey('live_request_id')) {
       tutor ? goTutorTab(1) : goTab(2);
     } else if (d.containsKey('lesson_id') || d.containsKey('package_id') || d.containsKey('payment_id')) {
@@ -2481,6 +2477,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } else if (d['call'] == true) {
       tutor ? goTutorTab(3) : goTab(4);
     }
+  }
+
+  Lesson? _lessonById(String id) {
+    for (final l in [...lessons, ...tutorLessons]) {
+      if (l.id == id) return l;
+    }
+    return null;
   }
 
   /// The type saved with one of my notifications (by its server id), null when it is not in the list.
@@ -3389,7 +3392,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (live) unawaited(_b.logAttendance(l.id, 'join', device: device).catchError((_) {}));
     await joinCall(room: 'lesson-${l.id}', video: true, peer: other);
     if (live) unawaited(_b.logAttendance(l.id, 'leave', device: device).catchError((_) {}));
+    // Session 2 (K.1): the student left the lesson room, so the rating can be asked now (not at the next start).
+    leftLessons.add(l.id);
+    notifyListeners();
   }
+
+  /// Session 2 (K.1): lessons the user left the room of since the app started.
+  final Set<String> leftLessons = {};
 
   void _teachFromComputerNotice() {
     final ctx = navigatorKey.currentContext;
@@ -3824,6 +3833,22 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           await openAgeApprovals();
           return;
         }
+      case PushOpenTarget.joinLesson:
+        // Session 2 (I.6): the Join button on "your lesson starts now" (Dars was closed): straight into the lesson.
+        final lid = o['lesson_id'] ?? '';
+        Lesson? find() => [...lessons, ...tutorLessons].where((l) => l.id == lid).firstOrNull;
+        var l = find();
+        if (l == null) {
+          try {
+            await refresh(); // opened cold: the lessons may not be here yet
+          } catch (_) {}
+          l = find();
+        }
+        if (l != null && loggedIn) {
+          navigatorKey.currentState?.popUntil((r) => r.isFirst);
+          await joinLesson(l);
+          return;
+        }
       case PushOpenTarget.notifications:
         break;
     }
@@ -3941,23 +3966,28 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     tutorAvailable = v;
     if (v) {
-      dndHours = 0;
+      dndMinutes = 0;
       dndUntil = null;
     }
     notifyListeners();
-    if (live) _run(() => _b.rpc('set_availability', {'p_available': v, 'p_dnd_hours': 0}), reload: false);
+    if (live) _run(() => _b.rpc('set_availability', duty.dndArgs(available: v, minutes: v ? 0 : _dndLeft())), reload: false);
   }
 
-  void setDnd(int hours) {
-    if (hours == 0 && role == UserRole.tutor && !callSetup.done && !tutorAvailable) {
-      setAvailable(true); // opens "Receive calls" first
-      return;
-    }
-    dndHours = hours;
-    dndUntil = hours > 0 ? DateTime.now().add(Duration(hours: hours)) : null;
-    tutorAvailable = hours == 0;
+  /// Minutes of do-not-disturb still running (kept when "available" is switched off).
+  int _dndLeft() {
+    final u = dndUntil;
+    if (u == null) return 0;
+    final m = u.difference(DateTime.now()).inMinutes;
+    return m > 0 ? m : 0;
+  }
+
+  /// Session 2 (O.3): do-not-disturb for [minutes] (0 = stop it). "I'm available now" stays as the tutor left it:
+  /// turning do-not-disturb off no longer switched it back on by itself.
+  void setDnd(int minutes) {
+    dndMinutes = minutes;
+    dndUntil = minutes > 0 ? DateTime.now().add(Duration(minutes: minutes)) : null;
     notifyListeners();
-    if (live) _run(() => _b.rpc('set_availability', {'p_available': hours == 0, 'p_dnd_hours': hours}), reload: false);
+    if (live) _run(() => _b.rpc('set_availability', duty.dndArgs(available: tutorAvailable, minutes: minutes)), reload: false);
   }
 
   void updateTutorSettings({bool? instant, bool? packages, String? rtMode, int? startStep}) {

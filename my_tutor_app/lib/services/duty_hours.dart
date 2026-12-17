@@ -34,3 +34,42 @@ bool liveHelpOn({required bool switchedOn, required bool onDuty, DateTime? dndUn
   if (dnd) return false;
   return switchedOn || onDuty;
 }
+
+/// Session 2 (O.3): what the app sends to set_availability. Whole hours go as p_dnd_hours (understood by the server
+/// before session 2); other lengths (30 minutes) as p_dnd_minutes.
+Map<String, dynamic> dndArgs({required bool available, required int minutes}) => {
+      'p_available': available,
+      if (minutes <= 0 || minutes % 60 == 0) 'p_dnd_hours': minutes <= 0 ? 0 : minutes ~/ 60 else 'p_dnd_minutes': minutes,
+    };
+
+/// Session 2 (O.3): the do-not-disturb lengths offered on the tutor's dashboard, in minutes.
+const dndChoices = [30, 60, 120, 240, 480];
+
+/// "30د" / "1س" (Arabic) or "30m" / "1h".
+String dndLabel(int minutes, {required bool ar}) {
+  if (minutes < 60) return ar ? '$minutesد' : '${minutes}m';
+  final h = minutes ~/ 60;
+  return ar ? '$hس' : '${h}h';
+}
+
+/// Session 2 (O.1): the line under "I'm available now" on the tutor's dashboard.
+/// It says whether live-help requests reach the tutor now, and why.
+String availabilityLine({
+  required bool switchedOn,
+  required bool onDuty,
+  DateTime? dutyEnds,
+  DateTime? dndUntil,
+  required DateTime now,
+  required bool ar,
+  required String Function(DateTime) clock,
+}) {
+  if (dndUntil != null && dndUntil.isAfter(now)) {
+    return ar ? 'عدم الإزعاج حتى ${clock(dndUntil)}: لن تصلك طلبات مباشرة' : 'Do not disturb until ${clock(dndUntil)}: no live requests';
+  }
+  if (switchedOn) return ar ? 'تصلك الطلبات المباشرة الآن' : 'You receive live requests now';
+  if (onDuty) {
+    final end = dutyEnds == null ? '' : (ar ? ' حتى ${clock(dutyEnds)}' : ' until ${clock(dutyEnds)}');
+    return ar ? 'في المناوبة$end: تصلك الطلبات المباشرة' : 'On duty$end: you receive live requests';
+  }
+  return ar ? 'لن تصلك طلبات مباشرة' : 'You will not receive live requests';
+}

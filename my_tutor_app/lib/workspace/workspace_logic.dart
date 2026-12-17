@@ -92,7 +92,10 @@ class ReviewCard {
   int reps;
   int lapses;
 
-  bool dueAt(DateTime now) => !due.isAfter(now);
+  /// Session 2 (K.10): a card just added is due "now" by the server's clock; a phone a little behind said
+  /// "0 to review now". Two minutes of leeway.
+  bool dueAt(DateTime now) => !due.isAfter(now.add(clockLeeway));
+  static const clockLeeway = Duration(minutes: 2);
   bool get isNew => reps == 0 && lapses == 0;
 
   ReviewStep step(Grade g) => nextReview(intervalDays: intervalDays, ease: ease, reps: reps, lapses: lapses, grade: g);
@@ -124,6 +127,13 @@ class ReviewCard {
       lapses: _i(j['lapses']),
     );
   }
+}
+
+/// Session 2 (K.10): the line over the cards. The tutor (or a parent) does not review them: it says what is due
+/// for the student.
+String cardsHeader(int cards, int due, {required bool ar, required bool student}) {
+  if (student) return ar ? '$cards بطاقة · $due للمراجعة الآن' : '$cards cards · $due to review now';
+  return ar ? '$cards بطاقة · $due على الطالب مراجعتها الآن' : '$cards cards · $due for the student to review now';
 }
 
 /// The cards to review now: the due ones, the longest-waiting first; new cards after those, 20 new a day

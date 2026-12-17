@@ -277,4 +277,10 @@ Offset bubbleSpot(Offset? want, Size screen, {double top = 0, double bottom = 0,
   return Offset(w.dx.clamp(8.0, maxX), w.dy.clamp(top + 8, maxY));
 }
 
+/// Session 2 (J.16): one step of dragging the bubble. It moves from where the bubble is now ([dragged], or
+/// [shown] before the first drag), not from where the last frame drew it, so no finger movement is lost
+/// when several moves arrive before the room is drawn again.
+Offset dragBubble(Offset? dragged, Offset shown, Offset delta, Size screen, {double top = 0, double bottom = 0}) =>
+    bubbleSpot((dragged ?? shown) + delta, screen, top: top, bottom: bottom, rtl: false);
+
 int _int(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;

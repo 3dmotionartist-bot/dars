@@ -5,8 +5,9 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show SystemSound, SystemSoundType;
+import 'package:flutter/services.dart' show PlatformException, SystemSound, SystemSoundType;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -110,7 +111,9 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   final _callKey = GlobalKey();
   bool _handingOver = false; // Session 1 (1): the normal call is opening
   bool _boardChecked = false; // Session 1 (5): the saved board was looked at
-  Offset? _bubbleAt; // Session 1 (9): where the video bubble was dragged (null: its usual place)
+  // Session 1 (9): where the video bubble was dragged (null: its usual place). Session 2 (J.16): a notifier,
+  // so a drag redraws only the bubble and not the whole room.
+  final _bubbleAt = ValueNotifier<Offset?>(null);
   late final Widget _call;
   late final RoomLink _link;
   late final ScreenShareLink _share;
@@ -715,12 +718,23 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         bytes = f?.bytes;
         name = f?.name ?? name;
       } else {
-        final f = await SafePicker.run(() => ImagePicker().pickImage(source: source == 'camera' ? ImageSource.camera : ImageSource.gallery, maxWidth: 2000, imageQuality: 82));
-        bytes = await f?.readAsBytes();
-        name = f?.name ?? name;
+        final camera = source == 'camera';
+        // Session 2 (J.8): the call holds the camera, so the phone's camera app could not open. The call
+        // lets go of it (voice and board go on) and takes it back after the photo.
+        final giveBack = camera ? await LiveCallScreen.lendCamera(_callKey) : null;
+        try {
+          final f = await SafePicker.run(() => ImagePicker().pickImage(source: camera ? ImageSource.camera : ImageSource.gallery, maxWidth: 2000, imageQuality: 82));
+          bytes = await f?.readAsBytes();
+          name = f?.name ?? name;
+        } finally {
+          await giveBack?.call();
+        }
       }
+    } on PlatformException catch (e) {
+      if (mounted) toast(context, photoPickProblem(e.code, camera: source == 'camera', ar: ar), icon: Icons.error_outline);
+      return;
     } catch (_) {
-      if (mounted) toast(context, ar ? 'تعذّر فتح الصور' : 'Could not open the photos', icon: Icons.error_outline);
+      if (mounted) toast(context, photoPickProblem('', camera: source == 'camera', ar: ar), icon: Icons.error_outline);
       return;
     }
     if (bytes == null || !mounted) return;
@@ -952,6 +966,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   void dispose() {
     _gone = true;
     _tick?.cancel();
+    _bubbleAt.dispose();
     _peerWatch?.cancel();
     _notesSend?.cancel();
     _notesSave?.cancel();
@@ -1019,10 +1034,12 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
             ),
           ),
         ] else
-          Builder(builder: (context) {
+          ValueListenableBuilder<Offset?>(
+              valueListenable: _bubbleAt,
+              builder: (context, dragged, _) {
             // Session 1 (9): the bubble can be dragged anywhere (it covered the game's buttons on the tablet).
             final pad = MediaQuery.of(context).padding;
-            final at = bubbleSpot(_bubbleAt, box.biggest, top: pad.top, bottom: pad.bottom, rtl: Directionality.of(context) == TextDirection.rtl);
+            final at = bubbleSpot(dragged, box.biggest, top: pad.top, bottom: pad.bottom, rtl: Directionality.of(context) == TextDirection.rtl);
             return Positioned(
               left: at.dx,
               top: at.dy,
@@ -1037,9 +1054,10 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
                     child: GestureDetector(
                       key: const Key('room-video-bubble'),
                       behavior: HitTestBehavior.opaque,
+                      dragStartBehavior: DragStartBehavior.down, // the first bit of the drag moves it too
                       onTap: () => setState(() => _videoBig = true),
-                      onPanUpdate: (d) => setState(() =>
-                          _bubbleAt = bubbleSpot(at + d.delta, box.biggest, top: pad.top, bottom: pad.bottom, rtl: false)),
+                      onPanUpdate: (d) =>
+                          _bubbleAt.value = dragBubble(_bubbleAt.value, at, d.delta, box.biggest, top: pad.top, bottom: pad.bottom),
                     ),
                   ),
                   const PositionedDirectional(

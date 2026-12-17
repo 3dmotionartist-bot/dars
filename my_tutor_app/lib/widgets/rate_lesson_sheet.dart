@@ -43,6 +43,7 @@ class _RateLessonSheetState extends State<RateLessonSheet> {
   final Set<String> _picked = {};
   late final TextEditingController _comment = TextEditingController(text: widget.initialComment);
   bool _busy = false;
+  bool _tooMany = false; // Session 2 (K.2): a 4th badge was tapped (said inside the sheet, not behind it)
 
   @override
   void initState() {
@@ -96,7 +97,10 @@ class _RateLessonSheetState extends State<RateLessonSheet> {
             key: const Key('rate-title'),
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
           ),
+          // Session 2 (K.1): the lesson's day and time, so the student knows which lesson this is
           Text('${l.subject.of(context)} · ${l.tutor.name.of(context)}', style: const TextStyle(color: AppColors.text2)),
+          Text('${dayOf(context, l.start)} · ${timeOf(context, l.start)}',
+              key: const Key('rate-when'), style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),
           const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (var i = 1; i <= 5; i++)
@@ -124,16 +128,23 @@ class _RateLessonSheetState extends State<RateLessonSheet> {
                   label: Text(b.name.of(context)),
                   selected: _picked.contains(b.code),
                   onSelected: (v) => setState(() {
+                    _tooMany = false;
                     if (!v) {
                       _picked.remove(b.code);
                     } else if (_picked.length < maxBadges) {
                       _picked.add(b.code);
                     } else {
-                      toast(context, ar ? 'اختر 3 صفات على الأكثر' : 'Pick at most 3 badges', icon: Icons.info_outline_rounded);
+                      _tooMany = true;
                     }
                   }),
                 ),
             ]),
+            if (_tooMany)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(ar ? 'اختر 3 صفات على الأكثر. ألغِ واحدة لتختار غيرها.' : 'Pick at most 3 badges. Untick one to choose another.',
+                    key: const Key('badge-limit'), style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+              ),
             const SizedBox(height: 10),
             TextField(
               key: const Key('rate-comment'),

@@ -414,6 +414,9 @@ class StudentSummary {
   final Lesson? next;
   final Lesson? last;
   final double earned;
+
+  /// Session 2 (9): booking requests from this student the tutor has not answered yet.
+  final int requests;
   const StudentSummary({
     required this.id,
     required this.name,
@@ -425,6 +428,7 @@ class StudentSummary {
     required this.next,
     required this.last,
     required this.earned,
+    this.requests = 0,
   });
 }
 

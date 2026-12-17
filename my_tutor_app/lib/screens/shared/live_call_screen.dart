@@ -99,6 +99,15 @@ class LiveCallScreen extends StatefulWidget {
     final st = key.currentState;
     if (st is _LiveCallScreenState) await st._endForHandOver().timeout(max, onTimeout: () {});
   }
+
+  /// Session 2 (J.8): "Take a photo" in the lesson room. On Android the call holds the camera, so the
+  /// phone's camera app could not open it. This lets go of the call's camera (the voice and the board go
+  /// on) and returns what gives it back once the photo is taken. Null when this call has no camera.
+  static Future<Future<void> Function()?> lendCamera(GlobalKey key) async {
+    final st = key.currentState;
+    if (st is _LiveCallScreenState) return st._lendCamera();
+    return null;
+  }
 }
 
 /// Session 1 (1): how long a new call waits for the camera before it carries on as a voice call.
@@ -975,6 +984,57 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       await Helper.switchCamera(v.first);
       if (mounted) setState(() => _backCam = !_backCam);
     } catch (_) {}
+  }
+
+  /// Session 2 (J.8): stops my camera for a while (see [LiveCallScreen.lendCamera]).
+  Future<Future<void> Function()?> _lendCamera() async {
+    final cams = List<MediaStreamTrack>.of(_stream?.getVideoTracks() ?? const <MediaStreamTrack>[]);
+    if (cams.isEmpty) return null;
+    final ids = cams.map((t) => t.id).toSet();
+    final lent = <RTCRtpSender>[];
+    try {
+      for (final x in await _pc?.getSenders() ?? const <RTCRtpSender>[]) {
+        if (ids.contains(x.track?.id)) {
+          await x.replaceTrack(null);
+          lent.add(x);
+        }
+      }
+    } catch (e) {
+      _note('lend-camera', e);
+    }
+    for (final t in cams) {
+      try {
+        await _stream?.removeTrack(t);
+        await t.stop();
+      } catch (_) {}
+    }
+    _backCam = false;
+    if (mounted) setState(() {});
+    return () async {
+      if (_closing || !mounted) return;
+      try {
+        final got = await navigator.mediaDevices.getUserMedia({
+          'audio': false,
+          'video': {
+            'facingMode': 'user',
+            'width': {'ideal': (_capHeight * 4 / 3).round()},
+            'height': {'ideal': _capHeight},
+            'frameRate': {'ideal': 24, 'max': 24},
+          },
+        }).timeout(cameraWait);
+        final cam = got.getVideoTracks().firstOrNull;
+        if (cam == null || _stream == null) return;
+        cam.enabled = _camOn && !_weak && !_peerWeak;
+        await _stream!.addTrack(cam);
+        for (final x in lent) {
+          await x.replaceTrack(cam);
+        }
+        _local.srcObject = _stream;
+      } catch (e) {
+        _note('lend-camera', e);
+      }
+      if (mounted) setState(() {});
+    };
   }
 
   Future<void> _toggleSpeaker() async {
