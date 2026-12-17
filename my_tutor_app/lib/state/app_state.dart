@@ -61,6 +61,9 @@ import 'tutor_lookup.dart';
 import '../widgets/common.dart' show LeaveCallDialog, Money, money, showNotice;
 import '../screens/student/lessons_screen.dart' show OneLessonScreen;
 import '../teach/teach_screens.dart' show TeachingToolsScreen;
+import '../workspace/workspace_backend.dart';
+import '../workspace/workspace_logic.dart' show Homework;
+import '../workspace/workspace_screen.dart' show WorkspaceScreen, WorkspaceMode;
 
 /// Lets the state show short messages (errors, confirmations) from anywhere.
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -1513,10 +1516,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           }
           final title = '${r['title']}';
           if (title.isNotEmpty) say(_t(n.title.ar, n.title.en));
-          if (RegExp(r'book|cancel|Payment|Payout|Refund|approved|changes|review|Missed|rescheduled', caseSensitive: false).hasMatch(title)) {
-            _loadProfile().then((_) => refresh());
-          } else {
-            notifyListeners();
+          // Session 2 leftovers (11): open screens (the workspace) reload when a notice arrives.
+          noticeTick++;
+          switch (noticeReload(title, data)) {
+            case NoticeReload.everything:
+              _loadProfile().then((_) => refresh());
+            case NoticeReload.lessons:
+              notifyListeners();
+              _loadLessons().then((_) => notifyListeners()).catchError((_) {});
+            case NoticeReload.nothing:
+              notifyListeners();
           }
         },
         onLiveRequest: role == UserRole.tutor
@@ -1568,6 +1577,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool _reloading = false;
   int _downTicks = 0;
 
+  /// Session 2 leftovers (11): goes up by one with each new notification; open screens watch it to reload.
+  int noticeTick = 0;
+
   /// Only the chats that changed since the last load, plus open live-help requests for tutors.
   /// While live updates are down, every 5th reload is a full one, so "read" ticks (which do not
   /// change a chat's last-message time) still arrive.
@@ -1578,6 +1590,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (role == UserRole.tutor) await _loadLiveRequests();
       final full = fullReloadDue(realtimeConnected: _realtimeUp, tick: _realtimeUp ? 0 : ++_downTicks);
       await _loadConversations(changedOnly: !full);
+      // Session 2 leftovers (11): lessons too, so the lists change without a restart.
+      if (lessonsReloadDue(realtimeConnected: _realtimeUp, fullReload: full)) {
+        try {
+          await _loadLessons();
+        } catch (_) {}
+      }
       notifyListeners();
     } catch (_) {
     } finally {
@@ -2451,6 +2469,25 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       nav.push(MaterialPageRoute(builder: (_) => const TeachingToolsScreen()));
       return;
     }
+    // Session 2 leftovers (13): a homework notice opens that homework in the student's workspace.
+    if (opens == NoticeOpen.homework && live) {
+      Homework? h;
+      try {
+        h = await _b.homeworkById('${d['homework_id']}');
+      } catch (_) {}
+      if (h != null) {
+        final mode = switch (role) {
+          UserRole.tutor => WorkspaceMode.tutor,
+          UserRole.parent => WorkspaceMode.parent,
+          UserRole.student => WorkspaceMode.student,
+        };
+        final hw = h;
+        final name = tutor ? _studentNameOf(hw.studentId) : '';
+        nav.push(MaterialPageRoute(
+            builder: (_) => WorkspaceScreen(studentId: hw.studentId, studentName: name, mode: mode, openHomeworkId: hw.id)));
+        return;
+      }
+    }
     // Session 2 (Q.4): a notice about one lesson (its summary, a request, a change) opens that lesson.
     if (opens == NoticeOpen.lesson && !d.containsKey('live_request_id')) {
       final id = '${d['lesson_id']}';
@@ -2477,6 +2514,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } else if (d['call'] == true) {
       tutor ? goTutorTab(3) : goTab(4);
     }
+  }
+
+  /// A student's name from my lessons (the workspace title), or '' when unknown.
+  String _studentNameOf(String studentId) {
+    for (final l in tutorLessons) {
+      if (l.studentId == studentId) return _t(l.studentName.ar, l.studentName.en);
+    }
+    return '';
   }
 
   Lesson? _lessonById(String id) {
@@ -3850,7 +3895,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           return;
         }
       case PushOpenTarget.notifications:
-        break;
+        // Session 2 leftovers (13): a phone notice about one homework or one lesson opens it, like in the bell.
+        for (final n in notifications) {
+          if (nid.isNotEmpty && '${n.remoteId}' == nid) {
+            final opens = noticeOpens(n.data, tutor: role == UserRole.tutor);
+            if (opens == NoticeOpen.homework || opens == NoticeOpen.lesson) {
+              await openNotification(n);
+              return;
+            }
+          }
+        }
     }
     navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()));
   }

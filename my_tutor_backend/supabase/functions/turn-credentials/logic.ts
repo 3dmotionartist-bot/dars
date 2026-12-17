@@ -24,7 +24,22 @@ export type Deps = {
   userAllowed: (uid: string) => Promise<boolean>; // turn_user_allowed(): active account, 30 an hour
   guestAllowed: (ip: string, room: string) => Promise<boolean>; // turn_guest_allowed(): real room, 10 an hour
   legacyIce: (jwt: string) => Promise<IceServer[]>; // call_ice_servers (current relay) for signed-in users
+  // Session 2 leftovers (N.10): the same current relay for a guest on a real call room, read with the service
+  // key (call_ice_servers needs a signed-in user). Optional, so an older index.ts still works (STUN only).
+  guestLegacyIce?: () => Promise<IceServer[]>;
 };
+
+/** The current relay from the admin's settings (turn_urls, turn_username, turn_credential), the same list
+ * call_ice_servers() gives a signed-in user: only turn: / turns: addresses, [] when none is set. */
+export function iceFromSettings(urls: unknown, username: unknown, credential: unknown): IceServer[] {
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const list = text(urls).split(/[,\s]+/).map((u) => u.trim()).filter((u) => /^turns?:/.test(u));
+  if (!list.length) return [];
+  const s: IceServer = { urls: list };
+  if (text(username)) s.username = text(username);
+  if (text(credential)) s.credential = text(credential);
+  return withoutPort53([s]);
+}
 
 /** The caller's address, from the headers the platform sets — never from ones the caller can write.
  * Supabase is reached through Cloudflare, which sets cf-connecting-ip itself (a copy sent by the caller is
@@ -110,5 +125,8 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   }
   const cf = await cloudflareIce(d, TTL_GUEST);
   if (cf) return json(200, { iceServers: cf, source: "cloudflare", ttl: TTL_GUEST });
-  return json(200, { iceServers: [STUN], source: "fallback", ttl: 0 }); // guests never got the old relay
+  // Session 2 leftovers (N.10): until Cloudflare is set up, a guest on a real room gets the current relay too
+  // (direct only never connected a browser to the tablet). Still only after the room / address / hourly checks.
+  const old = d.guestLegacyIce ? await d.guestLegacyIce().catch(() => [] as IceServer[]) : [];
+  return json(200, { iceServers: [STUN, ...old], source: "fallback", ttl: 0 });
 }

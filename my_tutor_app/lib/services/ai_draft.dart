@@ -68,3 +68,10 @@ String aiDraftMessage(String code, {required bool ar}) {
       return ar ? 'تعذّرت كتابة المسودة. جرّب مرة أخرى.' : 'The draft could not be written. Try again.';
   }
 }
+
+/// Session 2 leftovers (14): the words under the "AI draft of the lesson report" switch in Account. They said
+/// the lesson audio is used and then deleted, but no audio is recorded or sent: only the lesson's written
+/// content goes to Google (the same list the report screen shows), without names, numbers, e-mails or links.
+String aiReportSwitchText({required bool ar}) => ar
+    ? 'لا يُسجَّل صوت الدرس. تُرسل إلى Google محتويات الدرس فقط (المادة، الملاحظات، الخطة، المشاركة ونقاط المعلّم) بلا أسماء أو أرقام أو بريد أو روابط. يجب أن يوافق الطرفان، والمعلّم يراجع المسودة قبل الإرسال.'
+    : 'No lesson audio is recorded. Only the lesson\'s content goes to Google (subject, notes, plan, participation and the tutor\'s points), without names, numbers, e-mails or links. Both sides must agree, and the tutor edits the draft before sending.';

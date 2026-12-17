@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/models.dart';
 import '../../l10n.dart';
+import '../../services/lesson_status.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/get_ready_card.dart';
@@ -28,7 +29,7 @@ class TutorDashboardScreen extends StatelessWidget {
     final app = context.watch<AppState>();
     final me = app.me;
     final wide = MediaQuery.of(context).size.width >= 900;
-    final upcoming = app.tutorLessons.where((l) => l.status == LessonStatus.upcoming).toList()..sort((a, b) => a.start.compareTo(b.start));
+    final upcoming = app.tutorLessons.where((l) => lessonAhead(l, DateTime.now())).toList()..sort((a, b) => a.start.compareTo(b.start));
 
     return SafeArea(
       child: ListView(padding: EdgeInsets.zero, children: [
@@ -280,7 +281,8 @@ class TutorDashboardScreen extends StatelessWidget {
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EarningsScreen()))),
                   _stat(context.tr('stat_hours'), '${me.hoursTaught}', Icons.schedule_rounded, AppColors.info),
                   _stat(context.tr('stat_rating'), me.rating.toStringAsFixed(1), Icons.star_rounded, AppColors.accent),
-                  _stat(context.tr('stat_students'), '${app.live ? app.taughtStudents : me.students}', Icons.groups_rounded, AppColors.lavenderInk),
+                  _stat(context.tr('stat_students_taught'), '${app.live ? app.taughtStudents : me.students}', Icons.groups_rounded, AppColors.lavenderInk,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyStudentsScreen()))),
                 ],
               ),
 

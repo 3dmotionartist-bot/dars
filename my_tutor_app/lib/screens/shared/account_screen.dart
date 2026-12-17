@@ -6,6 +6,7 @@ import '../../config.dart';
 import '../../data/mock_data.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
+import '../../services/ai_draft.dart' show aiReportSwitchText;
 import '../../services/platform_caps.dart';
 import '../../services/ringer.dart';
 import '../../state/app_state.dart';
@@ -347,9 +348,8 @@ class AccountScreen extends StatelessWidget {
                   value: a.aiReportOk,
                   onChanged: (v) => a.setAiReportOk(v),
                   title: Text(ar ? 'مسودة تقرير الدرس بالذكاء الاصطناعي' : 'AI draft of the lesson report'),
-                  subtitle: Text(ar
-                      ? 'يُستخدم صوت الدرس فقط ثم يُحذف؛ يجب أن يوافق الطرفان، والمعلّم يراجع قبل الإرسال'
-                      : 'Uses the lesson audio only, deleted afterwards; both sides must agree, and the tutor edits before sending'),
+                  // Session 2 leftovers (14): what really goes to Google (no audio)
+                  subtitle: Text(aiReportSwitchText(ar: ar)),
                 ),
               // Batch 2 (11.1): the Windows app only.
               if (Caps.desktop) ...[

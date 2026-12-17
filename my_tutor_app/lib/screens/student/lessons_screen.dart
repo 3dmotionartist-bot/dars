@@ -8,6 +8,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/rate_lesson_sheet.dart';
 import '../../services/cancel_rule.dart';
+import '../../services/lesson_status.dart';
 import '../shared/chat_logic.dart' show directionOf;
 import '../shared/chat_screen.dart';
 import '../shared/classroom_screen.dart';
@@ -25,9 +26,14 @@ class LessonsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final up = app.lessons.where((l) => l.status == LessonStatus.upcoming).toList()..sort((a, b) => a.start.compareTo(b.start));
+    // Session 2 leftovers (9): a confirmed lesson whose time is over leaves Upcoming and shows as ended in Past,
+    // even before the server marks it delivered (that happens 24 hours after it ends).
+    final now = DateTime.now();
+    final up = app.lessons.where((l) => lessonAhead(l, now)).toList()..sort((a, b) => a.start.compareTo(b.start));
     final pending = app.lessons.where((l) => l.status == LessonStatus.pending).toList();
-    final past = app.lessons.where((l) => l.status == LessonStatus.delivered || l.status == LessonStatus.cancelled).toList()
+    final past = app.lessons
+        .where((l) => l.status == LessonStatus.delivered || l.status == LessonStatus.cancelled || lessonEnded(l, now))
+        .toList()
       ..sort((a, b) => b.start.compareTo(a.start));
 
     return DefaultTabController(
@@ -189,9 +195,12 @@ class LessonCard extends StatelessWidget {
       'disputed' => (context.isAr ? 'قيد المراجعة' : 'Under review', const Color(0xFFB7791F), AppColors.accentSoft),
       // Session 1 (2): a request the tutor has not answered yet
       _ when l.awaitingTutor => (awaitingLabel(context.isAr, tutorView: tutorView), const Color(0xFFB7791F), AppColors.accentSoft),
+      // Session 2 leftovers (9): its time is over, so no "Confirmed" and no Join
+      _ when lessonEnded(l, DateTime.now()) => (endedLabel(context.isAr), AppColors.text2, AppColors.surface),
       _ => (statusText, fg, bg),
     };
-    final soon = l.status == LessonStatus.upcoming && l.start.difference(DateTime.now()).inMinutes < 60 * 6;
+    final ended = lessonEnded(l, DateTime.now());
+    final soon = l.status == LessonStatus.upcoming && !ended && l.start.difference(DateTime.now()).inMinutes < 60 * 6;
     final who = tutorView ? l.studentName : l.tutor.name;
 
     return AppCard(
@@ -238,7 +247,7 @@ class LessonCard extends StatelessWidget {
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: _actions(context, app, soon)),
         // Batch 9 (14.4): the task the tutor gave for before this lesson
-        if (l.status == LessonStatus.upcoming && !tutorView && app.live) _BeforeLessonTask(key: Key('before-task-${l.id}'), lessonId: l.id),
+        if (l.status == LessonStatus.upcoming && !ended && !tutorView && app.live) _BeforeLessonTask(key: Key('before-task-${l.id}'), lessonId: l.id),
       ]),
     );
   }
@@ -271,6 +280,15 @@ class LessonCard extends StatelessWidget {
         return [
           btn(context.tr('message_tutor'), Icons.chat_bubble_outline_rounded, chat),
           btn(context.tr('cancel_lesson'), Icons.close_rounded, () => _confirmCancel(context, app), color: AppColors.danger),
+        ];
+      case LessonStatus.upcoming when lessonEnded(l, DateTime.now()):
+        // Session 2 leftovers (9): the lesson is over. No Join, Reschedule or Cancel; the student can rate it,
+        // write to the tutor or book again (the server lets a lesson be rated once it ends).
+        if (tutorView) return [];
+        return [
+          if (!l.reviewed) btn(context.tr('rate_lesson'), Icons.star_outline_rounded, () => _review(context, app), primary: true),
+          btn(context.tr('message_tutor'), Icons.chat_bubble_outline_rounded, chat),
+          btn(context.tr('book_again'), Icons.replay_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookingScreen(tutor: l.tutor, hourPrice: l.tutor.pricePerHour.toDouble(), subjectId: l.subjectId)))),
         ];
       case LessonStatus.upcoming:
         if (tutorView) {

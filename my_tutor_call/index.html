@@ -12,6 +12,9 @@
 <style>
   :root { --bg:#0b1220; --panel:#151f33; --ink:#fff; --muted:#9fb0c8; --primary:#0e8f7e; --danger:#e5484d; --accent:#f5a524; }
   * { box-sizing: border-box; }
+  /* Session 2 leftovers (N.10): "a.primary { display: flex }" beat the hidden attribute, so the hidden
+     "Open in the Dars app" link showed as an empty green button on a computer. Hidden is always hidden. */
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: Cairo, system-ui, sans-serif; overflow: hidden; }
   #stage { position: fixed; inset: 0; display: grid; place-items: center; }
   #remote { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; display: none; }
@@ -107,11 +110,16 @@
   const SUPABASE_KEY = "sb_publishable_e4P1x5mV9AWkdWJGJKfvXg_W5_6ex2h";
   // Public STUN servers find a direct route between the two phones. On strict mobile networks a relay is also
   // needed: the turn-credentials function gives one with a password that expires in 1 hour, only for a real
-  // Dars call room (Stage 3 B2). Without it (not set up yet / refused) the call tries a direct route only.
+  // Dars call room (Stage 3 B2): Cloudflare's short-lived one, or, until Cloudflare is set up, the same relay the
+  // app uses (session 2 leftovers, N.10). Refused (made-up room, too many asks): a direct route only.
   const ICE_SERVERS = [
     { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
   ];
   let iceServers = ICE_SERVERS, relayTimer = null;
+  // A list from turn-credentials that has at least one relay (turn: / turns:) address.
+  function hasRelay(list) {
+    return Array.isArray(list) && list.some((s) => s && [].concat(s.urls || []).some((u) => /^turns?:/.test(String(u))));
+  }
   async function loadRelay() {
     try {
       const ctl = new AbortController();
@@ -123,12 +131,14 @@
       });
       clearTimeout(timer);
       const j = r.ok ? await r.json() : null;
-      if (j && j.source === "cloudflare" && Array.isArray(j.iceServers) && j.iceServers.length) {
+      // Session 2 leftovers (N.10): like the app, take the relay whatever its source. Before, only Cloudflare's
+      // was used, so until Cloudflare is set up a browser had no relay and a call to the tablet never connected.
+      if (j && hasRelay(j.iceServers)) {
         iceServers = j.iceServers;
         if (pc) try { pc.setConfiguration({ iceServers }); } catch (e) {}
-        // The password lasts 1 hour: take a fresh one every 45 minutes, so a reconnect late in a long
+        // Cloudflare's password lasts 1 hour: take a fresh one every 45 minutes, so a reconnect late in a long
         // call still has a working relay.
-        relayTimer = relayTimer || setInterval(() => loadRelay(), 45 * 60 * 1000);
+        if (j.source === "cloudflare") relayTimer = relayTimer || setInterval(() => loadRelay(), 45 * 60 * 1000);
       }
     } catch (e) { /* direct route only */ }
   }

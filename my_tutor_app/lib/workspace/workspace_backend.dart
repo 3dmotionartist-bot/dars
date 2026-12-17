@@ -51,6 +51,13 @@ extension WorkspaceBackend on Backend {
   Future<void> cancelHomework(String id) => db.rpc('cancel_homework', params: {'p_id': id});
 
   /// The task before this lesson, if the tutor gave one (null otherwise).
+  /// Session 2 leftovers (13): one homework by id (a homework notice carries only its id). Null when it is
+  /// gone or not mine to read.
+  Future<Homework?> homeworkById(String id) async {
+    final rows = await db.from('homework').select('*').eq('id', id).limit(1);
+    return rows.isEmpty ? null : Homework.fromJson(Map<String, dynamic>.from(rows.first));
+  }
+
   Future<Homework?> taskBeforeLesson(String lessonId) async {
     final rows = await db
         .from('homework')
