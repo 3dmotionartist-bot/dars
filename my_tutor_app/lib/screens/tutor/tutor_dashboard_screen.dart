@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../services/lesson_status.dart';
 import '../../state/app_state.dart';
