@@ -87,6 +87,9 @@ class DarsMessagingService : FirebaseMessagingService() {
             } else if (!open && (d["event"] == "nudge" || d["event"] == "lesson_start")) LessonAlarm.alert(
                 this, 40000 + ((d["lesson_id"] ?: "") + (d["event"] ?: "") + (d["by_user"] ?: "")).hashCode().and(0xffff),
                 title, body, LessonAlarm.ringSound(this), if (d["event"] == "nudge") "notifications" else "lessons",
+                // Session 2 (I.6): "your lesson starts now" has a Join button that opens the lesson
+                if (d["event"] == "lesson_start") (d["lesson_id"] ?: "") else "",
+                if (d["event"] == "lesson_start") (if (ar) "انضم" else "Join") else "",
             ) else if (!open) DarsNotify.notice(
                 this, DarsNotify.GENERAL, 60000 + (d["notification_id"] ?: body).hashCode().and(0xffff),
                 // Batch 3-fix (E.6): which notification was tapped, so "age change to approve" opens the approval sheet.

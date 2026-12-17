@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,6 +50,20 @@ class AfterLessonPrompt extends StatefulWidget {
 
 class _AfterLessonPromptState extends State<AfterLessonPrompt> {
   bool _open = false;
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    // Session 2 (K.1): a lesson ends while the app stays open; look again every minute.
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) => _check());
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -62,7 +78,7 @@ class _AfterLessonPromptState extends State<AfterLessonPrompt> {
     if (!mounted || _open) return;
     final now = widget.now();
     final list = widget.tutorSide ? app.tutorLessons : app.lessons;
-    final l = widget.tutorSide ? lessonToSummarize(list, now, later: later) : lessonToRate(list, now, later: later);
+    final l = widget.tutorSide ? lessonToSummarize(list, now, later: later) : lessonToRate(list, now, later: later, left: app.leftLessons);
     if (l == null || AfterLessonPrompt.askedThisRun.contains(l.id)) return;
     AfterLessonPrompt.askedThisRun.add(l.id);
     _open = true;
@@ -123,6 +139,7 @@ class _AfterLessonPromptState extends State<AfterLessonPrompt> {
   Widget build(BuildContext context) {
     // Lessons load after the screen: look again whenever the app changes.
     context.select<AppState, int>((a) => (widget.tutorSide ? a.tutorLessons : a.lessons).length);
+    context.select<AppState, int>((a) => a.leftLessons.length); // Session 2 (K.1): left a lesson room
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
     return const SizedBox.shrink();
   }

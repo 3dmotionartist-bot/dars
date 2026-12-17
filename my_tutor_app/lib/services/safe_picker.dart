@@ -71,3 +71,19 @@ String? docProblem(Uint8List b, {required bool ar}) {
   if (m.isEmpty) return ar ? 'نوع الملف غير مدعوم. اختر صورة أو ملف PDF.' : 'This file type is not supported. Choose a photo or a PDF.';
   return null;
 }
+
+/// Session 2 (J.8): what to tell the person when the camera or the photos could not open, from the
+/// picker's error code ('' when unknown).
+String photoPickProblem(String code, {required bool camera, required bool ar}) {
+  if (code == 'camera_access_denied' || code == 'photo_access_denied') {
+    return ar
+        ? 'Dars لا يملك إذن ${camera ? 'الكاميرا' : 'الصور'}. افتح إعدادات التطبيق واسمح به ثم حاول مجدداً.'
+        : 'Dars is not allowed to use the ${camera ? 'camera' : 'photos'}. Allow it in the app settings, then try again.';
+  }
+  if (camera) {
+    return ar
+        ? 'تعذّر فتح الكاميرا. أغلق أي تطبيق يستخدمها ثم حاول مجدداً، أو اختر صورة من المعرض.'
+        : 'Could not open the camera. Close any app that uses it and try again, or choose a picture from the gallery.';
+  }
+  return ar ? 'تعذّر فتح الصور' : 'Could not open the photos';
+}

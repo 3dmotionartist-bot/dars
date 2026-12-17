@@ -5,18 +5,19 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/backend.dart';
 import '../l10n.dart';
 import '../room/board_doc.dart';
 import '../room/board_view.dart';
+import '../services/bidi_text.dart';
 import '../services/platform_caps.dart';
 import '../services/safe_picker.dart';
 import '../services/save_file.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart' show toast, EmptyState, Pill, MaxWidth, timeOf, dayOf;
+import '../teach/material_reader.dart' show openFileLink;
 import '../teach/teach_backend.dart';
 import '../teach/teach_logic.dart' show QuizResult;
 import '../teach/teach_screens.dart' show QuizPlayScreen, QuizResultTile, pickTeachItem;
@@ -115,7 +116,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
           bottom: TabBar(tabs: [
             Tab(key: const Key('ws-tab-homework'), text: ar ? 'الواجبات' : 'Homework'),
-            Tab(key: const Key('ws-tab-cards'), text: due > 0 ? '${ar ? 'البطاقات' : 'Cards'} ($due)' : (ar ? 'البطاقات' : 'Cards')),
+            // Session 2 (K.12): "البطاقات (1)" was cut off on a small tablet: the number is a small badge now
+            Tab(
+              key: const Key('ws-tab-cards'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(child: Text(ar ? 'البطاقات' : 'Cards', maxLines: 1, overflow: TextOverflow.fade, softWrap: false)),
+                if (due > 0) ...[const SizedBox(width: 4), Badge(key: const Key('ws-cards-due'), label: Text('$due'))],
+              ]),
+            ),
             Tab(key: const Key('ws-tab-lessons'), text: ar ? 'الدروس' : 'Lessons'),
           ]),
         ),
@@ -265,7 +273,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(18)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              ar ? '${_cards.length} بطاقة · ${queue.length} للمراجعة الآن' : '${_cards.length} cards · ${queue.length} to review now',
+              cardsHeader(_cards.length, queue.length, ar: ar, student: _student),
               key: const Key('ws-cards-count'),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.primaryDark),
             ),
@@ -309,9 +317,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             margin: const EdgeInsets.only(bottom: 8),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AppColors.line)),
             child: ListTile(
-              title: Text(c.front, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text(bidiSafe(c.front), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
-                '${c.back}\n${c.dueAt(now) ? (ar ? 'للمراجعة الآن' : 'Due now') : '${ar ? 'المراجعة' : 'Next'} ${_date(context, c.due)}'}',
+                '${bidiSafe(c.back)}\n${c.dueAt(now) ? (ar ? 'للمراجعة الآن' : 'Due now') : '${ar ? 'المراجعة' : 'Next'} ${_date(context, c.due)}'}',
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -531,8 +539,12 @@ class _LessonSavedScreenState extends State<LessonSavedScreen> {
                       leading: Icon(f['kind'] == 'pdf' ? Icons.picture_as_pdf_rounded : Icons.image_rounded, color: AppColors.primary),
                       title: Text('${f['name'] ?? ''}'),
                       onTap: () async {
-                        final u = await Backend.I.fileUrl('${f['path']}');
-                        if (u.isNotEmpty) await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+                        // Session 2 (P.4): a PDF opens in Dars' own reader
+                        var u = '';
+                        try {
+                          u = await Backend.I.fileUrl('${f['path']}');
+                        } catch (_) {}
+                        if (context.mounted) await openFileLink(context, u, pdf: f['kind'] == 'pdf', title: '${f['name'] ?? ''}');
                       },
                     ),
                 ],
@@ -611,10 +623,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
                         child: Center(
                           child: SingleChildScrollView(
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              Text(c.front, key: const Key('review-front'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                              Text(bidiSafe(c.front), key: const Key('review-front'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                               if (_shown) ...[
                                 const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Divider()),
-                                Text(c.back, key: const Key('review-back'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, height: 1.5)),
+                                Text(bidiSafe(c.back), key: const Key('review-back'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, height: 1.5)),
                               ],
                             ]),
                           ),
@@ -1027,7 +1039,7 @@ class _StoredThumbState extends State<_StoredThumb> {
         future: _url,
         builder: (context, snap) {
           final u = snap.data ?? '';
-          final open = u.isEmpty ? null : () => launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+          final open = u.isEmpty ? null : () => openFileLink(context, u, pdf: _pdf); // Session 2 (P.4)
           if (_pdf) return ActionChip(avatar: const Icon(Icons.picture_as_pdf_rounded, size: 18), label: const Text('PDF'), onPressed: open);
           return InkWell(
             onTap: open,

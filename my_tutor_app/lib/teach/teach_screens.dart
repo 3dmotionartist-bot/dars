@@ -5,15 +5,16 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/backend.dart';
 import '../data/mock_data.dart';
 import '../l10n.dart';
+import '../services/bidi_text.dart';
 import '../services/safe_picker.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart' show toast, EmptyState, Pill, MaxWidth;
+import 'material_reader.dart';
 import 'teach_backend.dart';
 import 'teach_logic.dart';
 
@@ -1074,12 +1075,12 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
 Future<void> openMaterial(BuildContext context, TeachItem it) async {
   final ar = context.isAr;
   if (it.filePath.isNotEmpty && _live(context)) {
+    // Session 2 (P.4): PDFs open in Dars' own reader (the tablet's browser closed and left no message).
+    var url = '';
     try {
-      final url = await Backend.I.fileUrl(it.filePath);
-      if (url.isNotEmpty) await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (e) {
-      if (context.mounted) toast(context, ar ? 'تعذّر فتح الملف' : 'Could not open the file', icon: Icons.error_outline);
-    }
+      url = await Backend.I.fileUrl(it.filePath);
+    } catch (_) {}
+    if (context.mounted) await openFileLink(context, url, pdf: isPdfFile(it.filePath, it.fileName), title: it.title);
     return;
   }
   if (!context.mounted) return;
@@ -1215,7 +1216,7 @@ class _LibraryBrowserState extends State<LibraryBrowser> {
             Text(itemInfo(context, it), style: const TextStyle(color: AppColors.text2)),
             const SizedBox(height: 12),
             if (it.kind == 'quiz')
-              for (final (i, q) in it.questions.indexed) ListTile(dense: true, leading: Text('${i + 1}'), title: Text(q.q.isEmpty ? qTypeName(q.type, ar: ar) : q.q), subtitle: Text(qTypeName(q.type, ar: ar))),
+              for (final (i, q) in it.questions.indexed) ListTile(dense: true, leading: Text('${i + 1}'), title: Text(q.q.isEmpty ? qTypeName(q.type, ar: ar) : bidiSafe(q.q)), subtitle: Text(qTypeName(q.type, ar: ar))),
             if (it.kind == 'plan')
               for (final s in it.steps) ListTile(dense: true, title: Text(s.title), trailing: Text('${s.min} ${ar ? 'د' : 'min'}')),
             const SizedBox(height: 12),
@@ -1627,14 +1628,14 @@ class _QuizPlayViewState extends State<QuizPlayView> {
         ]),
         const SizedBox(height: 16),
         Text(qTypeName(pq.type, ar: ar), style: const TextStyle(color: AppColors.text3, fontSize: 12)),
-        if (pq.q.isNotEmpty) Text(pq.q, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: fg)),
+        if (pq.q.isNotEmpty) Text(bidiSafe(pq.q), key: const Key('play-question'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: fg)),
         if (pq.type == QType.match && pq.q.isEmpty) Text(ar ? 'صل كل عنصر بما يناسبه' : 'Match each item', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: fg)),
         if (pq.type == QType.fix) Text(ar ? 'أي سطر فيه الخطأ؟' : 'Which line has the mistake?', style: const TextStyle(color: AppColors.text2)),
         const SizedBox(height: 12),
         ...switch (pq.type) {
           QType.mc => [
               for (final (i, c) in pq.choices.indexed)
-                RadioListTile<int>(key: Key('play-choice-$i'), value: i, groupValue: a is int ? a : null, onChanged: (v) => _set(v), title: Text(c)),
+                RadioListTile<int>(key: Key('play-choice-$i'), value: i, groupValue: a is int ? a : null, onChanged: (v) => _set(v), title: Text(bidiSafe(c))),
             ],
           QType.fix => [
               for (final (i, l) in pq.lines.indexed)
@@ -1643,7 +1644,7 @@ class _QuizPlayViewState extends State<QuizPlayView> {
                     value: i,
                     groupValue: a is int ? a : null,
                     onChanged: (v) => _set(v),
-                    title: Text(l, style: const TextStyle(fontFamily: 'monospace'))),
+                    title: Text(bidiSafe(l), style: const TextStyle(fontFamily: 'monospace'))),
             ],
           QType.tf => [
               Row(children: [
@@ -1661,7 +1662,7 @@ class _QuizPlayViewState extends State<QuizPlayView> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(children: [
-                    Expanded(child: Text(l, style: TextStyle(fontWeight: FontWeight.w700, color: fg))),
+                    Expanded(child: Text(bidiSafe(l), style: TextStyle(fontWeight: FontWeight.w700, color: fg))),
                     const Icon(Icons.link_rounded, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
@@ -1670,7 +1671,7 @@ class _QuizPlayViewState extends State<QuizPlayView> {
                         isExpanded: true,
                         value: a is List && i < a.length && a[i] is String && (a[i] as String).isNotEmpty ? a[i] as String : null,
                         hint: Text(ar ? 'اختر' : 'Choose'),
-                        items: [for (final r in pq.right) DropdownMenuItem(value: r, child: Text(r))],
+                        items: [for (final r in pq.right) DropdownMenuItem(value: r, child: Text(bidiSafe(r)))],
                         onChanged: (v) {
                           final list = a is List ? List<Object?>.from(a) : List<Object?>.filled(pq.left.length, '');
                           while (list.length < pq.left.length) {
@@ -1737,10 +1738,10 @@ class _QuizPlayViewState extends State<QuizPlayView> {
               (r.marks[i]['score'] as num? ?? 0) >= 1 ? Icons.check_circle_rounded : ((r.marks[i]['score'] as num? ?? 0) > 0 ? Icons.adjust_rounded : Icons.cancel_rounded),
               color: (r.marks[i]['score'] as num? ?? 0) >= 1 ? AppColors.success : ((r.marks[i]['score'] as num? ?? 0) > 0 ? AppColors.accent : AppColors.danger),
             ),
-            title: Text('${i + 1}. ${q.questions[i].q.isEmpty ? qTypeName(q.questions[i].type, ar: ar) : q.questions[i].q}', style: TextStyle(color: fg)),
+            title: Text('${i + 1}. ${q.questions[i].q.isEmpty ? qTypeName(q.questions[i].type, ar: ar) : bidiSafe(q.questions[i].q)}', style: TextStyle(color: fg)),
             subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${ar ? 'إجابتك' : 'Your answer'}: ${_answerText(q.questions[i], i < _answers.length ? _answers[i] : null, ar)}'),
-              Text('${ar ? 'الصحيح' : 'Right'}: ${_answerText(q.questions[i], r.marks[i]['answer'], ar)}', style: const TextStyle(color: AppColors.success)),
+              Text('${ar ? 'إجابتك' : 'Your answer'}: ${bidiSafe(_answerText(q.questions[i], i < _answers.length ? _answers[i] : null, ar))}'),
+              Text('${ar ? 'الصحيح' : 'Right'}: ${bidiSafe(_answerText(q.questions[i], r.marks[i]['answer'], ar))}', style: const TextStyle(color: AppColors.success)),
               if ('${r.marks[i]['why'] ?? ''}'.isNotEmpty) Text('${r.marks[i]['why']}', style: const TextStyle(color: AppColors.text2)),
             ]),
           ),

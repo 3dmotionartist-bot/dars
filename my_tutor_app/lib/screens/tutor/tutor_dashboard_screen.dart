@@ -199,7 +199,18 @@ class TutorDashboardScreen extends StatelessWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(context.tr('available_toggle'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: app.tutorAvailable ? Colors.white : AppColors.ink)),
-                        Text(app.tutorAvailable ? context.tr('available_on') : context.tr('available_off'),
+                        // Session 2 (O.1): said "you will not receive live requests" while on duty
+                        Text(
+                            duty.availabilityLine(
+                              switchedOn: app.tutorAvailable,
+                              onDuty: app.onDutyNow,
+                              dutyEnds: duty.dutyEndsAt(app.dutyHours, DateTime.now()),
+                              dndUntil: app.dndUntil,
+                              now: DateTime.now(),
+                              ar: context.isAr,
+                              clock: (d) => timeOf(context, d),
+                            ),
+                            key: const Key('availability-line'),
                             style: TextStyle(color: app.tutorAvailable ? const Color(0xD9FFFFFF) : AppColors.text2, fontSize: 13)),
                       ]),
                     ),
@@ -231,21 +242,22 @@ class TutorDashboardScreen extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text('${context.tr('dnd')} ${context.tr('dnd_for')}:', style: TextStyle(color: app.tutorAvailable ? Colors.white : AppColors.text2, fontSize: 13)),
                     const SizedBox(width: 6),
-                    // Round G2: the four buttons stay together (they move to the next line as one group)
+                    // Round G2: the buttons stay together (they move to the next line as one group). Session 2 (O.3): + 30 minutes.
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (final h in [1, 2, 4, 8])
+                    for (final h in duty.dndChoices)
                       Padding(
                         padding: const EdgeInsetsDirectional.only(end: 6),
                         child: InkWell(
-                          onTap: () => app.setDnd(app.dndHours == h ? 0 : h),
+                          key: Key('dnd-$h'),
+                          onTap: () => app.setDnd(app.dndMinutes == h && app.dndUntil != null ? 0 : h),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                             decoration: BoxDecoration(
-                              color: app.dndHours == h ? AppColors.accent : (app.tutorAvailable ? const Color(0x26FFFFFF) : AppColors.surface),
+                              color: app.dndMinutes == h && app.dndUntil != null ? AppColors.accent : (app.tutorAvailable ? const Color(0x26FFFFFF) : AppColors.surface),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Text(context.isAr ? '${h}س' : '${h}h', softWrap: false, style: TextStyle(fontWeight: FontWeight.w700, color: app.tutorAvailable ? Colors.white : AppColors.ink)),
+                            child: Text(duty.dndLabel(h, ar: context.isAr), softWrap: false, style: TextStyle(fontWeight: FontWeight.w700, color: app.tutorAvailable ? Colors.white : AppColors.ink)),
                           ),
                         ),
                       ),

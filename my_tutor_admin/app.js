@@ -1276,7 +1276,7 @@
         break;
       }
       case "review": act(() => api.setReviewStatus(id, el.dataset.status), ["reviews"]); break;
-      case "report": ask({ title: t(el.dataset.status === "resolved" ? "resolve" : "dismiss"), label: t("resolution"), confirm: t("confirm"), run: (v) => act(() => api.resolveReport(id, el.dataset.status, v), ["reports"]) }); break;
+      case "report": ask({ title: t(el.dataset.status === "resolved" ? "resolve" : "dismiss"), label: t("resolution"), confirm: t("confirm"), run: (v) => act(() => api.resolveReport(id, el.dataset.status, v), ["reports"].concat(LIB_LISTS)) }); break; // Session 2 (P.5): the library's report count too
       case "lib-add": if (S.data.subjects === undefined) { toast(t("load_failed"), true); break; } S.dialog = { form: "library" }; render(); break;
       case "lib-ok": act(() => api.reviewLibrary(id, true), LIB_LISTS); break;
       case "lib-no": ask({ title: t("reject"), label: t("lib_reject_reason"), confirm: t("reject"), danger: true, required: true, run: (v) => act(() => api.reviewLibrary(id, false, v), LIB_LISTS) }); break;

@@ -119,7 +119,11 @@ class PlannedAlarm {
   final String body;
   /// Session 1 (6): the sound of this alarm ('' = the reminder sound). The start ring uses the ring sound.
   final String sound;
-  const PlannedAlarm(this.lessonId, this.kind, this.at, this.title, this.body, {this.sound = ''});
+
+  /// Session 2 (I.6): the label of the notification's Join button ('' = no button). The start ring has one, so
+  /// the student goes straight into the lesson with Dars closed.
+  final String join;
+  const PlannedAlarm(this.lessonId, this.kind, this.at, this.title, this.body, {this.sound = '', this.join = ''});
   Map<String, dynamic> toMap() => {
         'lesson_id': lessonId,
         'kind': kind,
@@ -127,6 +131,7 @@ class PlannedAlarm {
         'title': title,
         'body': body,
         if (sound.isNotEmpty) 'sound': sound,
+        if (join.isNotEmpty) 'join': join,
       };
 }
 
@@ -160,8 +165,9 @@ List<PlannedAlarm> planAlarms(List<Lesson> lessons, ReminderSettings s, DateTime
         'start',
         l.start,
         ar ? 'درسك يبدأ الآن' : 'Your lesson starts now',
-        ar ? 'درس $subject يبدأ الآن. افتح درس للدخول.' : 'Your $subject lesson starts now. Open Dars to join.',
+        ar ? 'درس $subject يبدأ الآن. اضغط «انضم» للدخول.' : 'Your $subject lesson starts now. Tap Join to go in.',
         sound: s.ringSound,
+        join: ar ? 'انضم' : 'Join',
       ));
     }
     if (!s.alarmOn) continue;

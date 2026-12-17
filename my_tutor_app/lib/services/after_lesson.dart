@@ -85,14 +85,16 @@ DateTime _end(Lesson l) => l.start.add(Duration(minutes: l.minutes));
 
 /// 6.3: the lesson to ask the student to rate: ended in the last 7 days, not rated, not refunded, and not put off
 /// ("Later") in the last 24 hours. The newest first.
-Lesson? lessonToRate(List<Lesson> lessons, DateTime now, {Map<String, DateTime> later = const {}}) {
+/// Session 2 (K.1): a lesson in [left] (the student left its room) counts as ended once it started 5 minutes ago.
+Lesson? lessonToRate(List<Lesson> lessons, DateTime now, {Map<String, DateTime> later = const {}, Set<String> left = const {}}) {
   Lesson? best;
   for (final l in lessons) {
     if (l.reviewed || l.id.isEmpty || l.firstRefunded) continue;
     if (l.status != LessonStatus.delivered && l.status != LessonStatus.upcoming) continue;
     if (l.state == 'disputed' || l.state == 'no_show') continue;
     final end = _end(l);
-    if (end.isAfter(now) || now.difference(end) > const Duration(days: 7)) continue;
+    final leftEarly = left.contains(l.id) && !now.isBefore(l.start.add(const Duration(minutes: 5)));
+    if ((end.isAfter(now) && !leftEarly) || now.difference(end) > const Duration(days: 7)) continue;
     final put = later[l.id];
     if (put != null && now.difference(put) < const Duration(hours: 24)) continue;
     if (best == null || end.isAfter(_end(best))) best = l;

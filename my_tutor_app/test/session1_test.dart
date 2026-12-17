@@ -69,7 +69,7 @@ void main() {
       expect(room, contains('await LiveCallScreen.endIn(_callKey);\n    if (mounted) Navigator.of(context).pop(RoomExit.normalCall);'));
       final call = _src('lib/screens/shared/live_call_screen.dart');
       expect(call, contains('await LiveCallScreen.waitMediaFree();'));
-      expect('.timeout(cameraWait)'.allMatches(call).length, 3);
+      expect('.timeout(cameraWait)'.allMatches(call).length, 4); // Session 2 (J.8): taking the camera back after a photo waits too
       expect(cameraWait, const Duration(seconds: 12));
       expect(_src('lib/state/app_state.dart'), contains('await LiveCallScreen.waitMediaFree(); // Session 1 (1)'));
       expect(_src('android_src/CallService.kt'), contains('override fun onTaskRemoved(rootIntent: Intent?)'));

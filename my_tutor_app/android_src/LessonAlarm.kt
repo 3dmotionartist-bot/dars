@@ -54,9 +54,23 @@ object LessonAlarm {
 
     fun reminderId(lessonId: String, kind: String) = 30000 + (lessonId + kind).hashCode().and(0xffff)
 
+    /**
+     * Session 2 (I.6): the Join button of "your lesson starts now". It opens Dars straight into the lesson
+     * (MainActivity passes dars_open=join_lesson and the lesson id to the app). Its own request code, so it does
+     * not replace the tap on the notification itself.
+     */
+    @Suppress("DEPRECATION")
+    private fun addJoin(c: Context, b: Notification.Builder, id: Int, lessonId: String, joinLabel: String) {
+        if (lessonId.isEmpty() || joinLabel.isEmpty()) return
+        b.addAction(
+            android.R.drawable.sym_action_call, joinLabel,
+            DarsNotify.openApp(c, id xor 0x100000, false, mapOf("dars_open" to "join_lesson", "lesson_id" to lessonId)),
+        )
+    }
+
     /** Shows the alarm now: the sound repeats until it is seen (at most a minute). */
     @Suppress("DEPRECATION")
-    fun alert(c: Context, id: Int, title: String, body: String, sound: String, open: String) {
+    fun alert(c: Context, id: Int, title: String, body: String, sound: String, open: String, lessonId: String = "", joinLabel: String = "") {
         DarsNotify.createChannels(c)
         ensureChannel(c, sound)
         val b = DarsNotify.builder(c, channelId(sound))
@@ -69,6 +83,7 @@ object LessonAlarm {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(DarsNotify.openApp(c, id, false, mapOf("dars_open" to open)))
             .setAutoCancel(true)
+        addJoin(c, b, id, lessonId, joinLabel)
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(10 * 60_000L)
         if (Build.VERSION.SDK_INT < 26) {
             b.setSound(soundUri(sound))
@@ -88,6 +103,7 @@ object LessonAlarm {
                     .setContentIntent(DarsNotify.openApp(c, id, false, mapOf("dars_open" to open)))
                     .setOnlyAlertOnce(true)
                     .setAutoCancel(true)
+                addJoin(c, again, id, lessonId, joinLabel)
                 if (DarsNotify.manager(c).activeNotifications.any { it.id == id }) DarsNotify.manager(c).notify(id, again.build())
             } catch (e: Exception) {
             }
@@ -131,6 +147,9 @@ object LessonAlarm {
                 "body" to (a["body"]?.toString() ?: ""),
                 // Session 1 (6): the start ring has its own sound (the ring sound); reminders use [sound].
                 "sound" to (a["sound"]?.toString()?.takeIf { it.isNotEmpty() } ?: sound),
+                // Session 2 (I.6): the lesson, and the Join button's label (only the start ring has one)
+                "lesson_id" to lesson,
+                "join" to (a["join"]?.toString() ?: ""),
             )) ?: continue
             try {
                 if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
@@ -167,6 +186,7 @@ class LessonAlarmReceiver : BroadcastReceiver() {
         LessonAlarm.alert(
             c, id, i.getStringExtra("title") ?: "Dars", i.getStringExtra("body") ?: "",
             i.getStringExtra("sound") ?: "alarm", "lessons",
+            i.getStringExtra("lesson_id") ?: "", i.getStringExtra("join") ?: "",
         )
     }
 }

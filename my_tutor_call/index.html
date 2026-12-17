@@ -101,6 +101,7 @@
 <script>
 (function () {
   "use strict";
+  window.__darsCallReady = true; // Session 2 (N.10): this browser can run the page (see the check at the end)
   // ---- configuration ---------------------------------------------------------------
   const SUPABASE_URL = "https://upfaylwpfnqplmqqngoj.supabase.co";
   const SUPABASE_KEY = "sb_publishable_e4P1x5mV9AWkdWJGJKfvXg_W5_6ex2h";
@@ -145,12 +146,16 @@
           waiting: "بانتظار انضمام الطرف الآخر…", connecting: "جارٍ الاتصال…", connected: "متصل", ended: "انتهت المكالمة", left: "غادر الطرف الآخر — بانتظار عودته…",
           noAnswer: "لا يوجد رد. يمكنك إغلاق الصفحة والمحاولة لاحقاً.", openApp: "افتح في تطبيق درس", openWeb: "افتح في تطبيق درس على الويب", joinHere: "انضم من هذا المتصفح", getApp: "لا يوجد التطبيق لديك؟", download: "حمّل تطبيق درس", appBody: "افتح الجلسة في تطبيق درس، أو انضم من هذا المتصفح.", denied: "لم يُسمح بالميكروفون/الكاميرا. اسمح بها من إعدادات المتصفح ثم أعد المحاولة.",
           bad: "رابط المكالمة غير صالح.", failed: "تعذّر الاتصال المباشر على هذه الشبكة. جرّب شبكة أخرى (واي فاي/بيانات).", close: "يمكنك إغلاق هذه الصفحة والعودة للتطبيق.",
-          offline: "تعذّر الوصول لخادم المكالمات. تحقّق من الإنترنت.", full: "المكالمة ممتلئة (شخصان فقط).", copied: "تم نسخ رابط المكالمة — أرسله لمن تريد", shareTitle: "انضم لمكالمتي على درس", board: "لوح الرسم (عرض فقط)" },
+          offline: "تعذّر الوصول لخادم المكالمات. تحقّق من الإنترنت.", full: "المكالمة ممتلئة (شخصان فقط).", copied: "تم نسخ رابط المكالمة — أرسله لمن تريد", shareTitle: "انضم لمكالمتي على درس", board: "لوح الرسم (عرض فقط)",
+          old: "هذا المتصفح لا يستطيع تشغيل مكالمات درس. حدّث Chrome من متجر Play، أو افتح المكالمة في تطبيق درس.",
+          noLoad: "تعذّر تحميل المكالمة. تحقّق من الإنترنت ثم أعد تحميل الصفحة، أو افتح المكالمة في تطبيق درس." },
     en: { voice: "Voice call", video: "Video call", join: "Join call", cancel: "Cancel", joinBody: "We'll ask for your microphone", joinBodyV: "We'll ask for your camera and microphone",
           waiting: "Waiting for the other person to join…", connecting: "Connecting…", connected: "Connected", ended: "Call ended", left: "The other person left — waiting for them…",
           noAnswer: "No answer. You can close this page and try again later.", openApp: "Open in the Dars app", openWeb: "Open in the Dars web app", joinHere: "Join from this browser", getApp: "Don't have the app?", download: "Download Dars", appBody: "Open the session in the Dars app, or join from this browser.", denied: "Microphone/camera access was blocked. Allow it in the browser settings and try again.",
           bad: "This call link is not valid.", failed: "Couldn't connect directly on this network. Try another network (Wi-Fi / mobile data).", close: "You can close this page and go back to the app.",
-          offline: "Couldn't reach the call server. Check your internet connection.", full: "This call is full (two people only).", copied: "Call link copied — send it to the other person", shareTitle: "Join my Dars call", board: "Drawing board (view only)" },
+          offline: "Couldn't reach the call server. Check your internet connection.", full: "This call is full (two people only).", copied: "Call link copied — send it to the other person", shareTitle: "Join my Dars call", board: "Drawing board (view only)",
+          old: "This browser can't run Dars calls. Update Chrome from the Play Store, or open the call in the Dars app.",
+          noLoad: "The call couldn't load. Check your internet and reload the page, or open the call in the Dars app." },
   }[lang];
   document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   const $ = (id) => document.getElementById(id);
@@ -341,9 +346,23 @@
 
   async function flushIce() { for (const c of pendingIce.splice(0)) { try { await pc.addIceCandidate(c); } catch (e) {} } }
 
+  // Session 2 (N.10): a call link opened in the tablet's Chrome never connected and said nothing. An old browser
+  // (no calls) or a call library that did not load now says so on the join card, with the way out.
+  function cannotCall() {
+    if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return T.old;
+    if (!window.supabase || typeof window.supabase.createClient !== "function") return T.noLoad;
+    return "";
+  }
+
   async function start() {
+    const why = cannotCall();
+    if (why) { $("joinBody").textContent = why; $("joinBtn").hidden = true; return; }
     $("join").remove();
     status(T.connecting);
+    try { await join(); } catch (e) { console.error("[dars-call]", e); status(T.offline); note(T.offline); }
+  }
+
+  async function join() {
     sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
     await Promise.all([wantVideo ? loadVideoCap() : null, loadRelay()]);
     try {
@@ -466,6 +485,20 @@
     } catch (e) { facing = facing === "user" ? "environment" : "user"; }
   };
   window.addEventListener("pagehide", () => { if (!ended) { try { send("bye", {}); } catch (e) {} } });
+})();
+</script>
+<script>
+// Session 2 (N.10): when this browser is too old to run the page above, the join button did nothing at all.
+// Written for old browsers on purpose (no arrows, no const).
+(function () {
+  if (window.__darsCallReady) return;
+  var ar = !/[?&]lang=en(&|$)/.test(location.search);
+  var b = document.getElementById("joinBody"), j = document.getElementById("joinBtn"), c = document.getElementById("joinCancel");
+  if (j) j.style.display = "none";
+  if (c) c.style.display = "none";
+  if (b) b.textContent = ar
+    ? "هذا المتصفح قديم ولا يستطيع تشغيل مكالمات درس. حدّث Chrome من متجر Play، أو افتح المكالمة في تطبيق درس."
+    : "This browser is too old to run Dars calls. Update Chrome from the Play Store, or open the call in the Dars app.";
 })();
 </script>
 </body>

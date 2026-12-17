@@ -572,3 +572,27 @@ class _BeforeLessonTaskState extends State<_BeforeLessonTask> {
         },
       );
 }
+
+/// Session 2 (Q.4): one lesson on its own page, opened from a notice about it (its summary, a change, a request).
+class OneLessonScreen extends StatelessWidget {
+  final String lessonId;
+  final bool tutorView;
+  const OneLessonScreen({super.key, required this.lessonId, this.tutorView = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    Lesson? l;
+    for (final x in [...app.lessons, ...app.tutorLessons]) {
+      if (x.id == lessonId) l = x;
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(context.tr('lessons_title'))),
+      body: l == null
+          ? EmptyState(icon: Icons.event_note_rounded, title: context.tr('no_lessons'), body: '')
+          : ListView(padding: const EdgeInsets.all(16), children: [
+              MaxWidth(max: 700, child: LessonCard(key: Key('one-lesson-${l.id}'), lesson: l, tutorView: tutorView)),
+            ]),
+    );
+  }
+}

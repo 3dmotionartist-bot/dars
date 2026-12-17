@@ -7,6 +7,7 @@ import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../shared/chat_screen.dart';
+import '../student/lessons_screen.dart' show awaitingLabel;
 import '../../workspace/workspace_screen.dart';
 
 /// Tutor: every student who booked so far and where things stand with each one.
@@ -62,6 +63,8 @@ class _StudentCard extends StatelessWidget {
 
   ({String text, Color fg, Color bg}) _state(BuildContext context) {
     if (s.pendingPayment > 0) return (text: context.tr('st_awaiting_payment'), fg: const Color(0xFFB7791F), bg: AppColors.accentSoft);
+    // Session 2 (9): a booking waiting for my answer is not a confirmed lesson
+    if (s.next == null && s.requests > 0) return (text: awaitingLabel(context.isAr, tutorView: true), fg: const Color(0xFFB7791F), bg: AppColors.accentSoft);
     if (s.next != null) return (text: context.tr('st_active'), fg: AppColors.success, bg: const Color(0xFFE7F7EE));
     if (s.completed > 0) return (text: context.tr('st_no_upcoming'), fg: AppColors.info, bg: AppColors.infoSoft);
     return (text: context.tr('st_cancelled'), fg: AppColors.danger, bg: AppColors.dangerSoft);
@@ -99,6 +102,7 @@ class _StudentCard extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 6, children: [
           _chip(Icons.check_circle_outline_rounded, '${s.completed} ${context.tr('st_done')}', AppColors.success),
           _chip(Icons.event_rounded, '${s.upcoming} ${context.tr('st_upcoming')}', AppColors.primary),
+          if (s.requests > 0) _chip(Icons.mark_email_unread_outlined, '${s.requests} ${context.isAr ? 'طلب حجز' : (s.requests == 1 ? 'booking request' : 'booking requests')}', const Color(0xFFB7791F)),
           if (s.pendingPayment > 0) _chip(Icons.hourglass_top_rounded, '${s.pendingPayment} ${context.tr('st_unpaid')}', const Color(0xFFB7791F)),
           if (s.cancelled > 0) _chip(Icons.cancel_outlined, '${s.cancelled} ${context.tr('st_cancelled_n')}', AppColors.danger),
           _chip(Icons.payments_outlined, money(s.earned.round()), AppColors.text2),
@@ -167,7 +171,11 @@ class _StudentCard extends StatelessWidget {
               leading: Icon(_icon(l.status), color: _color(l.status)),
               title: Text('${l.subject.of(context)} · ${l.minutes} ${context.tr('minutes_short')}', style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${dayOf(context, l.start)} ${timeOf(context, l.start)}'),
-              trailing: Text(context.tr(_status(l.status)), style: TextStyle(color: _color(l.status), fontWeight: FontWeight.w700, fontSize: 12.5)),
+              // Session 2 (9): a booking the tutor has not accepted says so (it showed "Confirmed")
+              trailing: l.awaitingTutor && l.status == LessonStatus.upcoming
+                  ? Text(awaitingLabel(context.isAr, tutorView: true),
+                      key: Key('student-lesson-awaiting-${l.id}'), style: const TextStyle(color: Color(0xFFB7791F), fontWeight: FontWeight.w700, fontSize: 12.5))
+                  : Text(context.tr(_status(l.status)), style: TextStyle(color: _color(l.status), fontWeight: FontWeight.w700, fontSize: 12.5)),
             ),
         ]),
       ),
