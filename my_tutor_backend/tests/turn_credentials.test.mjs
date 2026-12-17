@@ -1,6 +1,6 @@
 // Tests for the turn-credentials edge function's decisions (Stage 3 B2), with fake Cloudflare / Supabase.
 // Run: node --experimental-strip-types tests/turn_credentials.test.mjs   (Node 22.6+; part of tests/run.sh)
-import { handle, TTL_GUEST, TTL_USER } from "../supabase/functions/turn-credentials/logic.ts";
+import { handle, iceFromSettings, TTL_GUEST, TTL_USER } from "../supabase/functions/turn-credentials/logic.ts";
 
 let failed = 0;
 const ok = (cond, label) => {
@@ -21,7 +21,7 @@ const CF_REPLY = {
 };
 
 function deps(over = {}) {
-  const calls = { cf: [], guest: [], legacy: 0 };
+  const calls = { cf: [], guest: [], legacy: 0, guestLegacy: 0 };
   const d = {
     cfKeyId: "key-id", cfToken: "api-token",
     fetch: async (url, init) => {
@@ -32,6 +32,7 @@ function deps(over = {}) {
     userAllowed: async (uid) => { calls.user = (calls.user ?? 0) + 1; return uid === "user-1"; },
     guestAllowed: async (ip, room) => { calls.guest.push([ip, room]); return true; },
     legacyIce: async () => { calls.legacy++; return [{ urls: ["turn:old.relay:80"], username: "old", credential: "old" }]; },
+    guestLegacyIce: async () => { calls.guestLegacy++; return [{ urls: ["turn:old.relay:80"], username: "old", credential: "old" }]; },
     ...over,
   };
   return { d, calls };
@@ -98,7 +99,36 @@ const urlsOf = (list) => list.flatMap((s) => (Array.isArray(s.urls) ? s.urls : [
   const j = await r.json();
   ok(r.status === 200 && j.source === "cloudflare" && calls.cf[0].body.ttl === TTL_GUEST && TTL_GUEST === 3600, "guest with a real call room → relay passwords valid 1 hour");
   ok(calls.guest[0][0] === "203.0.113.7" && calls.guest[0][1] === ROOM, "… after the room / address / per-room check");
-  ok(calls.legacy === 0, "… never the old permanent relay password");
+  ok(calls.legacy === 0 && calls.guestLegacy === 0, "… and then not the current permanent relay password");
+}
+{ // Session 2 leftovers (N.10): guest with a real room while Cloudflare is not set up
+  const { d, calls } = deps({ cfKeyId: "", cfToken: "" });
+  const r = await handle(req({ body: { room: ROOM } }), d);
+  const j = await r.json();
+  ok(r.status === 200 && j.source === "fallback" && calls.guestLegacy === 1 && urlsOf(j.iceServers).includes("turn:old.relay:80"),
+    "N.10: no Cloudflare yet → a guest on a real room gets the same relay as the app (it never connected to the tablet)");
+  ok(calls.guest.length === 1 && calls.legacy === 0, "… still after the room / address check, and without a user token");
+  ok(urlsOf(j.iceServers).some((u) => u.startsWith("stun:")), "… with the public STUN servers too");
+}
+{ // N.10: a guest refused by the room check still gets no relay
+  const { d, calls } = deps({ cfKeyId: "", cfToken: "", guestAllowed: async () => false });
+  const r = await handle(req({ body: { room: ROOM } }), d);
+  const j = await r.json();
+  ok(r.status === 403 && calls.guestLegacy === 0 && urlsOf(j.iceServers).every((u) => u.startsWith("stun:")), "N.10: made-up room → still no relay at all");
+}
+{ // N.10: an older index.ts (no guestLegacyIce) keeps working
+  const { d } = deps({ cfKeyId: "", cfToken: "", guestLegacyIce: undefined });
+  const j = await (await handle(req({ body: { room: ROOM } }), d)).json();
+  ok(j.source === "fallback" && urlsOf(j.iceServers).every((u) => u.startsWith("stun:")), "N.10: without the guest relay helper → STUN only, as before");
+}
+{ // N.10: the relay read from the admin settings, like call_ice_servers()
+  const s = iceFromSettings("turn:a.example:3478?transport=udp, turns:a.example:443  stun:x.example junk", "user", "pass");
+  ok(s.length === 1 && urlsOf(s).join(" ") === "turn:a.example:3478?transport=udp turns:a.example:443" && s[0].username === "user" && s[0].credential === "pass",
+    "settings → only the turn:/turns: addresses, with the name and password");
+  ok(iceFromSettings("", "u", "p").length === 0 && iceFromSettings(null, null, null).length === 0 && iceFromSettings("stun:only", "", "").length === 0,
+    "no relay set → nothing");
+  const n = iceFromSettings("turn:a.example:3478", "", "");
+  ok(n.length === 1 && !("username" in n[0]) && !("credential" in n[0]), "empty name / password are left out");
 }
 { // guest, bad room
   const { d, calls } = deps();

@@ -1045,27 +1045,26 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
               top: at.dy,
               width: bubbleSize.width,
               height: bubbleSize.height,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Stack(fit: StackFit.expand, children: [
-                  _callBox(small: true),
-                  // a tap on the bubble opens the call big (its small buttons are too small to press); a drag moves it
-                  Positioned.fill(
-                    child: GestureDetector(
-                      key: const Key('room-video-bubble'),
-                      behavior: HitTestBehavior.opaque,
-                      dragStartBehavior: DragStartBehavior.down, // the first bit of the drag moves it too
-                      onTap: () => setState(() => _videoBig = true),
-                      onPanUpdate: (d) =>
-                          _bubbleAt.value = dragBubble(_bubbleAt.value, at, d.delta, box.biggest, top: pad.top, bottom: pad.bottom),
+              // A tap on the bubble opens the call big; a drag moves it. Session 2 leftovers (J.16): this sits AROUND
+              // the call (it was a layer on top of it), so a tap on one of the call's buttons (mic, camera, end…)
+              // does that button's job: the button's own tap wins, and only a tap elsewhere opens the call big.
+              child: GestureDetector(
+                key: const Key('room-video-bubble'),
+                behavior: HitTestBehavior.opaque,
+                dragStartBehavior: DragStartBehavior.down, // the first bit of the drag moves it too
+                onTap: () => setState(() => _videoBig = true),
+                onPanUpdate: (d) => _bubbleAt.value = dragBubble(_bubbleAt.value, at, d.delta, box.biggest, top: pad.top, bottom: pad.bottom),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Stack(fit: StackFit.expand, children: [
+                    _callBox(small: true),
+                    const PositionedDirectional(
+                      top: 4,
+                      start: 4,
+                      child: IgnorePointer(child: Icon(Icons.open_with_rounded, color: Colors.white70, size: 16)),
                     ),
-                  ),
-                  const PositionedDirectional(
-                    top: 4,
-                    start: 4,
-                    child: IgnorePointer(child: Icon(Icons.open_with_rounded, color: Colors.white70, size: 16)),
-                  ),
-                ]),
+                  ]),
+                ),
               ),
             );
           }),

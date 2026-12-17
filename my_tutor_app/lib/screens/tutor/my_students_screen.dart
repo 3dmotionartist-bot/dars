@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/models.dart';
 import '../../l10n.dart';
+import '../../services/lesson_status.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -143,7 +144,19 @@ class _StudentCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text('${lessons.length} ${context.tr('lessons_word')}', style: const TextStyle(color: AppColors.text2)),
           // Batch 9 (13.7): the student's workspace — homework, review cards, saved notes and boards
-          if (Provider.of<AppState>(context, listen: false).live && s.id.length > 20)
+          // Session 2 leftovers (10): only a student with a lesson that was not cancelled (the server refused the
+          // rest with "Not your student").
+          if (Provider.of<AppState>(context, listen: false).live && s.id.length > 20 && !canTeachStudent(s))
+            Padding(
+              key: const Key('student-no-workspace'),
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                  context.isAr
+                      ? 'كل دروس هذا الطالب أُلغيت، فلا يمكن إعطاؤه واجباً أو فتح مساحته حتى يحجز درساً جديداً.'
+                      : "All of this student's lessons were cancelled, so homework and the workspace open again once they book a new lesson.",
+                  style: const TextStyle(color: AppColors.text2, fontSize: 13)),
+            ),
+          if (Provider.of<AppState>(context, listen: false).live && s.id.length > 20 && canTeachStudent(s))
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Wrap(spacing: 8, runSpacing: 8, children: [

@@ -3,7 +3,8 @@
 // 1 hour for guests on the browser call page (only for a recent Dars call room; 10 an hour per address,
 // 20 an hour per room). The passwords come
 // from Cloudflare Realtime TURN. If Cloudflare is not set up or not reachable, signed-in users get the
-// current relay (call_ice_servers) so calls still connect; guests get direct connection only (as before).
+// current relay (call_ice_servers) so calls still connect; guests on a real call room get that relay too
+// (session 2 leftovers, N.10: before, they got a direct connection only and a browser never reached the tablet).
 //
 // Setup (the owner, in the Supabase dashboard — never in chat):
 //   1. Cloudflare dashboard → Realtime → TURN Server → Create → copy the "Turn Token ID" and "API Token".
@@ -12,7 +13,7 @@
 //        supabase functions deploy turn-credentials --no-verify-jwt
 //      (config.toml has the same setting for the CLI.)
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { handle, type IceServer } from "./logic.ts";
+import { handle, iceFromSettings, type IceServer } from "./logic.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -42,6 +43,12 @@ Deno.serve((req) =>
       });
       const { data, error } = await asUser.rpc("call_ice_servers");
       return error || !Array.isArray(data) ? [] : (data as IceServer[]);
+    },
+    guestLegacyIce: async () => {
+      const { data, error } = await admin.from("app_settings").select("key, value").in("key", ["turn_urls", "turn_username", "turn_credential"]);
+      if (error || !Array.isArray(data)) return [];
+      const v = (k: string) => data.find((r) => r.key === k)?.value;
+      return iceFromSettings(v("turn_urls"), v("turn_username"), v("turn_credential"));
     },
   })
 );

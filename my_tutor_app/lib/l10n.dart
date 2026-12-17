@@ -341,6 +341,8 @@ const Map<String, List<String>> _strings = {
   'stat_hours': ['ساعات التدريس', 'Hours taught'],
   'stat_rating': ['التقييم', 'Rating'],
   'stat_students': ['الطلاب', 'Students'],
+  // Session 2 leftovers (10): the tile counts students with a delivered lesson; My students lists everyone who booked.
+  'stat_students_taught': ['طلاب درّستهم', 'Students taught'],
   'incoming_requests': ['طلبات فورية واردة', 'Incoming live requests'],
   'accept': ['قبول', 'Accept'],
   'decline': ['رفض', 'Decline'],

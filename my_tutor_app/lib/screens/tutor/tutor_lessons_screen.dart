@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/models.dart';
 import '../../l10n.dart';
+import '../../services/lesson_status.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -18,9 +19,12 @@ class TutorLessonsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     // Session 1 (2): requests waiting for an answer come first.
-    final up = app.tutorLessons.where((l) => l.status == LessonStatus.upcoming).toList()
+    // Session 2 leftovers (9): a lesson whose time is over moves to Past (no Join there), and keeps
+    // "Mark delivered" and "Student no-show" until the tutor uses one.
+    final now = DateTime.now();
+    final up = app.tutorLessons.where((l) => lessonAhead(l, now)).toList()
       ..sort((a, b) => a.awaitingTutor != b.awaitingTutor ? (a.awaitingTutor ? -1 : 1) : a.start.compareTo(b.start));
-    final past = app.tutorLessons.where((l) => l.status != LessonStatus.upcoming).toList();
+    final past = app.tutorLessons.where((l) => !lessonAhead(l, now)).toList()..sort((a, b) => b.start.compareTo(a.start));
 
     return DefaultTabController(
       length: 2,
@@ -66,21 +70,7 @@ class TutorLessonsScreen extends StatelessWidget {
                                   icon: Icon(l.link == null ? Icons.add_link_rounded : Icons.link_rounded, size: 18),
                                   label: Text(l.link == null ? context.tr('add_link') : l.link!.replaceFirst('https://', '')),
                                 ),
-                                OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), foregroundColor: AppColors.success, side: const BorderSide(color: AppColors.line)),
-                                  onPressed: () => app.markDelivered(l),
-                                  icon: const Icon(Icons.task_alt_rounded, size: 18),
-                                  label: Text(context.tr('mark_delivered')),
-                                ),
-                                OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), foregroundColor: AppColors.danger, side: const BorderSide(color: AppColors.line)),
-                                  onPressed: () {
-                                    app.reportStudentNoShow(l);
-                                    if (!app.live) toast(context, context.tr('report_sent'));
-                                  },
-                                  icon: const Icon(Icons.person_off_outlined, size: 18),
-                                  label: Text(context.tr('student_no_show')),
-                                ),
+                                ..._afterButtons(context, app, l),
                               ]),
                               ],
                             ]),
@@ -92,6 +82,10 @@ class TutorLessonsScreen extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         LessonCard(lesson: l, tutorView: true),
+                        if (lessonEnded(l, now)) ...[
+                          const SizedBox(height: 6),
+                          Wrap(spacing: 8, runSpacing: 8, children: _afterButtons(context, app, l)),
+                        ],
                         // Round H5: a short summary for the student (and the parent).
                         if (app.live && l.status == LessonStatus.delivered && l.state.isEmpty)
                           TextButton.icon(
@@ -117,6 +111,26 @@ class TutorLessonsScreen extends StatelessWidget {
     // Batch 10: a full screen with the participation numbers and, when on, the AI draft.
     await Navigator.push(context, MaterialPageRoute(builder: (_) => LessonReportScreen(lesson: l)));
   }
+
+  /// Mark delivered / Student no-show: on a lesson that is on now, and on one that has ended but is not marked yet.
+  List<Widget> _afterButtons(BuildContext context, AppState app, Lesson l) => [
+        OutlinedButton.icon(
+          key: Key('mark-delivered-${l.id}'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), foregroundColor: AppColors.success, side: const BorderSide(color: AppColors.line)),
+          onPressed: () => app.markDelivered(l),
+          icon: const Icon(Icons.task_alt_rounded, size: 18),
+          label: Text(context.tr('mark_delivered')),
+        ),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), foregroundColor: AppColors.danger, side: const BorderSide(color: AppColors.line)),
+          onPressed: () {
+            app.reportStudentNoShow(l);
+            if (!app.live) toast(context, context.tr('report_sent'));
+          },
+          icon: const Icon(Icons.person_off_outlined, size: 18),
+          label: Text(context.tr('student_no_show')),
+        ),
+      ];
 
   void _addLink(BuildContext context, AppState app, Lesson l) {
     final ctrl = TextEditingController(text: l.link ?? 'https://meet.dars.app/${l.id}');

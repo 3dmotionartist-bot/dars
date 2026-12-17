@@ -28,6 +28,9 @@ import 'workspace_logic.dart';
 /// Who is looking at the workspace: the student, one of the student's tutors, or the student's parent.
 enum WorkspaceMode { student, tutor, parent }
 
+/// Session 2 leftovers (11): how often an open workspace reloads by itself.
+const workspaceRefreshEvery = Duration(seconds: 60);
+
 String _date(BuildContext context, DateTime d, {bool time = true}) {
   final now = DateTime.now();
   final day = (d.year == now.year || (d.difference(now).inDays).abs() < 180) ? dayOf(context, d) : '${d.day}/${d.month}/${d.year}';
@@ -40,11 +43,15 @@ String _err(Object e) => Backend.errorText(e);
 /// files (with the PDF download, 14.3). The student and his parent see everything; a tutor sees what is
 /// between him and the student.
 class WorkspaceScreen extends StatefulWidget {
-  const WorkspaceScreen({super.key, required this.studentId, required this.studentName, required this.mode, this.initialTab = 0});
+  const WorkspaceScreen(
+      {super.key, required this.studentId, required this.studentName, required this.mode, this.initialTab = 0, this.openHomeworkId});
   final String studentId;
   final String studentName;
   final WorkspaceMode mode;
   final int initialTab;
+
+  /// Session 2 leftovers (13): a homework notice opens that homework once the workspace has loaded.
+  final String? openHomeworkId;
 
   @override
   State<WorkspaceScreen> createState() => _WorkspaceScreenState();
@@ -61,13 +68,30 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   bool get _tutor => widget.mode == WorkspaceMode.tutor;
   String get _me => Backend.I.uid ?? '';
 
+  // Session 2 leftovers (11): the homework list changed only when the screen was opened again. Now it reloads
+  // quietly every minute while open, and when a new notice arrives.
+  Timer? _refresh;
+  int? _noticeSeen;
+  bool _opened = false;
+
   @override
   void initState() {
     super.initState();
     unawaited(_load());
+    if (context.read<AppState>().live) {
+      _refresh = Timer.periodic(workspaceRefreshEvery, (_) {
+        if (mounted && !_loading) unawaited(_load(quiet: true));
+      });
+    }
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _refresh?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool quiet = false}) async {
     final live = context.read<AppState>().live;
     if (!live) {
       setState(() {
@@ -76,7 +100,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       });
       return;
     }
-    setState(() => _loading = true);
+    if (!quiet) setState(() => _loading = true);
     try {
       final ws = await Backend.I.studentWorkspace(widget.studentId);
       final cards = await Backend.I.reviewCards(widget.studentId);
@@ -90,7 +114,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         _error = null;
         _loading = false;
       });
+      _openAsked(ws);
     } catch (e) {
+      if (quiet) return; // a failed quiet reload keeps what is on the screen
       if (mounted) {
         setState(() {
           _error = _err(e);
@@ -100,8 +126,30 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
   }
 
+  /// Session 2 leftovers (13): open the homework the notice was about, once.
+  void _openAsked(Workspace ws) {
+    final id = widget.openHomeworkId;
+    if (_opened || id == null || id.isEmpty) return;
+    _opened = true;
+    final found = ws.homework.where((h) => h.id == id);
+    if (found.isEmpty) return;
+    final h = found.first;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final changed = await showHomeworkSheet(context, h, mode: widget.mode);
+      if (changed && mounted) await _load();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final notices = context.select<AppState, int>((a) => a.noticeTick);
+    if (_noticeSeen != null && _noticeSeen != notices && !_loading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_load(quiet: true));
+      });
+    }
+    _noticeSeen = notices;
     final ar = context.isAr;
     final title = _student ? (ar ? 'مساحتي' : 'My workspace') : (ar ? 'مساحة ${widget.studentName}' : "${widget.studentName}'s workspace");
     final ws = _ws;
