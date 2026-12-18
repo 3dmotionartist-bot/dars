@@ -47,6 +47,8 @@
     languages: [{ code: "ar", level: "native" }, ...(rnd() > 0.4 ? [{ code: "en", level: "advanced" }] : [])],
     // Build 83: lessons the tutor cancelled in the last 180 days (tutor_stats.tutor_cancels)
     tutor_cancels: t[8] === "approved" ? [0, 1, 0, 4, 0, 2][i] ?? 0 : null,
+    // Tester 18 Dec: contact details hidden in this tutor's profile texts, not yet reviewed (admin_tutors.contact_flags)
+    contact_flags: t[8] === "pending" ? [2, 0, 0, 0, 0, 0][i] ?? 0 : 0,
   }));
 
   const studentNames = ["ليان محمد", "أحمد سليمان", "سارة علي", "يوسف الأحمد", "هيا عبدالله", "خالد منصور", "ماريا حنا", "عمر زيدان", "نور الهدى", "تيم شاهين", "جود العمر", "رهف قاسم", "Adam K.", "Lina S."];

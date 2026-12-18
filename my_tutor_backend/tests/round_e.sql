@@ -167,10 +167,13 @@ reset role;
 \echo '--- E1. tutor profile, review comments, lesson links, live help'
 update tutor_profiles set verification = 'pending' where user_id = :'tut';     -- in review: edits are saved at once
 select t_as(:'tut'); set role authenticated;
-select t_err($$update tutor_profiles set about = 'للتواصل 0933 123 456' where user_id = auth.uid()$$, 'not allowed in your profile',
-  'a phone in the tutor''s about is refused');
-select t_err($$update tutor_profiles set headline = 'insta @samer_math' where user_id = auth.uid()$$, 'not allowed in your profile',
-  'a handle in the headline is refused');
+-- 18 Dec: contact details in the profile are hidden (•••) and flagged, no longer refused (tests/tester18dec.sql).
+select headline as hl_keep from tutor_profiles where user_id = auth.uid() \gset
+update tutor_profiles set about = 'للتواصل 0933 123 456' where user_id = auth.uid();
+select t_ok((select about from tutor_profiles where user_id = auth.uid()) = 'للتواصل •••', 'a phone in the tutor''s about is hidden');
+update tutor_profiles set headline = 'insta @samer_math' where user_id = auth.uid();
+select t_ok((select headline from tutor_profiles where user_id = auth.uid()) = 'insta •••', 'a handle in the headline is hidden');
+update tutor_profiles set headline = :'hl_keep' where user_id = auth.uid();
 update tutor_profiles set about = 'أدرّس الرياضيات منذ 2014، الحصة 60 دقيقة، أكثر من 1.500 طالب' where user_id = auth.uid();
 select t_ok((select about from tutor_profiles where user_id = auth.uid()) ~ '2014', 'ordinary numbers in the about are fine');
 update tutor_profiles set about = 'send me the zoom link before the lesson' where user_id = auth.uid();
@@ -292,8 +295,9 @@ select t_ok((my_pending_tutor_changes() -> 'changes' ->> 'headline') = 'Physics 
             and (my_pending_tutor_changes() -> 'changes' ->> 'full_name') = 'Samer New'
             and (my_pending_tutor_changes() -> 'changes' -> 'level_prices' ->> 'university')::numeric = 88,
   'the tutor sees his changes waiting for review');
-select t_err($$update tutor_profiles set about = 'call 0933 123 456' where user_id = auth.uid()$$, 'not allowed in your profile',
-  'a waiting change is still checked for contact details');
+update tutor_profiles set about = 'call 0933 123 456' where user_id = auth.uid();
+select t_ok((my_pending_tutor_changes() -> 'changes' ->> 'about') = 'call •••', 'a waiting change is still checked for contact details');
+update tutor_profiles set about = 'New about text' where user_id = auth.uid();
 reset role;
 set role anon; select set_config('request.jwt.claims', '', false);
 select t_ok((select headline = :'h0' and hourly_price = :p0 and full_name = :'n0' from public_tutors where id = :'tut'),

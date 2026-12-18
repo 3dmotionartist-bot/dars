@@ -31,6 +31,39 @@ class LocalAlarms {
   /// ring or open the Join box.
   static bool Function(String lessonId)? inLesson;
 
+  /// Tester 18 Dec: the lesson the person joined on this device ('' = none). Android rang a lesson's alarms
+  /// even with the person already in it; joining now cancels that lesson's alarms (and stops one that rings),
+  /// and the phone skips them until the lesson ends or the person leaves (android_src/LessonAlarm.kt).
+  static String _inLessonId = '';
+  static List<Lesson> _lastLessons = const [];
+  static bool _lastAr = true;
+  static String get inLessonId => _inLessonId;
+
+  /// The person opened this lesson's room or call here.
+  static Future<void> enteredLesson(String lessonId, DateTime until) async {
+    if (lessonId.isEmpty) return;
+    _inLessonId = lessonId;
+    _planned.removeWhere((k) => k.startsWith('$lessonId|'));
+    if (!Caps.android) {
+      // web and Windows: the open app's timers for this lesson are planned again without it
+      if (_lastLessons.isNotEmpty) await plan(_lastLessons, ar: _lastAr);
+      return;
+    }
+    try {
+      await _ch.invokeMethod('inLesson', {'lesson_id': lessonId, 'until': until.millisecondsSinceEpoch});
+    } catch (_) {}
+  }
+
+  /// The person left the lesson's room or call here.
+  static Future<void> leftLesson() async {
+    if (_inLessonId.isEmpty) return;
+    _inLessonId = '';
+    if (!Caps.android) return;
+    try {
+      await _ch.invokeMethod('leftLesson');
+    } catch (_) {}
+  }
+
   static Future<ReminderSettings> load({bool force = false}) async {
     if (_loaded && !force) return settings;
     try {
@@ -49,7 +82,9 @@ class LocalAlarms {
   /// Plans the alarms of the coming week again (after the lessons load, a booking or a change of settings).
   static Future<int> plan(List<Lesson> lessons, {required bool ar}) async {
     await load();
-    final list = planAlarms(lessons, settings, DateTime.now(), ar: ar);
+    _lastLessons = lessons;
+    _lastAr = ar;
+    final list = planAlarms(lessons, settings, DateTime.now(), ar: ar, inLessonId: _inLessonId);
     for (final t in _timers) {
       t.cancel();
     }

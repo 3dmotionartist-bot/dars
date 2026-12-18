@@ -52,4 +52,8 @@ ok(!/catch \(e\) \{ status\(T\.denied\); note\(T\.denied\); return; \}/.test(htm
 ok(/let wantVideo = linkVideo/.test(html) && /if \(linkVideo\) \{ r\.style\.display = "block"/.test(html), "voice only on a video link still shows the other person's video");
 ok(/send\("hello", \{ name: myName, video: wantVideo/.test(html), "hello says video:false after voice only");
 
+// Tester 18 Dec: with Realtime's public access off, a page with no sign-in is refused: it says so and offers the apps
+ok(/s === "CHANNEL_ERROR" && !peerId\) \{[\s\S]{0,300}status\(T\.appOnly\)/.test(html) && (html.match(/appOnly: "/g) || []).length === 2,
+  "a refused join explains that the call opens in the Dars app or web app");
+
 if (failed) { console.log(failed + " FAILED"); process.exit(1); }

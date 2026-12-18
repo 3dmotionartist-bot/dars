@@ -562,15 +562,16 @@ class Backend {
   Future<void> setNotificationPrefs({bool? messages, bool? calls, bool? reminders}) => db.rpc('set_notification_prefs',
       params: {'p_messages': messages, 'p_calls': calls, 'p_reminders': reminders});
 
-  /// Batch 8 (file 10): the server's `realtime_public_fallback` (true until batch L): new apps open the public
+  /// Batch 8 (file 10): the server's `realtime_public_fallback`: while it is true, apps also open the public
   /// channels beside the private ones so older builds still hear them. Read at each sign-in / app start.
-  bool realtimePublic = true;
+  /// 18 Dec: off unless the server says it is on (a failed read no longer opens the public channels).
+  bool realtimePublic = false;
 
   Future<void> refreshRealtimeMode() async {
     try {
       final v = await setting('realtime_public_fallback').timeout(const Duration(seconds: 5));
-      realtimePublic = !(v == false || '$v' == 'false');
-    } catch (_) {/* keep the last value (true when never read) */}
+      realtimePublic = v == true || '$v' == 'true';
+    } catch (_) {/* keep the last value (off when never read) */}
   }
 
   /// Batch 8: a live channel, private first (see [LiveChannel]).

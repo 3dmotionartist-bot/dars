@@ -78,7 +78,9 @@ class DarsMessagingService : FirebaseMessagingService() {
             // Round G3: a chat muted in Dars makes no notification on this phone (calls still ring).
             "message" -> if (!open && !muted(d["conversation_id"] ?: "")) DarsNotify.message(this, d["conversation_id"] ?: "", title, body)
             // Batch 4: this phone already rings for this lesson and time by itself (an alarm planned by the app).
-            "reminder" -> if (!LessonAlarm.planned(this, d["lesson_id"] ?: "", d["kind"] ?: "")) DarsNotify.notice(
+            // Tester 18 Dec: nor for a lesson the person is already inside on this phone.
+            "reminder" -> if (!LessonAlarm.planned(this, d["lesson_id"] ?: "", d["kind"] ?: "") &&
+                !LessonAlarm.inLesson(this, d["lesson_id"] ?: "")) DarsNotify.notice(
                 this, DarsNotify.REMINDERS, 30000 + ((d["lesson_id"] ?: "") + (d["kind"] ?: "")).hashCode().and(0xffff),
                 title, body, true, mapOf("dars_open" to "lessons"),
             )
@@ -86,6 +88,8 @@ class DarsMessagingService : FirebaseMessagingService() {
             // Session 1 (6): the start of a lesson this phone already rings for by itself is not shown twice.
             else -> if (d["event"] == "lesson_start" && LessonAlarm.planned(this, d["lesson_id"] ?: "", "start")) {
                 // the planned alarm rings at the start
+            } else if (d["event"] == "lesson_start" && LessonAlarm.inLesson(this, d["lesson_id"] ?: "")) {
+                // Tester 18 Dec: already inside this lesson on this phone
             } else if (!open && (d["event"] == "nudge" || d["event"] == "lesson_start")) LessonAlarm.alert(
                 this, 40000 + ((d["lesson_id"] ?: "") + (d["event"] ?: "") + (d["by_user"] ?: "")).hashCode().and(0xffff),
                 title, body, LessonAlarm.ringSound(this), if (d["event"] == "nudge") "notifications" else "lessons",
