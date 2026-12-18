@@ -162,4 +162,11 @@ ok((app.match(/secret_replace: "/g) || []).length === 2, "…with Arabic and Eng
 }
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
+// Tester 18 Dec: contact details hidden in a tutor's profile texts show as a warning in review
+ok(/Number\(r\.contact_flags\) > 0 \? ` <span class="pill bad"/.test(app) && /Number\(r\.contact_flags\) > 0 \? `<div class="pill bad"/.test(app)
+  && (app.match(/contact_warn: "/g) || []).length === 2 && (app.match(/contact_warn_h: "/g) || []).length === 2,
+  "Tester 18 Dec: the tutor list and the tutor drawer warn when contact details were hidden in the profile");
+for (const k of ["profile", "teach_item", "review_card", "homework", "lesson_notes", "lesson_board", "lesson_plan", "lesson_file", "quiz_result", "lesson"])
+  ok((app.match(new RegExp("src_" + k + ': "', "g")) || []).length === 2, "…flag source " + k + " has Arabic and English names");
+ok(/sb\.channel\("admin-monitor", \{ config: \{ private: true \} \}\)/.test(app), "Tester 18 Dec: the live alerts channel is private (public access is switched off)");
 console.log(`${n} dashboard checks passed`);

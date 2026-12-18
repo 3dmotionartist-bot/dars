@@ -149,13 +149,12 @@ void main() {
     });
 
     test(
-        'the server setting turns the public channels off (batch L); unknown means on',
+        'the server setting turns the public channels on or off; unknown means off (18 Dec)',
         () {
       final b = File('lib/data/backend.dart').readAsStringSync();
       expect(b, contains("setting('realtime_public_fallback')"));
-      expect(
-          b, contains("realtimePublic = !(v == false || '\$v' == 'false');"));
-      expect(b, contains('bool realtimePublic = true;'));
+      expect(b, contains("realtimePublic = v == true || '\$v' == 'true';"));
+      expect(b, contains('bool realtimePublic = false;'));
       expect(File('lib/state/app_state.dart').readAsStringSync(),
           contains('unawaited(_b.refreshRealtimeMode());'));
     });

@@ -52,7 +52,7 @@ import '../services/duty_hours.dart' as duty;
 import '../services/net_retry.dart';
 import '../services/tutor_counts.dart';
 import '../services/cancel_rule.dart';
-import '../services/reminder_plan.dart' show nextUpcomingLesson;
+import '../services/reminder_plan.dart' show nextUpcomingLesson, lessonIdOfRoom, inLessonUntil;
 import '../screens/shared/chat_logic.dart' show placeFailedByTime;
 import '../services/password_rules.dart';
 import '../services/url_fragment.dart';
@@ -3391,6 +3391,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     _inCall = true;
     _callRoomNow = room;
+    // Tester 18 Dec: inside a lesson the phone no longer rings that lesson's alarms (Android rang them anyway).
+    final joinedLesson = lessonIdOfRoom(room);
+    if (joinedLesson.isNotEmpty) {
+      Lesson? l;
+      for (final x in [...lessons, ...tutorLessons]) {
+        if (x.id == joinedLesson) {
+          l = x;
+          break;
+        }
+      }
+      unawaited(LocalAlarms.enteredLesson(joinedLesson, inLessonUntil(l, DateTime.now())));
+    }
     try {
       // fetched while the call opens (no wait): the call is told when the lesson time is over
       final window = _roomWindow(room).catchError((_) => null);
@@ -3426,6 +3438,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       _callRoute = null;
       _inCall = false;
       _callRoomNow = '';
+      if (joinedLesson.isNotEmpty) unawaited(LocalAlarms.leftLesson()); // Tester 18 Dec
       if (Caps.desktop) unawaited(DesktopShell.I.setCallInTray(false)); // Launch fixes: the green tray dot goes
       // Batch 3-fix2: this call is over here — its chat message stops offering "Join call" (meeting rooms and
       // lessons are not chat calls and are not marked).

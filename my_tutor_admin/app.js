@@ -68,7 +68,7 @@
       wallet_hint: "يظهر في محفظة المستخدم مع السبب", lessons_count: "دروس", open_tutor: "فتح الملف",
       set_password: "تغيير كلمة المرور", new_password: "كلمة المرور الجديدة (10 أحرف على الأقل، ويُسجَّل خروج المستخدم من كل الأجهزة)", pw_hint: "كلمات المرور محفوظة مشفّرة ولا يمكن لأحد عرضها — اكتب كلمة جديدة وأرسلها للمستخدم.", pw_saved: "تم تغيير كلمة المرور", email: "البريد الإلكتروني",
       g_safety: "الأمان والمراقبة", chats: "مراقبة المحادثات", alerts: "إنذارات الأمان", a_alerts: "إنذارات أمان جديدة",
-      k_phone: "رقم هاتف", k_email: "بريد إلكتروني", k_link: "رابط تواصل خارجي", k_contact_request: "طلب رقم / تواصل خارجي", k_handle: "حساب تواصل (@)", k_possible: "رقم محتمل (لم يُخفَ)", src_tutor_profile: "ملف مدرس", src_review: "تقييم", src_lesson_link: "رابط درس", sender: "المرسل",
+      k_phone: "رقم هاتف", k_email: "بريد إلكتروني", k_link: "رابط تواصل خارجي", k_contact_request: "طلب رقم / تواصل خارجي", k_handle: "حساب تواصل (@)", k_possible: "رقم محتمل (لم يُخفَ)", src_tutor_profile: "ملف مدرس", src_review: "تقييم", src_lesson_link: "رابط درس", src_profile: "اسم حساب", src_teach_item: "مادة / لعبة / مكتبة", src_review_card: "بطاقة مراجعة", src_homework: "واجب", src_lesson_notes: "ملاحظات الدرس", src_lesson_board: "السبورة", src_lesson_plan: "خطة الدرس", src_lesson_file: "ملف درس", src_quiz_result: "إجابات اختبار", src_lesson: "درس (ملخص / ملاحظة / سبب إلغاء)", contact_warn: "أُخفيت بيانات تواصل في نصوص هذا الملف", contact_warn_h: "كتب المدرس رقماً أو بريداً أو حساب تواصل في نبذته أو نص الدرس الأول أو عنوانه أو اسمه. أُخفيت قبل الحفظ (•••). راجع صفحة التنبيهات قبل الموافقة.", sender: "المرسل",
       reviewed: "تمت المراجعة", mark_reviewed: "تمت المراجعة", open_chat: "فتح المحادثة", messages_n: "رسالة", flags_n: "تنبيه",
       alarm_title: "إنذار أمني", alarm_did: "شارك أو طلب بيانات تواصل", alarm_where: "في المحادثة بين", and: "و", silence: "إيقاف الصوت",
       hidden_other: "مخفية عن الطرف الآخر", sender: "المرسل", where: "المكان", detected: "ما تم رصده", message: "الرسالة",
@@ -160,7 +160,7 @@
       wallet_hint: "Shows in the user's wallet with the reason", lessons_count: "lessons", open_tutor: "Open profile",
       set_password: "Change password", new_password: "New password (at least 10 characters; the user is signed out everywhere)", pw_hint: "Passwords are stored encrypted and can't be viewed by anyone — type a new one and send it to the user.", pw_saved: "Password changed", email: "Email",
       g_safety: "Safety & monitoring", chats: "Chat monitor", alerts: "Security alerts", a_alerts: "New security alerts",
-      k_phone: "Phone number", k_email: "Email address", k_link: "Outside contact link", k_contact_request: "Asked for contact outside Dars", k_handle: "Social handle (@)", k_possible: "Possible number (not hidden)", src_tutor_profile: "Tutor profile", src_review: "Review", src_lesson_link: "Lesson link", sender: "Sender",
+      k_phone: "Phone number", k_email: "Email address", k_link: "Outside contact link", k_contact_request: "Asked for contact outside Dars", k_handle: "Social handle (@)", k_possible: "Possible number (not hidden)", src_tutor_profile: "Tutor profile", src_review: "Review", src_lesson_link: "Lesson link", src_profile: "Account name", src_teach_item: "Material / game / library", src_review_card: "Review card", src_homework: "Homework", src_lesson_notes: "Lesson notes", src_lesson_board: "Board", src_lesson_plan: "Lesson plan", src_lesson_file: "Lesson file", src_quiz_result: "Quiz answers", src_lesson: "Lesson (summary / note / cancel reason)", contact_warn: "Contact details were hidden in this profile", contact_warn_h: "The tutor wrote a phone number, e-mail or social handle in their about, first lesson text, headline or name. It was hidden before saving (•••). Check the Flags page before approving.", sender: "Sender",
       reviewed: "Reviewed", mark_reviewed: "Mark reviewed", open_chat: "Open chat", messages_n: "messages", flags_n: "alerts",
       alarm_title: "Security alert", alarm_did: "shared or asked for contact details", alarm_where: "in the chat between", and: "and", silence: "Silence",
       hidden_other: "Hidden from the other person", sender: "Sender", where: "Where", detected: "Detected", message: "Message",
@@ -604,7 +604,7 @@
           <td class="num">${money(r.hourly_price)}</td>
           <td class="hide-sm num">${r.rating_count ? `★ ${Number(r.rating_avg).toFixed(1)} <span class="muted">(${r.rating_count})</span>` : "—"}${Number(r.tutor_cancels) > 0 ? `<div class="small muted" title="${esc(t("tutor_cancels"))}">${esc(t("tutor_cancels"))}: ${esc(r.tutor_cancels)}</div>` : ""}</td>
           <td class="hide-sm">${fmtDate(r.joined_at)}</td>
-          <td>${pill(r.verification)}${r.pending_changes ? ` <span class="pill">${t("changes")}</span>` : ""}${r.account_status === "blocked" ? " " + pill("blocked") : ""}</td>
+          <td>${pill(r.verification)}${r.pending_changes ? ` <span class="pill">${t("changes")}</span>` : ""}${r.account_status === "blocked" ? " " + pill("blocked") : ""}${Number(r.contact_flags) > 0 ? ` <span class="pill bad" title="${esc(t("contact_warn_h"))}">⚠ ${esc(t("contact_warn"))} (${esc(r.contact_flags)})</span>` : ""}</td>
           <td class="actions">${r.verification === "pending" ? `<button class="btn good" data-act="approve" data-id="${esc(r.user_id)}">${t("approve")}</button><button class="btn bad" data-act="reject" data-id="${esc(r.user_id)}">${t("reject")}</button>` : ""}</td>
         </tr>`))}</section>`;
   }
@@ -615,6 +615,7 @@
     const langs = (r.languages || []).map((l) => (l.code || "").toUpperCase() + (l.level ? " · " + l.level : "")).join(S.lang === "ar" ? "، " : ", ");
     return `<div class="drawer-head">${person(r.full_name || "—", r.phone || r.email)}<span style="flex:1"></span>${pill(r.verification)}</div>
       <div class="drawer-body">
+        ${Number(r.contact_flags) > 0 ? `<div class="pill bad" style="display:block;white-space:normal;padding:10px 12px;margin-bottom:12px;line-height:1.5"><b>⚠ ${esc(t("contact_warn"))} (${esc(r.contact_flags)})</b><br>${esc(t("contact_warn_h"))}</div>` : ""}
         <dl class="kv">
           <dt>${t("headline")}</dt><dd>${esc(r.headline || "—")}</dd>
           <dt>${t("about")}</dt><dd style="font-weight:500">${esc(r.about || "—")}</dd>
@@ -1177,7 +1178,8 @@
   async function startMonitor() {
     if (S.mode !== "live" || monitor) return;
     try { S.openFlags = await api.flagCount(); } catch (e) { /* ignore */ }
-    monitor = sb.channel("admin-monitor")
+    // Tester 18 Dec: a private channel (Realtime's public access is switched off); realtime_can_join lets admins in.
+    monitor = sb.channel("admin-monitor", { config: { private: true } })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "message_flags" }, (p) => onFlag(p.new))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (p) => {
         const m = p.new;

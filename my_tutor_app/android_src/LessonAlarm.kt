@@ -22,6 +22,7 @@ import android.os.Build
 object LessonAlarm {
     private const val KEYS = "alarm_keys"           // "lessonId|kind" of each planned alarm (push skips these)
     private const val CODES = "alarm_codes"         // request codes, to cancel them
+    private const val IN_LESSON = "in_lesson"       // Tester 18 Dec: "lessonId|untilMs" of the lesson open here
     private val SOUNDS = listOf("alarm", "ringtone", "notification")
 
     private fun channelId(sound: String) = "dars_alert_" + (if (sound in SOUNDS) sound else "alarm") + "_v1"
@@ -84,6 +85,7 @@ object LessonAlarm {
             .setContentIntent(DarsNotify.openApp(c, id, false, mapOf("dars_open" to open)))
             .setAutoCancel(true)
         addJoin(c, b, id, lessonId, joinLabel)
+        if (lessonId.isNotEmpty()) b.addExtras(android.os.Bundle().apply { putString("dars_lesson", lessonId) })
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(10 * 60_000L)
         if (Build.VERSION.SDK_INT < 26) {
             b.setSound(soundUri(sound))
@@ -104,6 +106,7 @@ object LessonAlarm {
                     .setOnlyAlertOnce(true)
                     .setAutoCancel(true)
                 addJoin(c, again, id, lessonId, joinLabel)
+                if (lessonId.isNotEmpty()) again.addExtras(android.os.Bundle().apply { putString("dars_lesson", lessonId) })
                 if (DarsNotify.manager(c).activeNotifications.any { it.id == id }) DarsNotify.manager(c).notify(id, again.build())
             } catch (e: Exception) {
             }
@@ -168,6 +171,55 @@ object LessonAlarm {
         return codes.size
     }
 
+    /**
+     * Tester 18 Dec: the person joined this lesson on this phone. Its planned alarms are cancelled, an alarm or
+     * lesson ring that is sounding now stops, and until [untilMs] (the lesson's end) nothing rings for it, even
+     * if the app is closed with the room open. [leaveLesson] ends this when they leave the room.
+     */
+    fun enterLesson(c: Context, lessonId: String, untilMs: Long) {
+        if (lessonId.isEmpty()) return
+        val p = DarsNotify.prefs(c)
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val m = DarsNotify.manager(c)
+        val keys = (p.getString(KEYS, "") ?: "").split(",").filter { it.isNotEmpty() }
+        val gone = mutableSetOf<String>()
+        for (k in keys) {
+            if (!k.startsWith("$lessonId|")) continue
+            val code = reminderId(lessonId, k.substringAfter("|"))
+            pending(c, code, null)?.let { am.cancel(it); it.cancel() }
+            m.cancel(code)
+            gone.add(code.toString())
+        }
+        val codes = (p.getString(CODES, "") ?: "").split(",").filter { it.isNotEmpty() && it !in gone }
+        p.edit()
+            .putString(IN_LESSON, "$lessonId|$untilMs")
+            .putString(CODES, codes.joinToString(","))
+            .putString(KEYS, keys.filter { !it.startsWith("$lessonId|") }.joinToString(","))
+            .apply()
+        // the start ring of this lesson (the planned one, or the server's push) stops if it is sounding now
+        m.cancel(reminderId(lessonId, "start"))
+        try {
+            for (n in m.activeNotifications) {
+                if (Build.VERSION.SDK_INT >= 26 && (n.notification.channelId ?: "").startsWith("dars_alert_") &&
+                    n.notification.extras?.getString("dars_lesson") == lessonId
+                ) m.cancel(n.id)
+            }
+        } catch (e: Exception) {
+        }
+    }
+
+    fun leaveLesson(c: Context) {
+        DarsNotify.prefs(c).edit().remove(IN_LESSON).apply()
+    }
+
+    /** Tester 18 Dec: the person is inside [lessonId] on this phone right now (see [enterLesson]). */
+    fun inLesson(c: Context, lessonId: String): Boolean {
+        if (lessonId.isEmpty()) return false
+        val v = DarsNotify.prefs(c).getString(IN_LESSON, "") ?: ""
+        val until = v.substringAfter("|", "").toLongOrNull() ?: return false
+        return v.substringBefore("|") == lessonId && System.currentTimeMillis() < until
+    }
+
     /** A reminder push for a lesson and time this phone already rings for by itself is not shown twice. */
     fun planned(c: Context, lessonId: String, kind: String): Boolean =
         (DarsNotify.prefs(c).getString(KEYS, "") ?: "").split(",").contains("$lessonId|$kind")
@@ -183,6 +235,8 @@ class LessonAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (DarsNotify.signedOut(c)) return
         val id = i.getStringExtra("id")?.toIntOrNull() ?: return
+        // Tester 18 Dec: the person is already in this lesson on this phone: no alarm or start ring for it.
+        if (LessonAlarm.inLesson(c, i.getStringExtra("lesson_id") ?: "")) return
         LessonAlarm.alert(
             c, id, i.getStringExtra("title") ?: "Dars", i.getStringExtra("body") ?: "",
             i.getStringExtra("sound") ?: "alarm", "lessons",

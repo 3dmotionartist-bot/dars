@@ -230,6 +230,18 @@ class MainActivity : FlutterActivity() {
                         LessonAlarm.setRingSound(this, call.argument<String>("ring_sound") ?: "ringtone")
                         result.success(LessonAlarm.schedule(this, list, call.argument<String>("sound") ?: "alarm"))
                     }
+                    // Tester 18 Dec: the person joined / left a lesson's room or call here (its alarms stay quiet).
+                    "inLesson" -> {
+                        LessonAlarm.enterLesson(
+                            this, call.argument<String>("lesson_id") ?: "",
+                            (call.argument<Number>("until") ?: 0L).toLong(),
+                        )
+                        result.success(true)
+                    }
+                    "leftLesson" -> {
+                        LessonAlarm.leaveLesson(this)
+                        result.success(true)
+                    }
                     "cancelAlarms" -> {
                         LessonAlarm.cancelAll(this)
                         result.success(true)

@@ -152,11 +152,14 @@ Lesson? nextUpcomingLesson(List<Lesson> lessons, DateTime now) {
 /// Session 1 (6): plus a "lesson starts now" ring at the start (when the start ring is on), so a phone with Dars
 /// closed still rings: the server's push for it does not always reach a swiped-away app.
 /// A booking the tutor has not accepted yet gets no alarms.
-List<PlannedAlarm> planAlarms(List<Lesson> lessons, ReminderSettings s, DateTime now, {required bool ar}) {
+/// Tester 18 Dec: [inLessonId] is the lesson the person is inside right now (its room or call is open on this
+/// device): it gets no alarms, so the phone does not ring for a lesson they already joined.
+List<PlannedAlarm> planAlarms(List<Lesson> lessons, ReminderSettings s, DateTime now, {required bool ar, String inLessonId = ''}) {
   if (!s.reminders || (!s.alarmOn && !s.startRing)) return const [];
   final out = <PlannedAlarm>[];
   for (final l in lessons) {
     if (l.status != LessonStatus.upcoming || l.id.isEmpty || l.awaitingTutor) continue;
+    if (inLessonId.isNotEmpty && l.id == inLessonId) continue;
     if (!l.start.isAfter(now) || l.start.isAfter(now.add(const Duration(days: 8)))) continue;
     if (s.startRing && l.online) {
       final subject = ar ? l.subject.ar : l.subject.en;
@@ -186,6 +189,18 @@ List<PlannedAlarm> planAlarms(List<Lesson> lessons, ReminderSettings s, DateTime
   }
   out.sort((a, b) => a.at.compareTo(b.at));
   return out.length > 40 ? out.sublist(0, 40) : out;
+}
+
+/// Tester 18 Dec: the lesson a call room belongs to ('lesson-<id>'), or '' for a chat call or a meeting room.
+String lessonIdOfRoom(String room) => room.startsWith('lesson-') ? room.substring('lesson-'.length) : '';
+
+/// Tester 18 Dec: how long this device stays "inside" a lesson after joining it: until the lesson's end plus
+/// 15 minutes (a lesson that is not in the list, or has no time, counts for 3 hours). Leaving the room ends it
+/// sooner; the time only matters when the app is closed while the room is open.
+DateTime inLessonUntil(Lesson? l, DateTime now) {
+  if (l == null || l.minutes <= 0) return now.add(const Duration(hours: 3));
+  final end = l.start.add(Duration(minutes: l.minutes + 15));
+  return end.isAfter(now) ? end : now.add(const Duration(minutes: 15));
 }
 
 /// 12.4: the lesson to get ready for: an upcoming online lesson that starts within 10 minutes or is under way.
