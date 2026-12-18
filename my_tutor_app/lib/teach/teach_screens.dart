@@ -168,6 +168,31 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
           } else {
             TeachDemo.items.removeWhere((x) => x.id == it.id);
           }
+        case 'delete': // Tester 18 Dec: delete a whole game, material or plan
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: Text(deleteItemTitle(it.title, ar: ar)),
+              content: Text(deleteItemBody(ar: ar)),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text(ar ? 'إلغاء' : 'Cancel')),
+                FilledButton(
+                  key: const Key('teach-delete-ok'),
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                  onPressed: () => Navigator.pop(c, true),
+                  child: Text(ar ? 'حذف' : 'Delete'),
+                ),
+              ],
+            ),
+          );
+          if (ok != true) return;
+          var deleted = true;
+          if (live) {
+            deleted = await Backend.I.deleteTeachItem(it.id);
+          } else {
+            TeachDemo.items.removeWhere((x) => x.id == it.id);
+          }
+          if (mounted) toast(context, deletedItemText(deleted, ar: ar), icon: deleted ? Icons.delete_outline_rounded : Icons.archive_outlined);
       }
       if (mounted) await _load();
     } catch (e) {
@@ -267,6 +292,11 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
                   if (it.library == 'no' || it.library == 'rejected') PopupMenuItem(key: const Key('teach-do-share'), value: 'share', child: Text(ar ? 'شاركها في المكتبة' : 'Share in the library')),
                   if (it.library == 'pending' || it.library == 'approved') PopupMenuItem(key: const Key('teach-do-unshare'), value: 'unshare', child: Text(ar ? 'أخرجها من المكتبة' : 'Take it out of the library')),
                   PopupMenuItem(key: const Key('teach-do-archive'), value: 'archive', child: Text(ar ? 'أرشفة' : 'Archive')),
+                  PopupMenuItem(
+                    key: const Key('teach-do-delete'),
+                    value: 'delete',
+                    child: Text(ar ? 'حذف' : 'Delete', style: const TextStyle(color: AppColors.danger)),
+                  ),
                 ],
               ),
             ),
@@ -275,6 +305,15 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
     );
   }
 }
+
+/// Tester 18 Dec: the words of "delete a whole game / material / plan".
+String deleteItemTitle(String title, {required bool ar}) => ar ? 'حذف «$title» نهائياً؟' : 'Delete "$title" for good?';
+String deleteItemBody({required bool ar}) => ar
+    ? 'يُحذف كاملاً مع ملفه ولا يمكن استرجاعه. إذا أُرسل واجباً أو له نتائج، نؤرشفه بدلاً من حذفه حتى تبقى الواجبات والنتائج.'
+    : 'It is deleted with its file and cannot be brought back. If it was sent as homework or has results, it is archived instead so the homework and results stay.';
+String deletedItemText(bool deleted, {required bool ar}) => deleted
+    ? (ar ? 'حُذف.' : 'Deleted.')
+    : (ar ? 'أُرشف بدلاً من حذفه لأنه مستخدم في واجب أو نتائج.' : 'Archived instead, because it is used in homework or results.');
 
 /// The rule, and why the tutor may share it (owner rule, suggested for now). True when it was sent.
 Future<bool> showShareDialog(BuildContext context, TeachItem it) async {

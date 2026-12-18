@@ -45,10 +45,12 @@ void main() {
       expect(lessonToRate([rated, running, old], now), isNull);
     });
 
-    test('"Later" waits 24 hours', () {
+    test('"Later" asks again 24 hours after the lesson end (tester 18 Dec: same time as the push)', () {
       final b = _lesson('b', now.subtract(const Duration(hours: 2)));
-      expect(lessonToRate([b], now, later: {'b': now.subtract(const Duration(hours: 3))}), isNull);
-      expect(lessonToRate([b], now, later: {'b': now.subtract(const Duration(hours: 25))})?.id, 'b');
+      expect(lessonToRate([b], now, later: {'b': now.subtract(const Duration(minutes: 30))}), isNull);
+      // ended 25 hours ago, put off right after it ended: asked again now
+      final c = _lesson('c', now.subtract(const Duration(hours: 26)));
+      expect(lessonToRate([c], now, later: {'c': now.subtract(const Duration(hours: 24, minutes: 50))})?.id, 'c');
     });
 
     test('the tutor is asked for the summary from 10 minutes to 3 days after the end', () {

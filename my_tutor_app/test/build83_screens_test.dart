@@ -100,7 +100,7 @@ void main() {
   group('1, 2. no-show asks first and shows a refusal; the tutor can cancel with a reason', () {
     test('the question and the refusal texts', () {
       expect(noShowConfirmText(false), contains("The student will lose this lesson's money"));
-      expect(noShowConfirmText(false), contains('If the student joined the lesson, it will be refused'));
+      expect(noShowConfirmText(false), contains('at least 2 minutes during the lesson time, it will be refused'));
       expect(noShowConfirmText(true), contains('هل أنت متأكد؟'));
       expect(noShowRefusedText('The student joined this lesson (12 minutes)', true), contains('دخل الطالب هذا الدرس'));
       expect(noShowRefusedText('Something else', false), 'Something else');

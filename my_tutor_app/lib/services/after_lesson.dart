@@ -88,7 +88,7 @@ DateTime _end(Lesson l) => l.start.add(Duration(minutes: l.minutes));
 bool mayAskRating(Lesson l, DateTime now, {required bool inCall}) => !inCall && !now.isBefore(_end(l));
 
 /// 6.3: the lesson to ask the student to rate: ended in the last 7 days, not rated, not refunded, and not put off
-/// ("Later") in the last 24 hours. The newest first.
+/// ("Later"): asked again 24 hours after the lesson's end, with the push (see [rateAgainAt]). The newest first.
 /// Build 83: never before the lesson's end time, even when the student left its room early ([left] is kept for
 /// older callers; leaving only makes the prompt look again).
 Lesson? lessonToRate(List<Lesson> lessons, DateTime now, {Map<String, DateTime> later = const {}, Set<String> left = const {}}) {
@@ -100,10 +100,25 @@ Lesson? lessonToRate(List<Lesson> lessons, DateTime now, {Map<String, DateTime> 
     final end = _end(l);
     if (!mayAskRating(l, now, inCall: false) || now.difference(end) > const Duration(days: 7)) continue;
     final put = later[l.id];
-    if (put != null && now.difference(put) < const Duration(hours: 24)) continue;
+    if (put != null && now.isBefore(rateAgainAt(end, put))) continue;
     if (best == null || end.isAfter(_end(best))) best = l;
   }
   return best;
+}
+
+/// Tester 18 Dec: the rating reminder (the push) comes 24 hours after the lesson's END, so "Later" on the rating
+/// sheet asks again at that same time; put off after that, it waits 24 hours from the "Later".
+DateTime rateAgainAt(DateTime end, DateTime putOff) {
+  final reminder = end.add(const Duration(hours: 24));
+  return putOff.isBefore(reminder) ? reminder : putOff.add(const Duration(hours: 24));
+}
+
+/// What the student is told after closing the rating sheet without rating ("we will remind you…").
+String rateLaterText(DateTime end, DateTime now, {required bool ar}) {
+  if (now.isBefore(end.add(const Duration(hours: 24)))) {
+    return ar ? 'سنذكّرك بتقييم الدرس بعد 24 ساعة من نهايته.' : 'We will remind you to rate it 24 hours after the lesson ended.';
+  }
+  return ar ? 'سنسألك مرة أخرى غداً، ويمكنك تقييمه من «دروسي» في أي وقت.' : 'We will ask again tomorrow. You can rate it from My lessons at any time.';
 }
 
 /// 6.3: the lesson to ask the tutor to write the summary for: ended in the last 3 days, more than 10 minutes ago,

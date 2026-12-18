@@ -55,8 +55,8 @@ void main() {
     });
     test('the desktop downloads the file and opens it, the link only when that fails', () {
       final src = _src('lib/widgets/media.dart');
-      expect(src, contains('Future<bool> openInComputerPlayer('));
-      expect(src, contains('await openDocument(url, fileName, mediaMime(fileName))'));
+      expect(src, contains('Future<DocOpen> openInComputerPlayer('));
+      expect(src, contains('await openDocument(url, fileName, mediaMime(fileName), kind: kind)'));
       expect(src, contains('openInComputerPlayer(url, mediaFileName(voice: true'));
       expect(src, contains(': _openOnComputer(context, m)'));
       // the voice note no longer goes straight to the browser

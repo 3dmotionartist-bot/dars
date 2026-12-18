@@ -35,6 +35,7 @@ import '../services/push.dart';
 import '../services/ringer.dart';
 import '../services/server_text.dart';
 import '../services/safe_picker.dart';
+import '../services/file_safety.dart';
 import '../services/session_guard.dart';
 import '../services/teach_rule.dart';
 import '../services/platform_caps.dart';
@@ -374,6 +375,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (ok) {
         loggedIn = true;
         await _loadChatCache(); // offline start: the chats saved on the phone (replaced once they load)
+        await _loadListsCache(); // tester 18 Dec: the lessons and notifications too
         if (_b.uid != null) unawaited(_bootOnline(profileFresh: !cached));
       }
     }
@@ -688,9 +690,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       } catch (_) {}
     }
     try {
-      await Future.wait([_loadTutors(), _loadWallet(), _loadNotifications()]);
+      // Tester 18 Dec: each list loads on its own, so one that fails (no internet, a VPN) neither stops the
+      // others nor turns into "nothing here": its screen says it could not load, keeping the list it had.
+      await Future.wait([_loadPart('tutors', _loadTutors), _loadPart('wallet', _loadWallet), _loadPart('notifications', _loadNotifications)]);
       unawaited(loadAgeChanges()); // Batch 3 (3.3)
-      await _loadLessons();
+      await _loadPart('lessons', _loadLessons);
+      if (_lastLoadError != null) {
+        final e = _lastLoadError!;
+        _lastLoadError = null;
+        throw e;
+      }
       // Batch 4 (6.2): the alarms before each lesson, planned again with the newest lessons.
       LocalAlarms.onStart = offerLessonStart; // Session 1 (6)
       LocalAlarms.inLesson = (id) => !shouldOfferLessonStart(lessonId: id, callRoom: _inCall ? _callRoomNow : ''); // Build 83
@@ -1152,11 +1161,83 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  // ---- Tester 18 Dec: a list that could not load is never shown as empty ----
+  /// The lists ('lessons', 'notifications', 'wallet', 'tutors') whose last load failed.
+  final Set<String> loadFailed = {};
+
+  /// The lists that loaded (from the server or from this device) at least once since sign-in.
+  final Set<String> loadedOnce = {};
+  Object? _lastLoadError;
+
+  /// The last lessons and notifications, kept on this device so they still show when Dars opens offline.
+  final Map<String, dynamic> _listsCache = {};
+  bool listsFromCache = false;
+
+  /// The list could not load: its screen shows "could not load, try again", never "nothing here".
+  bool listFailed(String part) => loadFailed.contains(part);
+
+  /// Nothing to show yet and the list has not loaded: a spinner, not an empty state.
+  bool listWaiting(String part) => live && loggedIn && !loadedOnce.contains(part) && !loadFailed.contains(part);
+
+  Future<void> _loadPart(String part, Future<void> Function() load) async {
+    try {
+      await load();
+      loadFailed.remove(part);
+      loadedOnce.add(part);
+    } catch (e) {
+      loadFailed.add(part);
+      _lastLoadError ??= e;
+    }
+  }
+
+  /// "Try again" on a list that could not load.
+  Future<void> retryLoad() => refresh();
+
   Future<void> _loadNotifications() async {
     final rows = await _b.notifications();
+    _applyNotifications(rows);
+    loadedOnce.add('notifications');
+    loadFailed.remove('notifications');
+    _listsCache['notifications'] = rows;
+    unawaited(_saveListsCache());
+  }
+
+  void _applyNotifications(List<Map<String, dynamic>> rows) {
     notifications
       ..clear()
       ..addAll(rows.map(Backend.notificationFromRow));
+  }
+
+  Future<void> _saveListsCache() async {
+    final uid = _b.uid;
+    if (!live || uid == null) return;
+    await ChatCache.save(uid, {'role': role.name, ..._listsCache}, kind: 'lists');
+  }
+
+  /// Shows the lessons and notifications saved on this device (only when none are shown yet).
+  Future<void> _loadListsCache() async {
+    final uid = _b.uid ?? _b.savedUid;
+    if (!live || uid == null) return;
+    final m = await ChatCache.read(uid, kind: 'lists');
+    if (m == null || m['role'] != role.name) return;
+    try {
+      if (notifications.isEmpty && m['notifications'] is List) {
+        final rows = [for (final r in (m['notifications'] as List)) Map<String, dynamic>.from(r as Map)];
+        _applyNotifications(rows);
+        _listsCache['notifications'] = rows;
+        loadedOnce.add('notifications');
+      }
+      final l = m['lessons'];
+      if (l is Map && (role == UserRole.tutor ? tutorLessons : lessons).isEmpty) {
+        final rows = [for (final r in (l['rows'] as List)) Map<String, dynamic>.from(r as Map)];
+        final names = {for (final e in (l['names'] as Map).entries) '${e.key}': '${e.value}'};
+        final reviewed = {for (final x in (l['reviewed'] as List)) '$x'};
+        _applyLessons(rows, names, reviewed);
+        _listsCache['lessons'] = l;
+        loadedOnce.add('lessons');
+      }
+      listsFromCache = true;
+    } catch (_) {}
   }
 
   Future<void> _loadLessons() async {
@@ -1170,6 +1251,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     final names = await _b.names(rows.map((r) => '${asTutor ? r['student_id'] : r['tutor_id']}'));
     if (!asTutor) await _ensureTutors(rows.map((r) => '${r['tutor_id']}'));
+    _applyLessons(rows, names, reviewed);
+    loadedOnce.add('lessons');
+    loadFailed.remove('lessons');
+    _listsCache['lessons'] = {'rows': rows, 'names': names, 'reviewed': reviewed.toList()};
+    listsFromCache = false;
+    unawaited(_saveListsCache());
+  }
+
+  void _applyLessons(List<Map<String, dynamic>> rows, Map<String, String> names, Set<String> reviewed) {
+    final asTutor = role == UserRole.tutor;
     final list = <Lesson>[];
     for (final r in rows) {
       if (asTutor) {
@@ -1856,6 +1947,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {}
     unawaited(ChatCache.clear()); // Round G3: the chats saved on this phone go too
     chatsFromCache = false;
+    listsFromCache = false;
+    loadFailed.clear();
+    loadedOnce.clear();
+    _listsCache.clear();
     mutedChats.clear();
     pinnedChats.clear();
     drafts.clear();
@@ -2229,6 +2324,24 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return RegExp(r'^[a-z0-9]{2,5}$').hasMatch(e) ? e : fallback;
   }
 
+  /// 18 Dec (review 1): the extension a chat file is stored with, or null when it may not be sent (not a known
+  /// kind of file for [type], or its bytes are a program). A picture with an odd name keeps what its bytes say.
+  static String? sendExt(MsgType type, String name, Uint8List bytes, String fallback) {
+    final kind = switch (type) {
+      MsgType.voice => ChatFileKind.voice,
+      MsgType.image => ChatFileKind.image,
+      MsgType.video => ChatFileKind.video,
+      _ => ChatFileKind.doc,
+    };
+    if (looksLikeProgram(bytes)) return null;
+    var ext = _ext(name, fallback);
+    if (!fileTypeAllowed(ext, kind) && kind == ChatFileKind.image) {
+      final sniffed = sniffMime(bytes);
+      if (sniffed.startsWith('image/')) ext = extForMime(sniffed);
+    }
+    return fileTypeAllowed(ext, kind) ? ext : null;
+  }
+
   /// Sends a photo / video / voice note in a chat: shows it right away, uploads, then posts the message.
   Future<bool> sendMedia(Conversation c, {required MsgType type, required Uint8List bytes, required String name, required String mime, int seconds = 0}) async {
     if (bytes.length > maxUploadBytes) {
@@ -2251,7 +2364,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         final id = await _ensure(c);
         final bucket = type == MsgType.voice ? 'voice-notes' : 'chat-files';
         final fallback = switch (type) { MsgType.voice => 'm4a', MsgType.image => 'jpg', MsgType.video => 'mp4', _ => 'bin' };
-        final stored = await _b.upload(bucket, '$id/${DateTime.now().millisecondsSinceEpoch}.${_ext(name, fallback)}', bytes, mime);
+        final ext = sendExt(type, name, bytes, fallback);
+        if (ext == null) {
+          // 18 Dec (review 1): only known kinds of file go into a chat (the server refuses the rest too)
+          c.messages.remove(draft);
+          notifyListeners();
+          say(fileTypeRefused(locale.languageCode == 'ar'), bad: true);
+          return false;
+        }
+        final stored = await _b.upload(bucket, '$id/${DateTime.now().millisecondsSinceEpoch}.$ext', bytes, mime);
         final sent = draft.copyWith(text: type == MsgType.voice ? '🎤' : name, url: stored);
         final i = c.messages.indexOf(draft);
         if (i >= 0) c.messages[i] = sent;
@@ -3541,12 +3662,24 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final device = teachDeviceName(teachDevice);
     // Round E3: join / leave times of both sides are kept for the Dars team (no-show disputes); Batch 2: + device.
     if (live) unawaited(_b.logAttendance(l.id, 'join', device: device).catchError((_) {}));
-    await joinCall(room: 'lesson-${l.id}', video: true, peer: other);
+    // 18 Dec (review 2): while in the room the app says "still here" every minute, so the server can tell a real
+    // stay from a join that was closed at once (only a real stay blocks a "no-show" report).
+    final beat = live
+        ? Timer.periodic(attendanceBeat, (_) => unawaited(_b.logAttendance(l.id, 'here', device: device).catchError((_) {})))
+        : null;
+    try {
+      await joinCall(room: 'lesson-${l.id}', video: true, peer: other);
+    } finally {
+      beat?.cancel();
+    }
     if (live) unawaited(_b.logAttendance(l.id, 'leave', device: device).catchError((_) {}));
     // Session 2 (K.1): the student left the lesson room, so the rating can be asked now (not at the next start).
     leftLessons.add(l.id);
     notifyListeners();
   }
+
+  /// 18 Dec (review 2): how often the lesson room says "still here" to the server.
+  static const attendanceBeat = Duration(minutes: 1);
 
   /// Session 2 (K.1): lessons the user left the room of since the app started.
   final Set<String> leftLessons = {};

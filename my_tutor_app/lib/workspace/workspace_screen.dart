@@ -16,7 +16,7 @@ import '../services/safe_picker.dart';
 import '../services/save_file.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
-import '../widgets/common.dart' show toast, EmptyState, Pill, MaxWidth, timeOf, dayOf;
+import '../widgets/common.dart' show toast, EmptyState, Pill, MaxWidth, timeOf, dayOf, LoadFailedBanner;
 import '../teach/material_reader.dart' show openFileLink;
 import '../teach/teach_backend.dart';
 import '../teach/teach_logic.dart' show QuizResult;
@@ -57,12 +57,19 @@ class WorkspaceScreen extends StatefulWidget {
   State<WorkspaceScreen> createState() => _WorkspaceScreenState();
 }
 
+/// Tester 18 Dec: the last workspace and cards seen for each student while the app runs, so a failed load
+/// (no internet, a VPN) shows them with "could not update" instead of an empty «مساحتي».
+final Map<String, Workspace> workspaceSeen = {};
+final Map<String, List<ReviewCard>> cardsSeen = {};
+
 class _WorkspaceScreenState extends State<WorkspaceScreen> {
-  Workspace? _ws;
-  List<ReviewCard> _cards = const [];
+  late Workspace? _ws = workspaceSeen[widget.studentId];
+  late List<ReviewCard> _cards = cardsSeen[widget.studentId] ?? const [];
   List<QuizResult> _results = const [];
   String? _error;
-  bool _loading = true;
+  late bool _loading = _ws == null;
+  bool _stale = false; // the last load failed: what is shown is the last copy
+  bool _cardsFailed = false;
 
   bool get _student => widget.mode == WorkspaceMode.student;
   bool get _tutor => widget.mode == WorkspaceMode.tutor;
@@ -110,26 +117,37 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     try {
       final ws = await Backend.I.studentWorkspace(widget.studentId);
       if (!mounted) return;
+      workspaceSeen[widget.studentId] = ws;
       setState(() {
         _ws = ws;
         _error = null;
         _loading = false;
+        _stale = false;
       });
       _openAsked(ws);
       final cards = await cardsF, results = await resultsF;
       if (!mounted) return;
+      if (cards != null) cardsSeen[widget.studentId] = cards;
       setState(() {
         if (cards != null) _cards = cards;
+        _cardsFailed = cards == null;
         if (results != null) _results = results;
       });
     } catch (e) {
-      if (quiet) return; // a failed quiet reload keeps what is on the screen
-      if (mounted) {
+      if (!mounted) return;
+      if (_ws != null) {
+        // what is on the screen stays, with "could not update" (never an empty workspace)
         setState(() {
-          _error = _err(e);
+          _stale = true;
           _loading = false;
         });
+        return;
       }
+      if (quiet) return;
+      setState(() {
+        _error = _err(e);
+        _loading = false;
+      });
     }
   }
 
@@ -193,7 +211,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                   )
                 : MaxWidth(
                     max: 820,
-                    child: TabBarView(children: [_homeworkTab(context), _cardsTab(context), _lessonsTab(context)]),
+                    child: Column(children: [
+                      if (_stale) LoadFailedBanner(retry: _load),
+                      Expanded(child: TabBarView(children: [_homeworkTab(context), _cardsTab(context), _lessonsTab(context)])),
+                    ]),
                   ),
       ),
     );
@@ -323,6 +344,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
+        // the cards could not load: never "0 cards"
+        if (_cardsFailed && !_stale) Padding(padding: const EdgeInsets.only(bottom: 12), child: LoadFailedBanner(retry: _load)),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(18)),
