@@ -20,6 +20,7 @@ import '../screens/shared/chat_screen.dart';
 import '../screens/shared/live_call_screen.dart';
 import '../services/batch10_backend.dart';
 import '../services/call_window.dart';
+import '../services/contact_mask.dart';
 import '../services/platform_caps.dart';
 import '../services/safe_picker.dart';
 import '../state/app_state.dart';
@@ -304,7 +305,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
 
   void _onOps(List<Map<String, dynamic>> ops, {required bool fromTutor, required String from}) {
     final now = _now;
-    for (final op in ops) {
+    for (var op in ops) {
       final o = '${op['o']}';
       if (!acceptOp(o, fromTutor: fromTutor)) continue;
       switch (o) {
@@ -325,9 +326,10 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           final changed = _notes.apply(op, _link.me, now);
           if (changed == true) {
             if (!fromTutor) _meter?.notesChange(before, _notes.text, student: true);
-            _setNotesText(_notes.text);
+            // an older app sends its notes unmasked: shown here with contact details hidden
+            _setNotesText(maskContacts(_notes.text));
           } else if (changed == null) {
-            _send([_notes.op()]); // I am typing: mine stays and goes out again
+            _sendNotes(); // I am typing: mine stays and goes out again
           }
         case 'gans':
           // the student's score in the game (batch 11); only the tutor's app shows it
@@ -356,6 +358,12 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           // the student's new item (not one of mine coming back in their copy of the board)
           if (!fromTutor && o == 'add' && op['it'] is Map && (op['it'] as Map)['by'] == from && _doc.item('${(op['it'] as Map)['id']}') == null) {
             _meter?.boardOps([op], student: true);
+          }
+          // board text from an older app goes live unmasked: hidden here before it is shown
+          if (o == 'add' && op['it'] is Map && (op['it'] as Map)['t'] is String) {
+            final t = (op['it'] as Map)['t'] as String;
+            final safe = maskContacts(t);
+            if (safe != t) op = {...op, 'it': {...(op['it'] as Map), 't': safe}};
           }
           _doc.apply(op);
           if (!_doc.hasPage(_boardPage)) _boardPage = _doc.pages.first.id;
@@ -440,10 +448,21 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     if (op == null) return;
     _meter?.notesChange(before, _notes.text, student: false);
     _notesSend?.cancel();
-    _notesSend = Timer(const Duration(milliseconds: 350), () => _send([_notes.op()]));
+    _notesSend = Timer(const Duration(milliseconds: 350), _sendNotes);
     // the side that typed last saves the notes for the workspace
     _notesSave?.cancel();
     if (_live && _lessonId.isNotEmpty) _notesSave = Timer(const Duration(seconds: 3), () => unawaited(_saveNotes()));
+  }
+
+  /// Sends my notes to the other side, with any contact details hidden first (and the writer told).
+  void _sendNotes() {
+    final safe = maskContacts(_notes.text);
+    if (safe != _notes.text) {
+      _notes.edit(safe, _link.me, _now);
+      _setNotesText(_notes.text);
+      if (mounted) toast(context, contactMaskedNote(context.isAr), icon: Icons.privacy_tip_outlined);
+    }
+    _send([_notes.op()]);
   }
 
   void _addNotesSymbol(String sym) {
@@ -665,6 +684,9 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     );
     ctrl.dispose();
     if (text == null || text.trim().isEmpty) return;
+    // Contact details are hidden BEFORE the text goes live (the server masks only the saved copy).
+    final safe = maskContacts(text.trim());
+    if (safe != text.trim() && mounted) toast(context, contactMaskedNote(ar), icon: Icons.privacy_tip_outlined);
     final it = BoardItem(
       id: '${_link.me}-t${_now.toRadixString(36)}',
       by: _link.me,
@@ -673,7 +695,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
       color: _color,
       width: size,
       pts: [at],
-      text: text.trim(),
+      text: safe,
     );
     final op = _doc.addOp(it);
     _doc.apply(op);

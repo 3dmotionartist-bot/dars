@@ -38,6 +38,8 @@ class TutorLessonsScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                 child: Text(context.tr('lessons_title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
               ),
+            // Tester 18 Dec: the lessons could not be updated; the ones shown are the last copy
+            if (app.listFailed('lessons') && app.tutorLessons.isNotEmpty) LoadFailedBanner(retry: app.retryLoad),
             TabBar(
               labelColor: AppColors.primary,
               unselectedLabelColor: AppColors.text2,
@@ -48,7 +50,12 @@ class TutorLessonsScreen extends StatelessWidget {
             Expanded(
               child: TabBarView(children: [
                 up.isEmpty
-                    ? EmptyState(icon: Icons.event_available_rounded, title: context.tr('no_lessons'), body: '')
+                    ? ListEmptyOr(
+                        failed: app.listFailed('lessons'),
+                        waiting: app.listWaiting('lessons'),
+                        retry: app.retryLoad,
+                        empty: EmptyState(icon: Icons.event_available_rounded, title: context.tr('no_lessons'), body: ''),
+                      )
                     : ListView(padding: const EdgeInsets.all(16), children: [
                         for (final l in up)
                           Padding(
@@ -262,17 +269,17 @@ class TutorLessonsScreen extends StatelessWidget {
   }
 }
 
-/// Build 83: the question before "Student no-show".
+/// Build 83: the question before "Student no-show". 18 Dec (review 2): only a real stay in the lesson time counts.
 String noShowConfirmText(bool ar) => ar
-    ? 'هل أنت متأكد؟ سيخسر الطالب مبلغ هذا الدرس. إذا كان الطالب قد دخل الدرس فسيُرفض البلاغ.'
-    : "Are you sure? The student will lose this lesson's money. If the student joined the lesson, it will be refused.";
+    ? 'هل أنت متأكد؟ سيخسر الطالب مبلغ هذا الدرس. إذا بقي الطالب في غرفة الدرس دقيقتين على الأقل خلال وقت الدرس فسيُرفض البلاغ.'
+    : "Are you sure? The student will lose this lesson's money. If the student stayed in the lesson room for at least 2 minutes during the lesson time, it will be refused.";
 
 /// Build 83: the server's refusal of a no-show report, in the user's language when it is the known one.
 String noShowRefusedText(String serverText, bool ar) {
   if (serverText.contains('The student joined this lesson')) {
     return ar
-        ? 'دخل الطالب هذا الدرس، لذلك لا يمكن تسجيله غائباً. إذا كانت هناك مشكلة أخرى فتواصل مع فريق درس.'
-        : 'The student joined this lesson, so it cannot be recorded as a no-show. If something else went wrong, contact the Dars team.';
+        ? 'دخل الطالب هذا الدرس وبقي فيه دقيقتين على الأقل، لذلك لا يمكن تسجيله غائباً. إذا كانت هناك مشكلة أخرى فتواصل مع فريق درس.'
+        : 'The student was in this lesson for at least 2 minutes, so it cannot be recorded as a no-show. If something else went wrong, contact the Dars team.';
   }
   return serverText;
 }

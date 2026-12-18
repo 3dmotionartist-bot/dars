@@ -376,6 +376,62 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+// ---- Tester 18 Dec: a list that could not load (no internet, a VPN) never says "nothing here" ----
+
+String loadFailedTitle(bool ar) => ar ? 'تعذّر التحميل' : 'Could not load';
+String loadFailedBody(bool ar) =>
+    ar ? 'تحقّق من اتصالك بالإنترنت ثم حاول مجدداً.' : 'Check your internet connection, then try again.';
+String loadRetryText(bool ar) => ar ? 'حاول مجدداً' : 'Try again';
+String loadStaleText(bool ar) =>
+    ar ? 'تعذّر تحديث القائمة، وهذه آخر نسخة محفوظة.' : 'Could not update the list. This is the last saved copy.';
+
+/// What an empty list shows: [empty] only when the list really loaded; "could not load, try again" when the
+/// load failed; a spinner while the first load is still running.
+class ListEmptyOr extends StatelessWidget {
+  final bool failed;
+  final bool waiting;
+  final Future<void> Function() retry;
+  final Widget empty;
+  const ListEmptyOr({super.key, required this.failed, required this.waiting, required this.retry, required this.empty});
+  @override
+  Widget build(BuildContext context) {
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    if (failed) {
+      return EmptyState(
+        key: const Key('load-failed'),
+        icon: Icons.cloud_off_rounded,
+        title: loadFailedTitle(ar),
+        body: loadFailedBody(ar),
+        action: FilledButton.icon(key: const Key('load-retry'), onPressed: retry, icon: const Icon(Icons.refresh_rounded), label: Text(loadRetryText(ar))),
+      );
+    }
+    if (waiting) return const Center(child: CircularProgressIndicator());
+    return empty;
+  }
+}
+
+/// Above a list that is shown but could not be updated (the copy kept on the device).
+class LoadFailedBanner extends StatelessWidget {
+  final Future<void> Function() retry;
+  const LoadFailedBanner({super.key, required this.retry});
+  @override
+  Widget build(BuildContext context) {
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    return Container(
+      key: const Key('load-stale'),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        const Icon(Icons.cloud_off_rounded, size: 18, color: Color(0xFFB26A00)),
+        const SizedBox(width: 8),
+        Expanded(child: Text(loadStaleText(ar), style: const TextStyle(fontSize: 13))),
+        TextButton(onPressed: retry, child: Text(loadRetryText(ar))),
+      ]),
+    );
+  }
+}
+
 /// Tutor result card (list & grid). Mirrors Modarby's card: photo, verified name, availability,
 /// headline, subject tags, rating, AI match, price and package discount.
 class TutorCard extends StatelessWidget {

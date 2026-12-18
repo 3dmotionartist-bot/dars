@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import '../l10n.dart';
+import '../services/file_safety.dart' show stripBidi;
 
 enum UserRole { student, parent, tutor }
 
@@ -218,17 +219,21 @@ String docExt(String nameOrPath) => RegExp(r'\.([a-zA-Z0-9]{2,5})$').firstMatch(
 /// Round G2: the name a document is saved under to open it (my own file keeps its name).
 String docFileName(Message m) {
   final ext = docExt(m.url).isNotEmpty ? docExt(m.url) : docExt(m.text);
-  final named = ext.isNotEmpty && m.text != '📎' && docExt(m.text) == ext ? m.text : '';
+  final text = stripBidi(m.text); // 18 Dec (review 7): no direction marks in a saved name
+  final named = ext.isNotEmpty && text != '📎' && docExt(text) == ext ? text : '';
   final base = named.isNotEmpty ? named.substring(0, named.length - ext.length - 1) : 'Dars-${m.remoteId > 0 ? m.remoteId : m.url.hashCode.abs()}';
   final safe = base.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_').trim();
   return '${safe.isEmpty ? 'Dars' : safe}.${ext.isEmpty ? 'bin' : ext}';
 }
 
 /// Round G2: a file message's label ("ملف PDF" / "PDF file"), from the name I picked or the stored path.
+/// 18 Dec (review 7): the name loses right-to-left marks, and the real (stored) extension is always shown.
 String fileLabel(Message m, {required bool ar}) {
-  final named = m.text.isNotEmpty && m.text != '📎' ? m.text : '';
+  final text = stripBidi(m.text).trim();
+  final named = text.isNotEmpty && text != '📎' ? text : '';
   final kind = docKind(named.isNotEmpty ? named : m.url);
-  if (named.isNotEmpty) return named;
+  final real = docExt(m.url);
+  if (named.isNotEmpty) return real.isEmpty || docExt(named) == real ? named : '$named (.$real)';
   if (kind.isEmpty) return ar ? 'ملف' : 'File';
   return ar ? 'ملف $kind' : '$kind file';
 }

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/doc_open.dart';
+import '../services/file_safety.dart';
 import 'package:video_player/video_player.dart';
 
 import '../data/models.dart';
@@ -22,18 +23,19 @@ String _clock(int secs) => '${secs ~/ 60}:${two(secs % 60)}';
 /// Build 83 (chat remark b): the Windows app has no audio or video player of its own yet (video_player has no
 /// Windows part). Voice notes and videos opened in the browser (Chrome); now they are downloaded and opened in
 /// the computer's own player, like chat documents. The link is opened only when that fails.
-Future<bool> openInComputerPlayer(String url, String fileName) async {
-  var ok = false;
+/// 18 Dec (review 1): a file that is not a known voice note or video is never opened ([DocOpen.blocked]).
+Future<DocOpen> openInComputerPlayer(String url, String fileName, {required ChatFileKind kind}) async {
+  var r = DocOpen.failed;
   try {
-    ok = await openDocument(url, fileName, mediaMime(fileName));
+    r = await openDocument(url, fileName, mediaMime(fileName), kind: kind);
   } catch (_) {
-    ok = false;
+    r = DocOpen.failed;
   }
-  if (ok) return true;
+  if (r != DocOpen.failed) return r;
   try {
-    return await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    return await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication) ? DocOpen.opened : DocOpen.failed;
   } catch (_) {
-    return false;
+    return DocOpen.failed;
   }
 }
 
@@ -82,10 +84,15 @@ class _VoiceNoteState extends State<VoiceNote> {
     // Round W: the Windows app has no audio player yet: the computer's own player opens the voice note
     // (Build 83: from a downloaded copy, not in the browser).
     if (!Caps.inAppMedia && url.isNotEmpty) {
-      final ok = await openInComputerPlayer(url, mediaFileName(voice: true, stored: widget.m.url, id: widget.m.remoteId));
+      final r = await openInComputerPlayer(url, mediaFileName(voice: true, stored: widget.m.url, id: widget.m.remoteId),
+          kind: ChatFileKind.voice);
       if (!mounted) return;
       setState(() => _busy = false);
-      if (!ok) toast(context, context.isAr ? 'تعذّر تشغيل الرسالة الصوتية' : 'Could not play this voice note', icon: Icons.error_outline);
+      if (r == DocOpen.blocked) {
+        toast(context, fileTypeRefused(context.isAr), icon: Icons.block_rounded);
+      } else if (r == DocOpen.failed) {
+        toast(context, context.isAr ? 'تعذّر تشغيل الرسالة الصوتية' : 'Could not play this voice note', icon: Icons.error_outline);
+      }
       return;
     }
     final ms = url.isEmpty ? -1 : await MediaBridge.play(url);
@@ -241,26 +248,37 @@ class _ChatFileState extends State<ChatFile> {
     final m = widget.m;
     if (m.url.isEmpty || _opening) return;
     setState(() => _opening = true);
+    // 18 Dec (review 1): only a known kind of document (or video) is opened, never a program or an unknown file.
+    if (!fileTypeAllowed(docExt(m.url), ChatFileKind.doc)) {
+      setState(() => _opening = false);
+      toast(context, fileTypeRefused(context.isAr), icon: Icons.block_rounded);
+      return;
+    }
     final url = await context.read<AppState>().mediaUrl(m.url);
-    var ok = false;
+    var r = DocOpen.failed;
     if (url.isNotEmpty) {
       // On the phone: download and open in a viewer app (a browser only downloads it).
+      final ext = docExt(m.url);
       try {
-        ok = await openDocument(url, docFileName(m), docMimes[docExt(m.url)] ?? 'application/octet-stream');
+        r = await openDocument(url, docFileName(m), docMimes[ext] ?? mediaMime('x.$ext'), kind: ChatFileKind.doc);
       } catch (_) {
-        ok = false;
+        r = DocOpen.failed;
       }
-      if (!ok) {
+      if (r == DocOpen.failed) {
         try {
-          ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+          if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) r = DocOpen.opened;
         } catch (_) {
-          ok = false;
+          r = DocOpen.failed;
         }
       }
     }
     if (!mounted) return;
     setState(() => _opening = false);
-    if (!ok) toast(context, context.isAr ? 'تعذّر فتح الملف' : 'Could not open the file', icon: Icons.error_outline);
+    if (r == DocOpen.blocked) {
+      toast(context, fileTypeRefused(context.isAr), icon: Icons.block_rounded);
+    } else if (r == DocOpen.failed) {
+      toast(context, context.isAr ? 'تعذّر فتح الملف' : 'Could not open the file', icon: Icons.error_outline);
+    }
   }
 
   @override
@@ -464,8 +482,15 @@ Future<void> _openOnComputer(BuildContext context, Message m) async {
   final ar = context.isAr;
   toast(context, ar ? 'جارٍ فتح الفيديو…' : 'Opening the video…', icon: Icons.movie_rounded);
   final url = await context.read<AppState>().mediaUrl(m.url);
-  final ok = url.isNotEmpty && await openInComputerPlayer(url, mediaFileName(voice: false, stored: m.url, id: m.remoteId));
-  if (!ok && context.mounted) toast(context, ar ? 'تعذّر تشغيل الفيديو' : 'Could not play this video', icon: Icons.error_outline);
+  final r = url.isEmpty
+      ? DocOpen.failed
+      : await openInComputerPlayer(url, mediaFileName(voice: false, stored: m.url, id: m.remoteId), kind: ChatFileKind.video);
+  if (!context.mounted) return;
+  if (r == DocOpen.blocked) {
+    toast(context, fileTypeRefused(ar), icon: Icons.block_rounded);
+  } else if (r == DocOpen.failed) {
+    toast(context, ar ? 'تعذّر تشغيل الفيديو' : 'Could not play this video', icon: Icons.error_outline);
+  }
 }
 
 /// Plays a video inside the app. [stored] is "<bucket>/<path>" or a full https link.
@@ -495,8 +520,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     }
     // Round W: no video player inside the Windows app yet: the computer's own player opens the video.
     if (!Caps.inAppMedia) {
-      await openInComputerPlayer(url, mediaFileName(voice: false, stored: widget.stored));
-      if (mounted) Navigator.of(context).pop();
+      final r = await openInComputerPlayer(url, mediaFileName(voice: false, stored: widget.stored), kind: ChatFileKind.video);
+      if (!mounted) return;
+      if (r == DocOpen.blocked) toast(context, fileTypeRefused(context.isAr), icon: Icons.block_rounded);
+      Navigator.of(context).pop();
       return;
     }
     final c = VideoPlayerController.networkUrl(Uri.parse(url));

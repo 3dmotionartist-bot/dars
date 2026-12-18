@@ -13,6 +13,21 @@ extension TeachBackend on Backend {
 
   Future<void> archiveTeachItem(String id) => db.rpc('archive_teach_item', params: {'p_id': id});
 
+  /// Tester 18 Dec: deletes a whole game, material or plan for good (its file too when nothing else uses it).
+  /// One already sent as homework or with results is archived instead, so those stay. True = deleted.
+  Future<bool> deleteTeachItem(String id) async {
+    final r = await db.rpc('delete_teach_item', params: {'p_id': id});
+    final m = r is Map ? r : const {};
+    final f = m['file_path'];
+    if (f is String && f.indexOf('/') > 0) {
+      final i = f.indexOf('/');
+      try {
+        await db.storage.from(f.substring(0, i)).remove([f.substring(i + 1)]);
+      } catch (_) {/* the item is gone; a file left behind is harmless */}
+    }
+    return m['deleted'] == true;
+  }
+
   /// Sends it to the Dars team for the library; [rights] is 'own' (I wrote it) or 'official' (published for everyone).
   Future<void> shareTeachItem(String id, String rights) => db.rpc('share_teach_item', params: {'p_id': id, 'p_rights': rights});
 

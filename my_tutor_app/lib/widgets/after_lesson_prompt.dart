@@ -14,7 +14,8 @@ import 'common.dart';
 import 'rate_lesson_sheet.dart';
 
 /// Batch 5 (6.3): after a lesson, the student is asked to rate it (one tap) and the tutor to write the summary.
-/// Sits invisibly at the top of the home screens. "Later" waits 24 hours; each lesson is asked at most once per
+/// Sits invisibly at the top of the home screens. "Later" on the rating asks again 24 hours after the lesson's end
+/// (with the push), the summary card's "Later" waits 24 hours; each lesson is asked at most once per
 /// app start.
 /// Build 83: the tutor got one summary box per ended lesson, 5–6 in a row, with no date, covering the booking
 /// requests' Accept button. The tutor side is now one card in the dashboard (never a box over the screen) that
@@ -115,7 +116,7 @@ class _AfterLessonPromptState extends State<AfterLessonPrompt> {
     );
     if (!l.reviewed && done != true) await AfterLessonPrompt.putOff(l.id, now);
     if (!mounted) return;
-    if (!l.reviewed && done == null) toast(context, ar ? 'سنذكّرك لاحقاً بتقييم الدرس' : 'We will remind you to rate it later');
+    if (!l.reviewed && done == null) toast(context, rateLaterText(l.start.add(Duration(minutes: l.minutes)), now, ar: ar));
   }
 
   Future<void> _write(Lesson l) async {

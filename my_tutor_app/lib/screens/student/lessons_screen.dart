@@ -92,10 +92,18 @@ class LessonsScreen extends StatelessWidget {
   }
 
   Widget _list(BuildContext context, List<Lesson> items, {String? note}) {
+    final app = context.read<AppState>();
     if (items.isEmpty) {
-      return EmptyState(icon: Icons.event_note_rounded, title: context.tr('no_lessons'), body: context.tr('no_lessons_b'));
+      // Tester 18 Dec: «لا توجد دروس هنا» only when the lessons really loaded
+      return ListEmptyOr(
+        failed: app.listFailed('lessons'),
+        waiting: app.listWaiting('lessons'),
+        retry: app.retryLoad,
+        empty: EmptyState(icon: Icons.event_note_rounded, title: context.tr('no_lessons'), body: context.tr('no_lessons_b')),
+      );
     }
     return ListView(padding: const EdgeInsets.all(16), children: [
+      if (app.listFailed('lessons')) Padding(padding: const EdgeInsets.only(bottom: 12), child: LoadFailedBanner(retry: app.retryLoad)),
       if (note != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
