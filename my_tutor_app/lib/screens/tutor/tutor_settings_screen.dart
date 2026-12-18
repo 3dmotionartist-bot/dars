@@ -4,8 +4,13 @@ import 'package:provider/provider.dart';
 import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../widgets/busy_button.dart';
 import '../../widgets/common.dart';
 import 'working_hours_screen.dart';
+
+/// Build 83: the choice last tapped in each group ('startStep', 'instant', 'rtMode'), so only that tile shows the
+/// spinner while the server saves it.
+final Map<String, Object> _tapped = {};
 
 /// Tutor settings: working days & booking method & real-time mode | packages & discounts.
 class TutorSettingsScreen extends StatelessWidget {
@@ -79,18 +84,43 @@ class TutorSettingsScreen extends StatelessWidget {
                   title: context.tr('start_step_$step'),
                   icon: step == 60 ? Icons.schedule_rounded : (step == 30 ? Icons.timelapse_rounded : Icons.more_time_rounded),
                   selected: app.myStartStep == step,
-                  onTap: () => app.updateTutorSettings(startStep: step),
+                  busy: app.isBusy('startStep') && _tapped['startStep'] == step,
+                  onTap: () {
+                    _tapped['startStep'] = step;
+                    app.updateTutorSettings(startStep: step);
+                  },
                 ),
                 const SizedBox(height: 8),
               ],
               SectionTitle(context.tr('booking_mode')),
-              ChoiceTile(title: context.tr('booking_instant'), icon: Icons.flash_on_rounded, color: AppColors.accent, selected: app.instantBooking, onTap: () => app.updateTutorSettings(instant: true)),
+              ChoiceTile(
+                  title: context.tr('booking_instant'),
+                  icon: Icons.flash_on_rounded,
+                  color: AppColors.accent,
+                  selected: app.instantBooking,
+                  busy: app.isBusy('instant') && _tapped['instant'] == true,
+                  onTap: () => app.updateTutorSettings(instant: _tapped['instant'] = true)),
               const SizedBox(height: 8),
-              ChoiceTile(title: context.tr('booking_request'), icon: Icons.mark_email_unread_outlined, selected: !app.instantBooking, onTap: () => app.updateTutorSettings(instant: false)),
+              ChoiceTile(
+                  title: context.tr('booking_request'),
+                  icon: Icons.mark_email_unread_outlined,
+                  selected: !app.instantBooking,
+                  busy: app.isBusy('instant') && _tapped['instant'] == false,
+                  onTap: () => app.updateTutorSettings(instant: _tapped['instant'] = false)),
               SectionTitle(context.tr('rt_settings')),
-              ChoiceTile(title: context.tr('rt_any'), icon: Icons.all_inclusive_rounded, selected: app.realtimeMode == 'any', onTap: () => app.updateTutorSettings(rtMode: 'any')),
+              ChoiceTile(
+                  title: context.tr('rt_any'),
+                  icon: Icons.all_inclusive_rounded,
+                  selected: app.realtimeMode == 'any',
+                  busy: app.isBusy('rtMode') && _tapped['rtMode'] == 'any',
+                  onTap: () => app.updateTutorSettings(rtMode: _tapped['rtMode'] = 'any')),
               const SizedBox(height: 8),
-              ChoiceTile(title: context.tr('rt_working'), icon: Icons.work_history_outlined, selected: app.realtimeMode == 'working', onTap: () => app.updateTutorSettings(rtMode: 'working')),
+              ChoiceTile(
+                  title: context.tr('rt_working'),
+                  icon: Icons.work_history_outlined,
+                  selected: app.realtimeMode == 'working',
+                  busy: app.isBusy('rtMode') && _tapped['rtMode'] == 'working',
+                  onTap: () => app.updateTutorSettings(rtMode: _tapped['rtMode'] = 'working')),
               // Batch 10 (14.7): duty hours for live help
               SectionTitle(context.isAr ? 'ساعات المناوبة للمساعدة الفورية' : 'Duty hours for live help'),
               AppCard(
@@ -121,13 +151,18 @@ class TutorSettingsScreen extends StatelessWidget {
             max: 720,
             child: ListView(padding: const EdgeInsets.all(16), children: [
               AppCard(
-                child: SwitchListTile(
+                // Build 83: a spinner next to the switch while the server saves it
+                child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  activeColor: AppColors.primary,
                   title: Text(context.tr('packages_enabled'), style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text(context.tr('packages_hint')),
-                  value: app.packagesEnabled,
-                  onChanged: (v) => app.updateTutorSettings(packages: v),
+                  trailing: BusySwitch(
+                    key: const Key('packages-switch'),
+                    value: app.packagesEnabled,
+                    busy: app.isBusy('packages'),
+                    activeColor: AppColors.primary,
+                    onChanged: (v) => app.updateTutorSettings(packages: v),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -220,22 +255,23 @@ class _TrialPriceCardState extends State<_TrialPriceCard> {
             ),
           ),
           const SizedBox(width: 10),
-          FilledButton(
+          // Build 83: a spinner until the server saved it
+          BusyButton.filled(
             key: const Key('trial-save'),
             onPressed: () {
               final v = double.tryParse(_price.text.trim().replaceAll(',', '.'));
-              if (v == null || v <= 0) return;
-              app.setTrialPrice(double.parse(toUsd(v).toStringAsFixed(2)));
+              if (v == null || v <= 0) return null;
+              return app.setTrialPrice(double.parse(toUsd(v).toStringAsFixed(2)));
             },
             child: Text(ar ? 'حفظ' : 'Save'),
           ),
         ]),
         if (on)
-          TextButton(
+          BusyButton.text(
             key: const Key('trial-off'),
-            onPressed: () {
-              _price.clear();
-              app.setTrialPrice(null);
+            onPressed: () async {
+              if (await app.setTrialPrice(null)) _price.clear();
+              return null;
             },
             child: Text(ar ? 'إيقاف الدرس التجريبي' : 'Turn the trial off'),
           ),

@@ -49,6 +49,7 @@ import '../services/debounce.dart';
 import '../services/batch10_backend.dart';
 import '../services/ai_draft.dart';
 import '../services/duty_hours.dart' as duty;
+import '../services/net_retry.dart';
 import '../services/tutor_counts.dart';
 import '../services/cancel_rule.dart';
 import '../services/reminder_plan.dart' show nextUpcomingLesson;
@@ -59,6 +60,7 @@ import '../screens/shared/account_security.dart';
 import 'poll_policy.dart';
 import 'tutor_lookup.dart';
 import '../widgets/common.dart' show LeaveCallDialog, Money, money, showNotice;
+import '../widgets/rate_lesson_sheet.dart' show rateSheetInCall;
 import '../screens/student/lessons_screen.dart' show OneLessonScreen;
 import '../teach/teach_screens.dart' show TeachingToolsScreen;
 import '../workspace/workspace_backend.dart';
@@ -81,6 +83,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   AppState() {
     WidgetsBinding.instance.addObserver(this);
     unawaited(ServerText.loadCache()); // Arabic for server texts, from the last start (Round H1)
+    rateSheetInCall = () => inCallNow; // Build 83: no "How was the lesson?" over a call
     if (Caps.desktop) {
       // Batch 2 (11.1–11.2): the Windows app's tray (red dot + count) and its notifications' clicks.
       DesktopShell.I.onOpen = _openFromDesktop;
@@ -248,7 +251,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Tutor get me => _me ?? (live ? Backend.stubTutor(_b.uid ?? 'me', name) : MockData.tutors.first);
 
   /// Live tutor whose own profile did not load: the dashboard shows "couldn't load" with Try again.
-  bool get tutorProfileMissing => live && loggedIn && role == UserRole.tutor && _me == null;
+  bool get tutorProfileMissing => live && loggedIn && role == UserRole.tutor && _me == null && !_bootLoading;
 
   Future<void> retryProfile() async {
     try {
@@ -279,19 +282,38 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       ));
   }
 
-  void _error(Object e) => say(Backend.errorText(e), bad: true);
+  /// Build 83: a call that never reached the server says so plainly ("nothing was saved").
+  void _error(Object e) => say(isConnectionError(e) ? netFailText(ar: locale.languageCode == 'ar') : Backend.errorText(e), bad: true);
 
-  /// Runs a backend call, reloads data, and shows the error if it fails.
-  Future<bool> _run(Future<dynamic> Function() call, {bool reload = true, String? ok}) async {
+  // ---- Build 83 (lost actions): what is being saved right now, so screens can show a spinner ----
+  final Set<String> _busy = {};
+
+  /// A server call started with [key] (e.g. 'available', 'dnd', 'startStep', 'booking:<id>', 'live:<id>')
+  /// has not answered yet.
+  bool isBusy(String key) => _busy.contains(key);
+
+  /// Any such call is still waiting for the server.
+  bool get anyBusy => _busy.isNotEmpty;
+
+  /// Runs a backend call (time limit, one more try only when the connection was dead), reloads data, and shows
+  /// the error if it fails. "Saved" ([ok]) shows only after the server answered. [busy] marks the call for
+  /// [isBusy] while it runs.
+  Future<bool> _run(Future<dynamic> Function() call, {bool reload = true, String? ok, String? busy}) async {
+    if (busy != null) {
+      _busy.add(busy);
+      notifyListeners();
+    }
     try {
-      await call();
-      if (reload) await refresh();
+      await withNetRetry(call);
       if (ok != null) say(ok);
+      if (reload) await refresh();
       return true;
     } catch (e) {
       _error(e);
-      if (reload) await refresh();
+      if (reload) unawaited(refresh());
       return false;
+    } finally {
+      if (busy != null && _busy.remove(busy)) notifyListeners();
     }
   }
 
@@ -314,7 +336,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _boot() async {
     try {
-      await _b.init();
+      // Build 83 (test 6.5): waking a saved sign-in up may need the network; the start never waits long on it
+      // (the sign-in keeps waking up in the background and _scheduleRestore takes over).
+      await _b.init().timeout(bootNetLimit);
+    } on TimeoutException {
+      debugPrint('[dars-boot] sign-in still waking up (offline?)');
     } catch (e) {
       _error(e);
     }
@@ -327,29 +353,28 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     checkAppVersion();
     unawaited(_loadLook()); // Batch 3: font and curricula chosen in Admin → Settings
     await _takeRecoveryLink(); // Batch 3 (3.2): the web app was opened from a password-reset link
-    try {
-      await _loadTutors();
-    } catch (_) {/* offline — retried on refresh */}
+    // Build 83 (test 6.5: Wi-Fi off, a green loading screen for 90+ s): the start never waits on the network.
+    // The profile and chats saved on this device show first; tutors, the profile and everything else load in
+    // the background, each with a time limit.
+    unawaited(_loadTutorsLimited().then((_) => notifyListeners()));
     if (_b.hasSavedSession) {
-      var ok = false;
-      if (_b.uid != null) {
+      final cached = await _readProfileCache();
+      var ok = cached;
+      if (_b.uid != null && !cached) {
+        // no copy on this device yet (first start of this build): the profile is needed before anything shows
         try {
-          ok = await _loadProfile();
+          ok = await _loadProfile().timeout(bootNetLimit);
           if (ok) await _saveProfileCache();
         } catch (_) {
-          ok = await _readProfileCache(); // signed in, but the server is unreachable right now
+          ok = false;
         }
-      } else {
-        ok = await _readProfileCache(); // saved sign-in could not be refreshed yet (offline)
-        if (ok) _scheduleRestore();
+      } else if (_b.uid == null && ok) {
+        _scheduleRestore(); // saved sign-in could not be refreshed yet (offline)
       }
       if (ok) {
         loggedIn = true;
-        if (_b.uid != null) {
-          await refresh();
-          _startRealtime();
-        }
-        await _loadChatCache(); // offline start: the chats saved on the phone (nothing if they loaded)
+        await _loadChatCache(); // offline start: the chats saved on the phone (replaced once they load)
+        if (_b.uid != null) unawaited(_bootOnline(profileFresh: !cached));
       }
     }
     booting = false;
@@ -365,6 +390,41 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     Future.delayed(const Duration(milliseconds: 1500), checkLaunchLink);
     if (_recovery != RecoveryLink.none) Future.delayed(const Duration(milliseconds: 600), _showRecovery);
     if (loggedIn) unawaited(loadAgeChanges());
+  }
+
+  /// Build 83: the longest the start waits on the network for anything (then it goes on without it).
+  static const bootNetLimit = Duration(seconds: 6);
+
+  /// Build 83: the profile is loading in the background after a start from the copy on this device.
+  bool _bootLoading = false;
+
+  /// Build 83: the network part of the start, after the screens already show the saved profile and chats.
+  Future<void> _bootOnline({required bool profileFresh}) async {
+    _bootLoading = !profileFresh;
+    try {
+      if (!profileFresh) {
+        try {
+          if (await _loadProfile().timeout(const Duration(seconds: 20))) await _saveProfileCache();
+        } catch (_) {/* offline: refresh() tries again */}
+      }
+    } finally {
+      _bootLoading = false;
+    }
+    if (!loggedIn) return;
+    try {
+      await refresh().timeout(const Duration(seconds: 45));
+    } catch (_) {/* slow or offline: live updates and the next refresh fill in */}
+    if (loggedIn) _startRealtime();
+    notifyListeners();
+    // the Windows app's "your lesson started at 18:00" needs the lessons, which now load after the start
+    if (Caps.desktop && loggedIn) unawaited(_deskMissedReminders());
+  }
+
+  /// Build 83: the tutors list with a time limit (offline it must not hold anything up).
+  Future<void> _loadTutorsLimited() async {
+    try {
+      await _loadTutors().timeout(netCallLimit);
+    } catch (_) {/* offline — retried on refresh */}
   }
 
   // ---- Batch 3 (3.4 / 05.3): look chosen in Admin → Settings ----
@@ -633,6 +693,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       await _loadLessons();
       // Batch 4 (6.2): the alarms before each lesson, planned again with the newest lessons.
       LocalAlarms.onStart = offerLessonStart; // Session 1 (6)
+      LocalAlarms.inLesson = (id) => !shouldOfferLessonStart(lessonId: id, callRoom: _inCall ? _callRoomNow : ''); // Build 83
       unawaited(LocalAlarms.plan(role == UserRole.tutor ? tutorLessons : lessons, ar: locale.languageCode == 'ar'));
       await _loadConversations();
       if (role == UserRole.tutor) {
@@ -760,17 +821,24 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// One tap on a star sends the rating at once; badges and a comment can follow ([badges] / [comment] null = keep).
   /// Returns false when it could not be sent (the message is shown).
   Future<bool> rateLesson(Lesson l, int stars, {List<String>? badges, String? comment}) async {
-    l.reviewed = true;
-    notifyListeners();
-    if (!live) return true;
+    void rated() {
+      l.reviewed = true; // Build 83: only once the server has the rating
+      notifyListeners();
+    }
+    if (!live) {
+      rated();
+      return true;
+    }
     try {
-      await _b.rateLesson(l.id, stars, badges: badges, comment: comment);
+      await withNetRetry(() => _b.rateLesson(l.id, stars, badges: badges, comment: comment));
+      rated();
       return true;
     } on PostgrestException catch (e) {
       if (e.code == 'PGRST202') {
         // a server without batch 5: the older call (no badges)
         try {
-          await _b.rpc('leave_review', {'p_lesson': l.id, 'p_stars': stars, 'p_comment': (comment ?? '').trim().isEmpty ? null : comment!.trim()});
+          await withNetRetry(() => _b.rpc('leave_review', {'p_lesson': l.id, 'p_stars': stars, 'p_comment': (comment ?? '').trim().isEmpty ? null : comment!.trim()}));
+          rated();
           return true;
         } catch (e2) {
           _error(e2);
@@ -1143,6 +1211,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           discount: (r['discount_pct'] as num?)?.toInt() ?? 0,
           active: r['status'] == 'active',
           price: ((r['price'] as num?) ?? 0).toDouble(),
+          subjectId: '${r['subject_id'] ?? ''}', // Build 83: the subject chosen when buying (older rows: none)
         );
       }));
   }
@@ -1498,8 +1567,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           // Batch 4 (12.1, 6.2): a nudge, or a lesson that starts now, rings here too (push skips an open app).
           if (data is Map && (data['type'] == 'nudge' || data['type'] == 'lesson_start') && (data['urgent'] == true || data['urgent'] == 'true')) {
             final lessonId = '${data['lesson_id'] ?? ''}';
+            // Build 83: already inside that lesson (its room or call is open here): no ring and no box.
+            final inThatLesson = data['type'] == 'lesson_start' && !shouldOfferLessonStart(lessonId: lessonId, callRoom: _inCall ? _callRoomNow : '');
             // Session 1 (6): the phone already rings for the start by itself (a planned alarm): don't ring twice.
-            if (!(data['type'] == 'lesson_start' && LocalAlarms.plannedHere(lessonId, 'start'))) {
+            if (!inThatLesson && !(data['type'] == 'lesson_start' && LocalAlarms.plannedHere(lessonId, 'start'))) {
               unawaited(LocalAlarms.alert(
                 title: _t(n.title.ar, n.title.en),
                 body: _t(n.body.ar, n.body.en),
@@ -2564,6 +2635,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void offerLessonStart(String lessonId) {
+    // Build 83: never over the lesson the person is already in (its room or its call is open here).
+    if (!shouldOfferLessonStart(lessonId: lessonId, callRoom: _inCall ? _callRoomNow : '')) return;
     final l = lessonToRing(lessonId);
     final ctx = navigatorKey.currentContext;
     if (l == null || ctx == null || !ctx.mounted) return;
@@ -2701,7 +2774,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         res = await _b.bookTrialLesson(
             tutorId: tutor.id, start: start, subject: subjectId ?? tutor.subjectIds.first, online: online, useWallet: useWallet, method: pm);
       } else if (isPackage) {
-        res = await _b.rpc('buy_package', {'p_tutor': tutor.id, 'p_hours': hours, 'p_level': bookingLevel, 'p_use_wallet': useWallet, 'p_method': pm}) as Map;
+        // Build 83: the package is for the subject the student chose (it was always the tutor's first one).
+        final args = {'p_tutor': tutor.id, 'p_hours': hours, 'p_level': bookingLevel, 'p_use_wallet': useWallet, 'p_method': pm};
+        final subj = subjectId ?? (tutor.subjectIds.isEmpty ? null : tutor.subjectIds.first);
+        Future<Map> buy(Map<String, dynamic> a) async => await _b.rpc('buy_package', a) as Map;
+        res = await buy({...args, if (subj != null) 'p_subject': subj}).catchError((Object e) {
+          if (e is! PostgrestException || e.code != 'PGRST202' || subj == null) throw e;
+          return buy(args); // an older server without p_subject
+        });
       } else {
         res = await _b.rpc(childId == null ? 'book_lesson' : 'book_lesson_for_child', {
           if (childId != null) 'p_child': childId,
@@ -2866,6 +2946,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     return _run(
       () => _b.rpc('answer_booking_request', {'p_lesson': l.id, 'p_accept': accept, 'p_reason': reason.trim()}),
+      busy: 'booking:${l.id}',
       ok: accept
           ? (Money.arabic ? 'قبلت الحجز، وأُبلغ الطالب.' : 'Booking accepted. The student has been told.')
           : (Money.arabic ? 'رفضت الحجز، وأُعيد المبلغ كاملاً إلى الطالب.' : 'Booking declined. The student gets all their money back.'),
@@ -2895,7 +2976,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         await refresh();
         return;
       }
-      navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => PayByTransferScreen(paymentId: p.id, amount: p.amount)));
+      navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => PayByTransferScreen(paymentId: p.id, amount: p.amount, lessonId: l.id)));
     } catch (e) {
       _error(e);
     }
@@ -2965,8 +3046,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           'p_package': p.remoteId,
           'p_starts_at': when.toUtc().toIso8601String(),
           'p_duration': (hours * 60).round(),
+          // Build 83: the package's own subject; an older package without one keeps the tutor's first subject.
           // A placeholder tutor's subjects are unknown: the server then keeps the lesson without one.
-          if (!p.tutor.stub) 'p_subject': p.tutor.subjectIds.first,
+          if (packageSubject(p) != null) 'p_subject': packageSubject(p),
         }),
         ok: _t('تم حجز الدرس من الباقة', 'Lesson booked from your package'),
       );
@@ -3231,6 +3313,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool _inCall = false;
   Route<Object?>? _callRoute; // 1.3: the open call screen, to tell a real call from a stale flag
 
+  /// Build 83: the room of the call / lesson open now ('' when none).
+  String _callRoomNow = '';
+
+  /// Build 83: a call or lesson room is open on this device right now (no "How was the lesson?" over it).
+  bool get inCallNow => _inCall && (_callRoute?.isActive ?? false);
+
+  /// Build 83: the room of the open call or lesson ('lesson-<id>' for a lesson), '' when none.
+  String get callRoomNow => inCallNow ? _callRoomNow : '';
+
   /// Launch fixes (test 1c): the Windows window's X during a call or lesson — "Leave the lesson?".
   Future<CallCloseChoice> _askLeaveCall() async {
     final ctx = navigatorKey.currentContext;
@@ -3299,6 +3390,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     _inCall = true;
+    _callRoomNow = room;
     try {
       // fetched while the call opens (no wait): the call is told when the lesson time is over
       final window = _roomWindow(room).catchError((_) => null);
@@ -3333,6 +3425,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       _callRoute = null;
       _inCall = false;
+      _callRoomNow = '';
       if (Caps.desktop) unawaited(DesktopShell.I.setCallInTray(false)); // Launch fixes: the green tray dot goes
       // Batch 3-fix2: this call is over here — its chat message stops offering "Join call" (meeting rooms and
       // lessons are not chat calls and are not marked).
@@ -3599,6 +3692,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (_ringing != null || _inCall) return; // already ringing / already in a call
     if (_endedRooms.contains(room)) return; // declined / cancelled / missed already
     if (!mayRingCall(callsOn: notifyCalls, foreground: _onScreen)) return; // "Calls" off, Dars not on screen
+    if (dndSilencesCalls(dndUntil: dndUntil, now: DateTime.now())) {
+      // Build 83 (owner's decision): "Do not disturb" also stops calls — no ringing, no ringing window
+      // (Windows corner window included), only a silent missed-call entry.
+      _endedRooms.add(room);
+      final t = dndMissedCallText(who, ar: false);
+      final a = dndMissedCallText(who, ar: true);
+      _addLocalNotification(L(a.title, t.title), L(a.body, t.body), Icons.phone_missed_rounded, const Color(0xFFE5484D),
+          {if (conversationId.isNotEmpty) 'conversation_id': conversationId, 'call': true});
+      return;
+    }
     if (Caps.desktop && !deskRingAllowed(dnd: DesktopShell.I.dnd, callsOn: notifyCalls, focused: _onScreen)) {
       // Batch 2: "Do not disturb" on this computer — no ringing, only a missed-call entry.
       _endedRooms.add(room);
@@ -4012,11 +4115,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // =====================================================================
   // tutor actions
   // =====================================================================
-  void setAvailable(bool v) {
+  /// Build 83: the switch moves only once the server saved it (isBusy('available') while waiting); false when
+  /// it was not saved (the error is shown and the switch stays as it was).
+  Future<bool> setAvailable(bool v) async {
     // A tutor whose phone can't ring while asleep would miss students' calls: finish "Receive calls" first.
     if (v && role == UserRole.tutor && !callSetup.done) {
       navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const CallSetupScreen(thenAvailable: true)));
-      return;
+      return false;
+    }
+    if (live) {
+      final args = duty.dndArgs(available: v, minutes: v ? 0 : _dndLeft());
+      if (!await _run(() => _b.rpc('set_availability', args), reload: false, busy: 'available')) return false;
     }
     tutorAvailable = v;
     if (v) {
@@ -4024,7 +4133,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       dndUntil = null;
     }
     notifyListeners();
-    if (live) _run(() => _b.rpc('set_availability', duty.dndArgs(available: v, minutes: v ? 0 : _dndLeft())), reload: false);
+    return true;
   }
 
   /// Minutes of do-not-disturb still running (kept when "available" is switched off).
@@ -4037,33 +4146,55 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Session 2 (O.3): do-not-disturb for [minutes] (0 = stop it). "I'm available now" stays as the tutor left it:
   /// turning do-not-disturb off no longer switched it back on by itself.
-  void setDnd(int minutes) {
+  /// Build 83: shown only once the server saved it (isBusy('dnd') while waiting).
+  Future<bool> setDnd(int minutes) async {
+    if (live && !await _run(() => _b.rpc('set_availability', duty.dndArgs(available: tutorAvailable, minutes: minutes)), reload: false, busy: 'dnd')) {
+      return false;
+    }
     dndMinutes = minutes;
     dndUntil = minutes > 0 ? DateTime.now().add(Duration(minutes: minutes)) : null;
     notifyListeners();
-    if (live) _run(() => _b.rpc('set_availability', duty.dndArgs(available: tutorAvailable, minutes: minutes)), reload: false);
+    return true;
   }
 
-  void updateTutorSettings({bool? instant, bool? packages, String? rtMode, int? startStep}) {
-    if (instant != null) instantBooking = instant;
-    if (startStep != null) myStartStep = scheduleStep(startStep);
-    if (packages != null) packagesEnabled = packages;
-    if (rtMode != null) realtimeMode = rtMode;
-    notifyListeners();
-    if (live) {
-      _run(
+  /// Build 83 (test: "start times every half hour" showed while the server kept 60): each setting changes on
+  /// screen only after the server saved it. isBusy('instant' | 'packages' | 'rtMode' | 'startStep') meanwhile.
+  Future<bool> updateTutorSettings({bool? instant, bool? packages, String? rtMode, int? startStep}) async {
+    final busy = startStep != null ? 'startStep' : instant != null ? 'instant' : rtMode != null ? 'rtMode' : 'packages';
+    if (live && (instant != null || rtMode != null || startStep != null)) {
+      final ok = await _run(
         () => _b.updateTutor({
           if (instant != null) 'instant_booking': instant,
           if (rtMode != null) 'realtime_any_time': rtMode == 'any',
           if (startStep != null) 'start_step': scheduleStep(startStep), // Batch 6 (12.2)
         }),
         reload: false,
+        busy: busy,
       );
-      if (packages != null) {
-        if (packages && _maxDiscount == 0) packageDiscounts..[4] = 5..[8] = 10..[12] = 15..[20] = 20; // a starting point he can change
-        _savePackageDiscounts();
-      }
+      if (!ok) return false;
     }
+    if (instant != null) instantBooking = instant;
+    if (startStep != null) myStartStep = scheduleStep(startStep);
+    if (rtMode != null) realtimeMode = rtMode;
+    if (packages != null && live) {
+      final before = Map<int, int>.from(packageDiscounts);
+      final next = Map<int, int>.from(packageDiscounts);
+      if (packages && _maxDiscount == 0) next..[4] = 5..[8] = 10..[12] = 15..[20] = 20; // a starting point he can change
+      final d = packages ? next : {4: 0, 8: 0, 12: 0, 20: 0};
+      if (!await _run(() => _b.setPackageDiscounts(d), reload: false, busy: 'packages')) {
+        packageDiscounts
+          ..clear()
+          ..addAll(before);
+        notifyListeners();
+        return false;
+      }
+      packageDiscounts
+        ..clear()
+        ..addAll(next);
+    }
+    if (packages != null) packagesEnabled = packages;
+    notifyListeners();
+    return true;
   }
 
   void setPackageDiscount(int hours, int value, {bool save = true}) {
@@ -4090,9 +4221,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       return true;
     }
     try {
-      await _b.setWorkingHours(DateTime.now().timeZoneOffset.inMinutes, [
-        for (final p in sorted) {'weekday': p.weekday, 'start': WorkPeriod.hm(p.start), 'end': WorkPeriod.hm(p.end)},
-      ]);
+      await withNetRetry(() => _b.setWorkingHours(DateTime.now().timeZoneOffset.inMinutes, [
+            for (final p in sorted) {'weekday': p.weekday, 'start': WorkPeriod.hm(p.start), 'end': WorkPeriod.hm(p.end)},
+          ]));
       workHours = sorted;
       notifyListeners();
       say(_t('تم حفظ أوقات العمل', 'Working hours saved'));
@@ -4108,9 +4239,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final sorted = [...periods]..sort((a, b) => a.weekday != b.weekday ? a.weekday - b.weekday : a.start - b.start);
     if (live) {
       try {
-        await _b.setDutyHours(DateTime.now().timeZoneOffset.inMinutes, [
-          for (final p in sorted) {'weekday': p.weekday, 'start': WorkPeriod.hm(p.start), 'end': WorkPeriod.hm(p.end)},
-        ]);
+        await withNetRetry(() => _b.setDutyHours(DateTime.now().timeZoneOffset.inMinutes, [
+              for (final p in sorted) {'weekday': p.weekday, 'start': WorkPeriod.hm(p.start), 'end': WorkPeriod.hm(p.end)},
+            ]));
       } catch (e) {
         _error(e);
         return false;
@@ -4215,7 +4346,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (live) {
       _creating[c] = () async {
         try {
-          final id = '${await _b.rpc('respond_live_request', {'p_request': r.id, 'p_accept': true, 'p_greeting': greeting})}';
+          final id = '${await withNetRetry(() => _b.rpc('respond_live_request', {'p_request': r.id, 'p_accept': true, 'p_greeting': greeting}), retries: 0)}';
           _adopt(c, id);
           await _loadConversations();
           notifyListeners();
@@ -4233,30 +4364,65 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return c;
   }
 
-  void declineRequest(LiveRequest r) {
+  /// Build 83: the request leaves the list only once the server took the "no" (isBusy('live:<id>') meanwhile).
+  Future<bool> declineRequest(LiveRequest r) async {
+    if (live && !await _run(() => _b.rpc('respond_live_request', {'p_request': r.id, 'p_accept': false}), reload: false, busy: 'live:${r.id}')) {
+      return false;
+    }
     liveRequests.remove(r);
     notifyListeners();
-    if (live) _run(() => _b.rpc('respond_live_request', {'p_request': r.id, 'p_accept': false}), reload: false);
+    return true;
   }
 
-  void setLessonLink(Lesson l, String link) {
+  Future<bool> setLessonLink(Lesson l, String link) async {
+    if (live && !await _run(() => _b.rpc('set_lesson_link', {'p_lesson': l.id, 'p_meeting_url': link}), reload: false, busy: 'link:${l.id}')) {
+      return false;
+    }
     l.link = link;
     notifyListeners();
-    if (live) _run(() => _b.rpc('set_lesson_link', {'p_lesson': l.id, 'p_meeting_url': link}), reload: false);
+    return true;
   }
 
-  void markDelivered(Lesson l) {
+  Future<bool> markDelivered(Lesson l) async {
     if (live) {
-      _run(() => _b.rpc('mark_lesson_delivered', {'p_lesson': l.id}), ok: _t('تم تسجيل الدرس كمكتمل', 'Lesson marked as delivered'));
-      return;
+      return _run(() => _b.rpc('mark_lesson_delivered', {'p_lesson': l.id}),
+          ok: _t('تم تسجيل الدرس كمكتمل', 'Lesson marked as delivered'), busy: 'delivered:${l.id}');
     }
     l.status = LessonStatus.delivered;
     tutorPending += l.price * 0.85;
     notifyListeners();
+    return true;
   }
 
-  void reportStudentNoShow(Lesson l) {
-    if (live) _run(() => _b.rpc('report_student_no_show', {'p_lesson': l.id}));
+  /// Build 83: reports that the student did not come. Returns null when the server took it, or the reason it
+  /// refused (e.g. "The student joined this lesson"), which the screen shows in a box. isBusy('noshow:<id>').
+  Future<String?> reportStudentNoShow(Lesson l) async {
+    if (!live) return null;
+    final key = 'noshow:${l.id}';
+    _busy.add(key);
+    notifyListeners();
+    try {
+      await withNetRetry(() => _b.rpc('report_student_no_show', {'p_lesson': l.id}), retries: 0);
+      say(_t('تم تسجيل غياب الطالب', 'Student no-show reported'));
+      unawaited(refresh());
+      return null;
+    } catch (e) {
+      return isConnectionError(e) ? netFailText(ar: locale.languageCode == 'ar') : Backend.errorText(e);
+    } finally {
+      if (_busy.remove(key)) notifyListeners();
+    }
+  }
+
+  /// Build 83: the tutor cancels a confirmed lesson with a reason. The server refunds the student in full,
+  /// tells them the reason and counts it in the tutor's record. isBusy('tcancel:<id>').
+  Future<bool> tutorCancelLesson(Lesson l, String reason) async {
+    if (!live) {
+      l.status = LessonStatus.cancelled;
+      notifyListeners();
+      return true;
+    }
+    return _run(() => _b.rpc('cancel_lesson', {'p_lesson': l.id, 'p_reason': reason.trim()}),
+        busy: 'tcancel:${l.id}', ok: _t('أُلغي الدرس وأُعيد المبلغ كاملاً للطالب.', 'Lesson cancelled. The student gets a full refund.'));
   }
 
   static const _payoutMethods = {
@@ -4277,11 +4443,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       return true;
     }
     try {
-      await _b.rpc('request_payout', {
-        'p_amount': double.parse(amount.toStringAsFixed(2)),
-        'p_method': _payoutMethods[method] ?? 'bank_transfer',
-        'p_details': {'holder_name': holderName.trim(), 'account': account.trim()},
-      });
+      // Build 83: a time limit, but never sent twice (money).
+      await withNetRetry(
+          () => _b.rpc('request_payout', {
+                'p_amount': double.parse(amount.toStringAsFixed(2)),
+                'p_method': _payoutMethods[method] ?? 'bank_transfer',
+                'p_details': {'holder_name': holderName.trim(), 'account': account.trim()},
+              }),
+          retries: 0);
       await refresh();
       return true;
     } catch (e) {

@@ -24,6 +24,14 @@ class AppColors {
   static const lavenderInk = Color(0xFF5B45D6);
 }
 
+/// Build 83: emoji (reactions in the lesson room, emoji in messages) looked black-and-white on the laptop: the app
+/// fonts have no emoji, and the computer picked a one-colour symbol font. These colour emoji fonts come after the
+/// app fonts (Windows, Apple, Android/Linux).
+const emojiFontFallback = ['Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji'];
+
+/// The app font's fallback list with the colour emoji fonts after it.
+List<String> get appFontFallback => [...AppFont.fallback, ...emojiFontFallback];
+
 ThemeData buildTheme() {
   OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -33,7 +41,7 @@ ThemeData buildTheme() {
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: AppFont.family,
-    fontFamilyFallback: AppFont.fallback,
+    fontFamilyFallback: appFontFallback,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       primary: AppColors.primary,
@@ -63,7 +71,7 @@ ThemeData buildTheme() {
         minimumSize: const Size(0, 52),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: TextStyle(fontFamily: AppFont.family, fontFamilyFallback: AppFont.fallback, fontWeight: FontWeight.w700, fontSize: 16),
+        textStyle: TextStyle(fontFamily: AppFont.family, fontFamilyFallback: appFontFallback, fontWeight: FontWeight.w700, fontSize: 16),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -72,13 +80,13 @@ ThemeData buildTheme() {
         minimumSize: const Size(0, 52),
         side: const BorderSide(color: AppColors.primary),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: TextStyle(fontFamily: AppFont.family, fontFamilyFallback: AppFont.fallback, fontWeight: FontWeight.w700, fontSize: 16),
+        textStyle: TextStyle(fontFamily: AppFont.family, fontFamilyFallback: appFontFallback, fontWeight: FontWeight.w700, fontSize: 16),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.primary,
-        textStyle: TextStyle(fontFamily: AppFont.family, fontFamilyFallback: AppFont.fallback, fontWeight: FontWeight.w700),
+        textStyle: TextStyle(fontFamily: AppFont.family, fontFamilyFallback: appFontFallback, fontWeight: FontWeight.w700),
       ),
     ),
   );

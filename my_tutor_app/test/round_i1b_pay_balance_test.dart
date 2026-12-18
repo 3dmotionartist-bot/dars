@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_tutor_app/screens/shared/transfer_screens.dart' show PayFromBalanceCard;
 import 'package:my_tutor_app/services/pay_from_balance.dart';
-import 'package:my_tutor_app/widgets/common.dart' show money;
+import 'package:my_tutor_app/widgets/common.dart' show money, moneyApprox;
 
 void main() {
   group('Round I1b: splitting a waiting payment between the balance and a transfer', () {
@@ -51,7 +51,7 @@ void main() {
       expect(find.text('From your balance'), findsOneWidget);
       expect(find.text('The rest by transfer'), findsOneWidget);
       expect(find.text(money(20)), findsOneWidget);
-      expect(find.text('Use my balance (${money(10)})'), findsOneWidget);
+      expect(find.text('Use my balance: ${moneyApprox(10)}'), findsOneWidget); // Build 83: no brackets inside brackets
     });
   });
 

@@ -114,3 +114,11 @@ CloseAction closeAction({required bool inCall}) => inCall ? CloseAction.askAbout
 
 /// The answer to "Leave the lesson?".
 enum CallCloseChoice { leave, keepInBackground, cancel }
+
+/// Build 83: after a call rang in the corner window, does Dars go back to the tray? Yes when it was not on
+/// screen before the call and the call was declined or missed (test: Decline opened the full window).
+bool cornerEndsInTray({required bool answered, required bool wasVisible}) => !answered && !wasVisible;
+
+/// Build 83: the corner window's buttons act on the press itself (the first press on a window that was not
+/// active could lose its release). Phones and the web keep acting on a full tap.
+bool actOnPointerDown({required bool desktop}) => desktop;

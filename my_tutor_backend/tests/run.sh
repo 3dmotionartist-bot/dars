@@ -46,6 +46,8 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch5.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/review16dec.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/session1.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/session2.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/build83.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/build83_admin.sql"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000032_launch1c.sql" >/dev/null && echo "ok   launch fixes migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261214000033_batch6.sql" >/dev/null 2>&1 && echo "ok   batch 6 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261215000034_batch7.sql" >/dev/null 2>&1 && echo "ok   batch 7 migration runs twice without error"
@@ -62,6 +64,10 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261216000043
 echo "ok   session 1 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261217000044_session2.sql" >/dev/null 2>&1 || { echo "FAIL: session 2 migration does not run twice"; exit 1; }
 echo "ok   session 2 migration runs twice without error"
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261218000045_build83.sql" >/dev/null 2>&1 || { echo "FAIL: build 83 migration does not run twice"; exit 1; }
+echo "ok   build 83 migration runs twice without error"
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261218000046_build83_admin.sql" >/dev/null 2>&1 || { echo "FAIL: build 83 admin migration does not run twice"; exit 1; }
+echo "ok   build 83 admin migration runs twice without error"
 # Batch 3: the migration is safe to run a second time
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261209000029_batch3.sql" >/dev/null && echo "ok   batch 3 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000031_batch3fix2.sql" >/dev/null && echo "ok   batch 3-fix2 migration runs twice without error"

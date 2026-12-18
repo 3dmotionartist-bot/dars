@@ -9,12 +9,16 @@ import '../l10n.dart';
 import '../screens/tutor/lesson_report_screen.dart';
 import '../services/after_lesson.dart';
 import '../state/app_state.dart';
+import '../theme.dart';
 import 'common.dart';
 import 'rate_lesson_sheet.dart';
 
 /// Batch 5 (6.3): after a lesson, the student is asked to rate it (one tap) and the tutor to write the summary.
 /// Sits invisibly at the top of the home screens. "Later" waits 24 hours; each lesson is asked at most once per
 /// app start.
+/// Build 83: the tutor got one summary box per ended lesson, 5–6 in a row, with no date, covering the booking
+/// requests' Accept button. The tutor side is now one card in the dashboard (never a box over the screen) that
+/// lists the lessons waiting for a summary, each with its date.
 class AfterLessonPrompt extends StatefulWidget {
   final bool tutorSide;
   final DateTime Function() now;
@@ -71,23 +75,26 @@ class _AfterLessonPromptState extends State<AfterLessonPrompt> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
   }
 
+  /// Tutor side: the lessons waiting for a summary (newest first), shown in the card.
+  List<Lesson> _toSummarize = const [];
+
   Future<void> _check() async {
     if (!mounted || _open) return;
     final app = context.read<AppState>();
     final later = await AfterLessonPrompt.loadLater();
     if (!mounted || _open) return;
     final now = widget.now();
-    final list = widget.tutorSide ? app.tutorLessons : app.lessons;
-    final l = widget.tutorSide ? lessonToSummarize(list, now, later: later) : lessonToRate(list, now, later: later, left: app.leftLessons);
+    if (widget.tutorSide) {
+      final list = lessonsToSummarize(app.tutorLessons, now, later: later);
+      if (list.map((l) => l.id).join(',') != _toSummarize.map((l) => l.id).join(',')) setState(() => _toSummarize = list);
+      return;
+    }
+    final l = lessonToRate(app.lessons, now, later: later, left: app.leftLessons);
     if (l == null || AfterLessonPrompt.askedThisRun.contains(l.id)) return;
     AfterLessonPrompt.askedThisRun.add(l.id);
     _open = true;
     try {
-      if (widget.tutorSide) {
-        await _askSummary(app, l, now);
-      } else {
-        await _askRating(app, l, now);
-      }
+      await _askRating(app, l, now);
     } finally {
       _open = false;
     }
@@ -111,28 +118,71 @@ class _AfterLessonPromptState extends State<AfterLessonPrompt> {
     if (!l.reviewed && done == null) toast(context, ar ? 'سنذكّرك لاحقاً بتقييم الدرس' : 'We will remind you to rate it later');
   }
 
-  Future<void> _askSummary(AppState app, Lesson l, DateTime now) async {
-    final ar = context.isAr;
-    final who = l.studentName.of(context);
-    final write = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        key: const Key('summary-prompt'),
-        title: Text(ar ? 'اكتب ملخص الدرس' : 'Write the lesson summary'),
-        content: Text(ar
-            ? 'درس ${l.subject.ar} مع $who انتهى. ملخص قصير يساعد الطالب (وأهله) على تذكّر ما يتدرّب عليه.'
-            : 'Your ${l.subject.en} lesson with $who has ended. A short summary helps the student (and parents) remember what to practise.'),
-        actions: [
-          TextButton(key: const Key('summary-later'), onPressed: () => Navigator.pop(d, false), child: Text(ar ? 'لاحقاً' : 'Later')),
-          FilledButton(key: const Key('summary-write'), onPressed: () => Navigator.pop(d, true), child: Text(ar ? 'اكتبه الآن' : 'Write it now')),
-        ],
-      ),
-    );
-    if (write == true && mounted) {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => LessonReportScreen(lesson: l)));
-    } else {
+  Future<void> _write(Lesson l) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => LessonReportScreen(lesson: l)));
+    if (mounted) _check();
+  }
+
+  /// "Later" on the card: every listed lesson waits 24 hours.
+  Future<void> _later() async {
+    final now = widget.now();
+    for (final l in _toSummarize) {
       await AfterLessonPrompt.putOff(l.id, now);
     }
+    if (mounted) setState(() => _toSummarize = const []);
+  }
+
+  Widget _summaryCard(BuildContext context) {
+    final ar = context.isAr;
+    final shown = _toSummarize.take(3).toList();
+    final more = _toSummarize.length - shown.length;
+    return Padding(
+      key: const Key('summary-prompt'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: AppCard(
+        color: AppColors.accentSoft,
+        borderColor: AppColors.accentSoft,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.edit_note_rounded, color: AppColors.accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                ar ? 'ملخصات دروس بانتظارك (${_toSummarize.length})' : 'Lesson summaries to write (${_toSummarize.length})',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+            TextButton(key: const Key('summary-later'), onPressed: _later, child: Text(ar ? 'لاحقاً' : 'Later')),
+          ]),
+          Text(
+            ar ? 'ملخص قصير يساعد الطالب (وأهله) على تذكّر ما يتدرّب عليه.' : 'A short summary helps the student (and parents) remember what to practise.',
+            style: const TextStyle(color: AppColors.text2, fontSize: 12.5),
+          ),
+          for (final l in shown)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(children: [
+                Expanded(
+                  child: Text(
+                    '${dayOf(context, l.start)} ${timeOf(context, l.start)} · ${l.subject.of(context)} · ${l.studentName.of(context)}',
+                    key: Key('summary-row-${l.id}'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                ),
+                TextButton(key: Key('summary-write-${l.id}'), onPressed: () => _write(l), child: Text(ar ? 'اكتبه' : 'Write')),
+              ]),
+            ),
+          if (more > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 6),
+              child: Text(ar ? 'و$more غيرها في «دروسي» ← السابقة' : 'and $more more in Lessons → Past', style: const TextStyle(color: AppColors.text3, fontSize: 12)),
+            ),
+        ]),
+      ),
+    );
   }
 
   @override
@@ -140,7 +190,15 @@ class _AfterLessonPromptState extends State<AfterLessonPrompt> {
     // Lessons load after the screen: look again whenever the app changes.
     context.select<AppState, int>((a) => (widget.tutorSide ? a.tutorLessons : a.lessons).length);
     context.select<AppState, int>((a) => a.leftLessons.length); // Session 2 (K.1): left a lesson room
+    if (widget.tutorSide) context.select<AppState, int>((a) => a.tutorLessons.where((l) => l.summary.isNotEmpty).length);
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+    if (widget.tutorSide && _toSummarize.isNotEmpty) return _summaryCard(context);
     return const SizedBox.shrink();
   }
 }
+
+/// Build 83: every lesson the tutor should still write a summary for (the rule of [lessonToSummarize]),
+/// newest first, so they show together in one card instead of one box after another.
+List<Lesson> lessonsToSummarize(List<Lesson> lessons, DateTime now, {Map<String, DateTime> later = const {}}) =>
+    [for (final l in lessons) if (lessonToSummarize([l], now, later: later) != null) l]
+      ..sort((a, b) => b.start.add(Duration(minutes: b.minutes)).compareTo(a.start.add(Duration(minutes: a.minutes))));

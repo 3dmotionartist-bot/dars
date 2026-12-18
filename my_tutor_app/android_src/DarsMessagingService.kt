@@ -71,7 +71,9 @@ class DarsMessagingService : FirebaseMessagingService() {
             "missed_call" -> {
                 DarsNotify.stopRing(this, d["room"] ?: "")
                 // Always in the notification bar: the in-app notice can be hidden (behind the lock screen).
-                DarsNotify.missedCall(this, title, body, d["conversation_id"] ?: "")
+                // Build 83: a call the server stopped because of the callee's own "Do not disturb" (dnd = "true")
+                // is listed without sound or vibration.
+                DarsNotify.missedCall(this, title, body, d["conversation_id"] ?: "", d["dnd"] == "true")
             }
             // Round G3: a chat muted in Dars makes no notification on this phone (calls still ring).
             "message" -> if (!open && !muted(d["conversation_id"] ?: "")) DarsNotify.message(this, d["conversation_id"] ?: "", title, body)

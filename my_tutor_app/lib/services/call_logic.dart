@@ -116,6 +116,24 @@ Duration retryDelay(int n) {
   return Duration(seconds: steps[n.clamp(0, steps.length - 1)]);
 }
 
+/// Build 83 (reconnecting took 55–75 s after the internet came back): the wait before the n-th automatic retry,
+/// never more than 8 seconds.
+Duration quickRetryDelay(int n) {
+  const steps = [0, 2, 4, 6, 8];
+  return Duration(seconds: steps[n.clamp(0, steps.length - 1)]);
+}
+
+/// Build 83: how often the call looks whether the device's internet is back while it is off.
+const netWatchEvery = Duration(seconds: 2);
+
+/// Build 83: what the reconnecting call says. The relay is blamed only when this device's internet works.
+enum ReconnectReason { plain, relayNotAnswering, internetOff }
+
+ReconnectReason reconnectReason({required bool? deviceOnline, required bool relayWarn}) {
+  if (deviceOnline == false) return ReconnectReason.internetOff;
+  return relayWarn ? ReconnectReason.relayNotAnswering : ReconnectReason.plain;
+}
+
 /// D3: keep retrying by itself while the first failure is less than [window] ago.
 bool keepRetrying(DateTime firstFailure, DateTime now, {Duration window = const Duration(seconds: 60)}) =>
     now.difference(firstFailure) < window;
@@ -197,6 +215,20 @@ String? pushAccount({required bool loggedIn, required bool hasSavedSession, Stri
 /// push path already does on the server (phone test 22 Nov 2026: a swiped-away Dars still rang through its
 /// live connection with "Calls" off).
 bool mayRingCall({required bool callsOn, required bool foreground}) => callsOn || foreground;
+
+/// Build 83 (owner's decision): "Do not disturb" also stops calls. While the person's own do-not-disturb runs,
+/// an incoming call does not ring or open the ringing window; it is only listed as a missed call.
+bool dndSilencesCalls({DateTime? dndUntil, required DateTime now}) => dndUntil != null && dndUntil.isAfter(now);
+
+/// Build 83: the silent missed-call notice for a call stopped by do-not-disturb.
+({String title, String body}) dndMissedCallText(String who, {required bool ar}) => ar
+    ? (title: 'مكالمة فائتة', body: 'مكالمة فائتة من $who (عدم الإزعاج)')
+    : (title: 'Missed call', body: 'Missed call from $who (Do not disturb)');
+
+/// Build 83: "Your lesson starts now" is never offered over that lesson itself (its room or its call open here).
+/// [callRoom]: the room of the call open on this device ('' when none).
+bool shouldOfferLessonStart({required String lessonId, required String callRoom}) =>
+    lessonId.isNotEmpty && callRoom != 'lesson-$lessonId';
 
 /// "Receive calls" setup (26 Nov 2026): what an Android phone needs so calls ring while it sleeps. Phone test
 /// 25–26 Nov: with Xiaomi's Autostart off and Dars held back by battery saving, a call to a sleeping phone did

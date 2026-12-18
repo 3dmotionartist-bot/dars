@@ -10,7 +10,8 @@
 
 export type Lang = "ar" | "en";
 export type Kind = "message" | "call" | "missed_call" | "reminder" | "general";
-export type Prefs = { messages: boolean; calls: boolean; reminders: boolean };
+/** dnd: the person (a tutor) has "Do not disturb" on right now (Build 83: it also stops calls). */
+export type Prefs = { messages: boolean; calls: boolean; reminders: boolean; dnd?: boolean };
 export type Token = { token: string; lang: Lang };
 
 export type MessageRow = {
@@ -147,6 +148,11 @@ export function notificationPush(n: NotificationRow, lang: Lang, now = Date.now(
   str.notification_id = String(n.id);
   if (type === "missed_call") {
     const who = (n.body ?? "").trim() || "Dars";
+    // Build 83: a call missed while "Do not disturb" was on is shown quietly.
+    if (str.dnd === "true") {
+      return { kind: "missed_call", title: t(lang, "مكالمة فائتة", "Missed call"),
+        body: t(lang, `من ${who} (عدم الإزعاج مفعّل)`, `From ${who} (Do not disturb was on)`), data: str, urgent: false };
+    }
     return { kind: "missed_call", title: t(lang, "مكالمة فائتة", "Missed call"), body: t(lang, `من ${who}`, `From ${who}`), data: str, urgent: true };
   }
   if (type === "reminder") {
@@ -167,6 +173,21 @@ export function notificationPush(n: NotificationRow, lang: Lang, now = Date.now(
     body: lang === "ar" && typeof data.body_ar === "string" ? data.body_ar : n.body ?? "",
     data: str,
     urgent,
+  };
+}
+
+/**
+ * Build 83 (owner's decision): while "Do not disturb" is on, an incoming call does not ring. It reaches the phone
+ * as a quiet missed-call notice instead (normal priority, no ringing; the app shows it on its silent channel).
+ */
+export function dndCall(p: Push, lang: Lang): Push {
+  const who = p.title;
+  return {
+    kind: "missed_call",
+    title: t(lang, "مكالمة فائتة", "Missed call"),
+    body: t(lang, `من ${who} (عدم الإزعاج مفعّل)`, `From ${who} (Do not disturb was on)`),
+    data: { ...p.data, dnd: "true" },
+    urgent: false,
   };
 }
 
@@ -279,14 +300,18 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
 
   const probe = build("en");
   if (!probe) return Response.json({ skipped: "nothing to show" });
-  if (!allowed(probe.kind, await d.prefs(userId))) return Response.json({ skipped: "turned off" });
+  const prefs = await d.prefs(userId);
+  if (!allowed(probe.kind, prefs)) return Response.json({ skipped: "turned off" });
+  const quiet = probe.kind === "call" && prefs.dnd === true;
   const tokens = await d.tokens(userId);
   if (!tokens.length) return Response.json({ skipped: "no device" });
 
   let sent = 0;
   for (const tk of tokens) {
-    const p = build(tk.lang === "en" ? "en" : "ar");
-    if (!p) continue;
+    const lang: Lang = tk.lang === "en" ? "en" : "ar";
+    const built = build(lang);
+    if (!built) continue;
+    const p = quiet ? dndCall(built, lang) : built;
     // Round I1c: who it is for; the app drops it if another account is signed in on that phone now.
     p.data = { ...p.data, for_user: userId };
     const r = await d.send(fcmMessage(tk.token, p));

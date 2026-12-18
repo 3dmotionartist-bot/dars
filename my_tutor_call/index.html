@@ -61,6 +61,10 @@
   #board .dot { width: 12px; height: 12px; border-radius: 50%; background: #f97316; display: inline-block; }
   #board .bar button { background: none; border: 0; color: #cbd5e1; font: 700 22px Cairo, sans-serif; cursor: pointer; }
   #boardCanvas { background: #fff; border-radius: 14px; width: min(100%, calc(100vh - 210px)); aspect-ratio: 1; touch-action: none; }
+  /* Build 83 (7.6): why the camera/microphone could not start, with "voice only" and "try again" */
+  #mediaErr { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(11,18,32,.92); z-index: 8; padding: 24px; text-align: center; }
+  #mediaErr .card { max-width: 380px; width: 100%; }
+  #mediaErr p { line-height: 1.7; margin: 0 0 22px; }
   .btn .badge { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #f97316; transform: translate(18px, -18px); }
 </style>
 </head>
@@ -88,6 +92,7 @@
   </div>
 </div>
 <div class="note" id="note" hidden></div>
+<div id="mediaErr" hidden><div class="card"><p id="mediaErrText"></p><button class="primary" id="voiceOnly"></button><button class="ghost" id="retryMedia"></button></div></div>
 <div id="board"><div class="bar"><i class="dot"></i><span id="boardTitle"></span><button id="boardClose" aria-label="close">✕</button></div><canvas id="boardCanvas" width="900" height="900"></canvas></div>
 
 <div id="controls">
@@ -147,7 +152,10 @@
   // ---- parameters ------------------------------------------------------------------
   const q = new URLSearchParams(location.search);
   const room = (q.get("room") || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 64);
-  const wantVideo = q.get("video") === "1";
+  // Build 83 (7.6): the link's kind stays a video call, but a guest whose camera is busy or missing can join
+  // with voice only, so what this page sends (wantVideo) can change after the link was opened.
+  const linkVideo = q.get("video") === "1";
+  let wantVideo = linkVideo;
   const lang = q.get("lang") === "en" ? "en" : "ar";
   const peerName = (q.get("peer") || "").slice(0, 60);
   const myName = (q.get("name") || "").slice(0, 60);
@@ -158,19 +166,37 @@
           bad: "رابط المكالمة غير صالح.", failed: "تعذّر الاتصال المباشر على هذه الشبكة. جرّب شبكة أخرى (واي فاي/بيانات).", close: "يمكنك إغلاق هذه الصفحة والعودة للتطبيق.",
           offline: "تعذّر الوصول لخادم المكالمات. تحقّق من الإنترنت.", full: "المكالمة ممتلئة (شخصان فقط).", copied: "تم نسخ رابط المكالمة — أرسله لمن تريد", shareTitle: "انضم لمكالمتي على درس", board: "لوح الرسم (عرض فقط)",
           old: "هذا المتصفح لا يستطيع تشغيل مكالمات درس. حدّث Chrome من متجر Play، أو افتح المكالمة في تطبيق درس.",
-          noLoad: "تعذّر تحميل المكالمة. تحقّق من الإنترنت ثم أعد تحميل الصفحة، أو افتح المكالمة في تطبيق درس." },
+          noLoad: "تعذّر تحميل المكالمة. تحقّق من الإنترنت ثم أعد تحميل الصفحة، أو افتح المكالمة في تطبيق درس.",
+          deniedMic: "لم يُسمح بالميكروفون. اسمح به من إعدادات المتصفح ثم أعد المحاولة.",
+          busyCam: "الكاميرا مستخدمة في تطبيق آخر أو تعذّر تشغيلها. أغلق التطبيق الآخر ثم أعد المحاولة، أو انضم بالصوت فقط.",
+          busyMic: "الميكروفون مستخدم في تطبيق آخر أو تعذّر تشغيله. أغلق التطبيق الآخر ثم أعد المحاولة.",
+          busyBoth: "الكاميرا أو الميكروفون مستخدم في تطبيق آخر. أغلق التطبيق الآخر ثم أعد المحاولة، أو انضم بالصوت فقط.",
+          noCam: "لا توجد كاميرا على هذا الجهاز. يمكنك الانضمام بالصوت فقط.",
+          noMic: "لا يوجد ميكروفون على هذا الجهاز. وصّل ميكروفوناً ثم أعد المحاولة.",
+          noBoth: "لم نجد كاميرا أو ميكروفوناً على هذا الجهاز. وصّل الجهاز ثم أعد المحاولة، أو انضم بالصوت فقط.",
+          mediaOther: "تعذّر تشغيل الميكروفون/الكاميرا. أعد المحاولة.",
+          voiceOnly: "انضم بالصوت فقط", retry: "أعد المحاولة" },
     en: { voice: "Voice call", video: "Video call", join: "Join call", cancel: "Cancel", joinBody: "We'll ask for your microphone", joinBodyV: "We'll ask for your camera and microphone",
           waiting: "Waiting for the other person to join…", connecting: "Connecting…", connected: "Connected", ended: "Call ended", left: "The other person left — waiting for them…",
           noAnswer: "No answer. You can close this page and try again later.", openApp: "Open in the Dars app", openWeb: "Open in the Dars web app", joinHere: "Join from this browser", getApp: "Don't have the app?", download: "Download Dars", appBody: "Open the session in the Dars app, or join from this browser.", denied: "Microphone/camera access was blocked. Allow it in the browser settings and try again.",
           bad: "This call link is not valid.", failed: "Couldn't connect directly on this network. Try another network (Wi-Fi / mobile data).", close: "You can close this page and go back to the app.",
           offline: "Couldn't reach the call server. Check your internet connection.", full: "This call is full (two people only).", copied: "Call link copied — send it to the other person", shareTitle: "Join my Dars call", board: "Drawing board (view only)",
           old: "This browser can't run Dars calls. Update Chrome from the Play Store, or open the call in the Dars app.",
-          noLoad: "The call couldn't load. Check your internet and reload the page, or open the call in the Dars app." },
+          noLoad: "The call couldn't load. Check your internet and reload the page, or open the call in the Dars app.",
+          deniedMic: "Microphone access was blocked. Allow it in the browser settings and try again.",
+          busyCam: "The camera is being used by another app or couldn't start. Close the other app and try again, or join with voice only.",
+          busyMic: "The microphone is being used by another app or couldn't start. Close the other app and try again.",
+          busyBoth: "The camera or microphone is being used by another app. Close the other app and try again, or join with voice only.",
+          noCam: "This device has no camera. You can join with voice only.",
+          noMic: "This device has no microphone. Connect one and try again.",
+          noBoth: "No camera or microphone was found on this device. Connect one and try again, or join with voice only.",
+          mediaOther: "The microphone/camera couldn't start. Try again.",
+          voiceOnly: "Join with voice only", retry: "Try again" },
   }[lang];
   document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   const $ = (id) => document.getElementById(id);
   const initial = (s) => (String(s || "").replace(/^(م\.|أ\.|د\.)\s*/, "").trim().charAt(0) || "د");
-  const kind = wantVideo ? T.video : T.voice;
+  const kind = linkVideo ? T.video : T.voice;
   document.title = (lang === "ar" ? "درس — " : "Dars — ") + kind;
   $("name").textContent = peerName || kind;
   $("avatar").textContent = $("joinAvatar").textContent = initial(peerName);
@@ -223,7 +249,7 @@
     pc.onicecandidate = (e) => { if (e.candidate && peerId) send("ice", { to: peerId, candidate: e.candidate.toJSON() }); };
     pc.ontrack = (e) => {
       const r = $("remote"); if (r.srcObject !== e.streams[0]) r.srcObject = e.streams[0];
-      if (wantVideo) { r.style.display = "block"; document.body.classList.add("video-on"); }
+      if (linkVideo) { r.style.display = "block"; document.body.classList.add("video-on"); }
       r.play().catch(() => {});
     };
     pc.onconnectionstatechange = () => {
@@ -372,15 +398,55 @@
     try { await join(); } catch (e) { console.error("[dars-call]", e); status(T.offline); note(T.offline); }
   }
 
+  // Build 83 (7.6): the real reason the camera/microphone could not start (it always said "not allowed", even
+  // when the camera was busy in another app). video = whether this try asked for the camera. Returns the text's
+  // key and whether "Join with voice only" can help (not when the microphone itself is the problem).
+  function mediaError(e, video) {
+    const name = String((e && e.name) || ""), msg = String((e && e.message) || "");
+    const dev = !video ? "Mic" : /audio|microphone|mic\b/i.test(msg) ? "Mic" : /video|camera/i.test(msg) ? "Cam" : "Both";
+    let key;
+    if (/^(NotAllowedError|SecurityError|PermissionDeniedError)$/.test(name)) key = dev === "Mic" ? "deniedMic" : "denied";
+    else if (/^(NotReadableError|TrackStartError|AbortError)$/.test(name)) key = "busy" + dev;
+    else if (/^(NotFoundError|OverconstrainedError|DevicesNotFoundError|ConstraintNotSatisfiedError)$/.test(name)) key = "no" + dev;
+    else key = "mediaOther";
+    return { key, voice: !!video && dev !== "Mic" };
+  }
+
   async function join() {
     sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
     await Promise.all([wantVideo ? loadVideoCap() : null, loadRelay()]);
+    await openMedia(wantVideo);
+  }
+
+  // Asks for the microphone (and the camera when video). On a refusal it shows why, with "Join with voice only"
+  // (video:false, the call goes on as a voice call) and "Try again"; on success the call starts.
+  async function openMedia(video) {
+    $("mediaErr").hidden = true;
+    status(T.connecting); note("");
     try {
       localStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: wantVideo ? camConstraints("user") : false,
+        video: video ? camConstraints(facing) : false,
       });
-    } catch (e) { status(T.denied); note(T.denied); return; }
+    } catch (e) {
+      console.warn("[dars-call] media", e && e.name, e && e.message);
+      wantVideo = video;                                // "Try again" repeats the same kind of try
+      const r = mediaError(e, video);
+      status(T[r.key]);
+      $("mediaErrText").textContent = T[r.key];
+      $("voiceOnly").textContent = T.voiceOnly; $("voiceOnly").hidden = !r.voice;
+      $("retryMedia").textContent = T.retry;
+      $("mediaErr").hidden = false;
+      return;
+    }
+    wantVideo = video;
+    await startCall();
+  }
+  const retryMedia = (video) => openMedia(video).catch((e) => { console.error("[dars-call]", e); status(T.offline); note(T.offline); });
+  $("voiceOnly").onclick = () => retryMedia(false);
+  $("retryMedia").onclick = () => retryMedia(wantVideo);
+
+  async function startCall() {
     if (wantVideo) { const l = $("local"); l.srcObject = localStream; l.style.display = "block"; $("cam").hidden = false; $("flip").hidden = false; }
     newPeer();
 
@@ -467,7 +533,7 @@
   $("joinBtn").onclick = start;
   $("joinCancel").onclick = () => { $("joinBody").textContent = T.close; $("joinBtn").hidden = true; $("joinCancel").hidden = true; };
   $("end").onclick = () => finish(T.ended);
-  const inviteLink = location.origin + location.pathname + "?room=" + encodeURIComponent(room) + "&video=" + (wantVideo ? "1" : "0");
+  const inviteLink = location.origin + location.pathname + "?room=" + encodeURIComponent(room) + "&video=" + (linkVideo ? "1" : "0");
   $("share").onclick = async () => {
     try { if (navigator.share) { await navigator.share({ title: T.shareTitle, url: inviteLink }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
     try { await navigator.clipboard.writeText(inviteLink); } catch (e) { prompt("", inviteLink); return; }

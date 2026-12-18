@@ -64,7 +64,10 @@ String availabilityLine({
   required String Function(DateTime) clock,
 }) {
   if (dndUntil != null && dndUntil.isAfter(now)) {
-    return ar ? 'عدم الإزعاج حتى ${clock(dndUntil)}: لن تصلك طلبات مباشرة' : 'Do not disturb until ${clock(dndUntil)}: no live requests';
+    // Build 83: do-not-disturb also silences calls (they are listed as missed calls).
+    return ar
+        ? 'عدم الإزعاج حتى ${clock(dndUntil)}: لا طلبات مباشرة، وتُسكت المكالمات وتظهر كمكالمات فائتة'
+        : 'Do not disturb until ${clock(dndUntil)}: no live requests; calls are silenced and listed as missed';
   }
   if (switchedOn) return ar ? 'تصلك الطلبات المباشرة الآن' : 'You receive live requests now';
   if (onDuty) {

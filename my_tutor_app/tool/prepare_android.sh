@@ -9,6 +9,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 flutter create --org com.dars --project-name my_tutor_app --platforms=android,web .
+# Build 83: emoji in the web app were black-and-white (Flutter web's default emoji font has one colour).
+# useColorEmoji makes it use Noto Color Emoji. web/flutter_bootstrap.js is the template the web build fills in.
+cat > web/flutter_bootstrap.js <<'JS'
+{{flutter_js}}
+{{flutter_build_config}}
+_flutter.loader.load({ config: { useColorEmoji: true } });
+JS
 M=android/app/src/main/AndroidManifest.xml
 sed -i 's/android:label="my_tutor_app"/android:label="Dars"/' "$M"
 

@@ -171,9 +171,11 @@ class _TopUpScreenState extends State<TopUpScreen> {
 
 /// Pay a booking that is waiting for payment: choose the method, then the transfer screen.
 class PayByTransferScreen extends StatefulWidget {
-  const PayByTransferScreen({super.key, required this.paymentId, required this.amount});
+  const PayByTransferScreen({super.key, required this.paymentId, required this.amount, this.lessonId});
   final String paymentId;
   final double amount;
+  /// Build 83: the lesson being paid, to say whether it still waits for the tutor to accept.
+  final String? lessonId;
   @override
   State<PayByTransferScreen> createState() => _PayByTransferScreenState();
 }
@@ -191,7 +193,9 @@ class _PayByTransferScreenState extends State<PayByTransferScreen> {
     if (r == null) return;
     final ar = context.isAr;
     if (r['paid'] == true) {
-      app.say(ar ? 'تم الدفع من رصيدك وتأكيد الحجز' : 'Paid from your balance. Booking confirmed.');
+      // Build 83: a "request to book" tutor still has to accept; it said "confirmed" before.
+      final l = app.lessons.where((x) => x.id == widget.lessonId).firstOrNull;
+      app.say(paidFromBalanceText(ar, waitsForTutor: l != null && (l.awaitingTutor || !l.tutor.instantBooking && l.status != LessonStatus.upcoming)));
       app.goTab(3);
       Navigator.of(context).popUntil((route) => route.isFirst);
       return;
@@ -303,7 +307,7 @@ class PayFromBalanceCard extends StatelessWidget {
           onPressed: busy ? null : onPay,
           child: Text(split.full
               ? (ar ? 'ادفع من رصيدي' : 'Pay from my balance')
-              : (ar ? 'استخدم رصيدي (${money(split.fromBalance)})' : 'Use my balance (${money(split.fromBalance)})')),
+              : (ar ? 'استخدم رصيدي: ${moneyApprox(split.fromBalance)}' : 'Use my balance: ${moneyApprox(split.fromBalance)}')),
         ),
       ]),
     );
@@ -503,3 +507,11 @@ class TopUpTile extends StatelessWidget {
     );
   }
 }
+
+/// Build 83: what paying a waiting booking from the balance did. A tutor who accepts each booking first still
+/// has to accept it (the money comes back in full if they decline); it used to say "confirmed" either way.
+String paidFromBalanceText(bool ar, {required bool waitsForTutor}) => waitsForTutor
+    ? (ar
+        ? 'تم الدفع من رصيدك. الحجز بانتظار موافقة المعلّم، ويعود المبلغ كاملاً إذا رفض.'
+        : 'Paid from your balance. The booking waits for the tutor to accept; if they decline, you get it all back.')
+    : (ar ? 'تم الدفع من رصيدك وتأكيد الحجز' : 'Paid from your balance. Booking confirmed.');

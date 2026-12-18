@@ -204,9 +204,11 @@ void main() {
 
   group('Session 2 (K.1): the rating prompt after leaving the lesson', () {
     final l = _lesson('r', now.subtract(const Duration(minutes: 20)));
-    test('a lesson still running is asked about once the student left its room', () {
+    // Build 83: changed — the rating never opens before the lesson's end time, even after leaving its room.
+    test('a lesson still running is not asked about, even once the student left its room', () {
       expect(lessonToRate([l], now), isNull);
-      expect(lessonToRate([l], now, left: {'r'})!.id, 'r');
+      expect(lessonToRate([l], now, left: {'r'}), isNull);
+      expect(lessonToRate([l], now.add(const Duration(minutes: 40)), left: {'r'})!.id, 'r');
     });
     test('not when the student left in the first 5 minutes', () {
       final early = _lesson('e', now.subtract(const Duration(minutes: 3)));

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../widgets/busy_button.dart';
 import '../../widgets/common.dart';
 import '../../widgets/rate_lesson_sheet.dart';
 import '../../services/cancel_rule.dart';
@@ -78,7 +80,7 @@ class LessonsScreen extends StatelessWidget {
             Expanded(
               child: TabBarView(children: [
                 _list(context, up),
-                _list(context, pending, note: context.tr('pending_note')),
+                _list(context, pending, note: holdText(context.tr('pending_note'), app.unpaidHoldHours, context.isAr)),
                 _list(context, past),
                 _packages(context, app),
               ]),
@@ -169,6 +171,39 @@ class LessonsScreen extends StatelessWidget {
   }
 }
 
+/// Build 83: minutes after the start before "Student no-show" may be reported (the server's rule).
+const noShowAfterMinutes = 15;
+
+/// Build 83: which buttons a lesson shows at [now]. "Mark delivered" and "No-show" showed days before the
+/// lesson, and old lessons still offered Join / Reschedule / Cancel.
+/// - join: a confirmed lesson that has not ended (it is on now or ahead);
+/// - reschedule / cancel: a confirmed lesson that has not started yet (a request can be cancelled until then);
+/// - pay: a booking waiting for payment whose time has not come;
+/// - delivered: a confirmed lesson that has started; noShow: 15 minutes after the start.
+({bool join, bool reschedule, bool cancel, bool pay, bool delivered, bool noShow}) lessonButtons(Lesson l, DateTime now) {
+  final started = !now.isBefore(l.start);
+  final confirmed = l.status == LessonStatus.upcoming && !l.awaitingTutor;
+  return (
+    join: confirmed && !lessonEnded(l, now),
+    reschedule: confirmed && !started,
+    cancel: l.status == LessonStatus.upcoming && !started,
+    pay: l.status == LessonStatus.pending && !started,
+    delivered: confirmed && started,
+    noShow: confirmed && !now.isBefore(l.start.add(const Duration(minutes: noShowAfterMinutes))),
+  );
+}
+
+/// Build 83: the tutor's reason on a declined or cancelled lesson ('' = none to show).
+String cancelReasonOf(Lesson l) => l.status == LessonStatus.cancelled ? l.cancelReason.trim() : '';
+
+/// Build 83: the lesson link the tutor added, when it can be opened (http or https), else null.
+Uri? lessonLinkUri(Lesson l) {
+  final v = (l.link ?? '').trim();
+  if (v.isEmpty) return null;
+  final u = Uri.tryParse(v);
+  return u != null && (u.scheme == 'https' || u.scheme == 'http') && u.host.isNotEmpty ? u : null;
+}
+
 /// Session 1 (2): the label of a booking the tutor has not answered yet.
 String awaitingLabel(bool ar, {required bool tutorView}) => tutorView
     ? (ar ? 'طلب حجز: بانتظار ردّك' : 'Booking request: waiting for you')
@@ -240,6 +275,38 @@ class LessonCard extends StatelessWidget {
                     Text(keepRangesTogether(l.summary), textDirection: directionOf(l.summary), style: const TextStyle(color: AppColors.text2, height: 1.4)),
                   ]),
                 ),
+              // Build 83: the tutor's reason for declining or cancelling reaches the student.
+              if (cancelReasonOf(l).isNotEmpty)
+                Container(
+                  key: Key('cancel-reason-${l.id}'),
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: AppColors.dangerSoft, borderRadius: BorderRadius.circular(10)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(context.isAr ? 'سبب الإلغاء' : 'Reason given', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    Text(cancelReasonOf(l), textDirection: directionOf(cancelReasonOf(l)), style: const TextStyle(color: AppColors.text2, height: 1.4)),
+                  ]),
+                ),
+              // Build 83: the link the tutor added (the student never saw it).
+              if (!tutorView && lessonLinkUri(l) != null && lessonButtons(l, DateTime.now()).join)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: InkWell(
+                    key: Key('lesson-link-${l.id}'),
+                    onTap: () => launchUrl(lessonLinkUri(l)!, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank'),
+                    child: Row(children: [
+                      const Icon(Icons.link_rounded, size: 18, color: AppColors.primary),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          '${context.isAr ? 'رابط الدرس' : 'Lesson link'}: ${lessonLinkUri(l)!.host}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, decoration: TextDecoration.underline),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
             ]),
           ),
           Text(money(l.price), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -268,18 +335,35 @@ class LessonCard extends StatelessWidget {
       Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversation: c)));
     }
 
+    final b = lessonButtons(l, DateTime.now());
     switch (l.status) {
       case LessonStatus.upcoming when l.awaitingTutor:
         // Session 1 (2): nothing to join yet. The tutor accepts or declines; the student can wait, write or cancel.
         if (tutorView) {
+          // Build 83: a spinner until the server answers (3–10 s with nothing on screen before).
+          final busy = app.isBusy('booking:${l.id}');
           return [
-            btn(context.isAr ? 'قبول الحجز' : 'Accept', Icons.check_rounded, () => app.answerBookingRequest(l, accept: true), primary: true),
-            btn(context.isAr ? 'رفض' : 'Decline', Icons.close_rounded, () => _decline(context, app), color: AppColors.danger),
+            BusyButton(
+              key: Key('accept-booking-${l.id}'),
+              busy: busy,
+              style: ElevatedButton.styleFrom(minimumSize: const Size(0, 40)),
+              icon: Icons.check_rounded,
+              onPressed: () => app.answerBookingRequest(l, accept: true),
+              child: Text(context.isAr ? 'قبول الحجز' : 'Accept'),
+            ),
+            BusyButton.outlined(
+              key: Key('decline-booking-${l.id}'),
+              busy: busy,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), foregroundColor: AppColors.danger, side: const BorderSide(color: AppColors.danger)),
+              icon: Icons.close_rounded,
+              onPressed: () => _decline(context, app),
+              child: Text(context.isAr ? 'رفض' : 'Decline'),
+            ),
           ];
         }
         return [
           btn(context.tr('message_tutor'), Icons.chat_bubble_outline_rounded, chat),
-          btn(context.tr('cancel_lesson'), Icons.close_rounded, () => _confirmCancel(context, app), color: AppColors.danger),
+          if (b.cancel) btn(context.tr('cancel_lesson'), Icons.close_rounded, () => _confirmCancel(context, app), color: AppColors.danger),
         ];
       case LessonStatus.upcoming when lessonEnded(l, DateTime.now()):
         // Session 2 leftovers (9): the lesson is over. No Join, Reschedule or Cancel; the student can rate it,
@@ -294,6 +378,7 @@ class LessonCard extends StatelessWidget {
         if (tutorView) {
           // Batch 9 (14.4): a task for the student to do before this lesson (one per lesson; giving it again changes it)
           return [
+            if (b.reschedule)
             btn(context.isAr ? 'مهمة قبل الدرس' : 'Task before the lesson', Icons.event_note_rounded, () async {
               if (!app.live) {
                 toast(context, context.isAr ? 'تعمل في الحساب الحقيقي فقط.' : 'Works with a real account only.', icon: Icons.info_outline);
@@ -308,13 +393,17 @@ class LessonCard extends StatelessWidget {
           ];
         }
         return [
-          btn(context.tr('join_lesson'), Icons.videocam_rounded, () => app.live ? app.joinLesson(l) : Navigator.push(context, MaterialPageRoute(builder: (_) => ClassroomScreen(lesson: l))), primary: soon),
+          if (b.join)
+            btn(context.tr('join_lesson'), Icons.videocam_rounded, () => app.live ? app.joinLesson(l) : Navigator.push(context, MaterialPageRoute(builder: (_) => ClassroomScreen(lesson: l))), primary: soon),
           btn(context.tr('message_tutor'), Icons.chat_bubble_outline_rounded, chat),
           // Round I1 (1.4): another day AND time, from the tutor's free times (it used to keep the old hour).
-          btn(context.tr('reschedule'), Icons.edit_calendar_rounded, () => showRescheduleSheet(context, l)),
-          btn(context.tr('cancel_lesson'), Icons.close_rounded, () => _confirmCancel(context, app), color: AppColors.danger),
+          // Build 83: only before the lesson starts.
+          if (b.reschedule) btn(context.tr('reschedule'), Icons.edit_calendar_rounded, () => showRescheduleSheet(context, l)),
+          if (b.cancel) btn(context.tr('cancel_lesson'), Icons.close_rounded, () => _confirmCancel(context, app), color: AppColors.danger),
         ];
       case LessonStatus.pending:
+        // Build 83: a booking whose time has passed can no longer be paid (the server releases it).
+        if (!b.pay) return [];
         return [
           btn(context.tr('complete_payment'), Icons.payments_rounded, () => app.payPending(l), primary: true),
           btn(context.tr('cancel'), Icons.close_rounded, () => app.cancelLesson(l), color: AppColors.danger),

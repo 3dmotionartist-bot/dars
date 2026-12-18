@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -140,35 +139,8 @@ class AccountScreen extends StatelessWidget {
               onTap: () => showModalBottomSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => const AgeApprovalsSheet()),
             ),
         ]),
-        const SizedBox(height: 12),
-        AppCard(
-          color: AppColors.accentSoft,
-          borderColor: AppColors.accentSoft,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Icon(Icons.redeem_rounded, color: AppColors.accent, size: 28),
-              const SizedBox(width: 10),
-              Expanded(child: Text(context.tr('referral'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-            ]),
-            const SizedBox(height: 4),
-            Text(context.tr('referral_b'), style: const TextStyle(color: AppColors.text2)),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [
-                const Expanded(child: Text('dars.app/r/MOH2026', textDirection: TextDirection.ltr, style: TextStyle(fontWeight: FontWeight.w700))),
-                TextButton(
-                  onPressed: () {
-                    Clipboard.setData(const ClipboardData(text: 'https://dars.app/r/MOH2026'));
-                    toast(context, context.tr('copied'));
-                  },
-                  child: Text(context.tr('copy_link')),
-                ),
-              ]),
-            ),
-          ]),
-        ),
+        // Build 83: the "Invite & earn" box showed the same made-up invite link to everyone. The
+        // server has no per-person invite code yet, so the box is hidden until it has one.
         const SizedBox(height: 12),
         _group([
           if (!app.live)

@@ -53,7 +53,7 @@
       s_vat: "ضريبة القيمة المضافة %", s_vat_h: "0 لإيقافها",
       s_live_seconds: "مدة البحث في الطلب الفوري (ثانية)", s_live_seconds_h: "بعدها ينتهي الطلب تلقائياً",
       s_live_max: "أقصى عدد مدرسين لكل طلب فوري", s_live_max_h: "",
-      s_pending: "مهلة الدفع (ساعة)", s_pending_h: "تُلغى الحجوزات غير المدفوعة بعدها",
+      s_pending: "مهلة إيصال شحن الرصيد (ساعة)", s_pending_h: "طلب شحن الرصيد الذي لم يُرفع له إيصال يُغلق بعد هذه المدة. لا يؤثر على الحجوزات (انظر «مهلة دفع الحجز»)",
       s_referral: "عمولة الإحالة %", s_referral_h: "للمسوّقين",
       s_support: "واتساب الدعم", s_support_h: "يظهر في التطبيق والموقع",
       s_turn_urls: "خادم ترحيل المكالمات (TURN) — الروابط", s_turn_urls_h: "يجعل مكالمات الفيديو تعمل على بيانات الجوال. مثال: turn:global.relay.metered.ca:80, turns:global.relay.metered.ca:443?transport=tcp",
@@ -88,6 +88,18 @@
       lib_need: "أضف ملفاً أو اكتب النص", lib_too_big: "الملف أكبر من 20 ميغابايت", lib_bad_file: "الملف يجب أن يكون PDF أو صورة",
       lib_rule: "قاعدة الحقوق: يشارك المدرّس ما صنعه بنفسه أو مادة رسمية عامة من وزارة التربية (مثل أسئلة الدورات السابقة) فقط، لا صفحات من كتب تجارية أو أعمال غيره. لا يظهر شيء للآخرين قبل موافقتكم، وأي شخص يستطيع الإبلاغ، وتُزال المادة عند شكوى صاحب الحق.",
       t_teach_item: "عنصر في المكتبة", lib_questions: "سؤال", lib_saved: "أُضيفت إلى المكتبة", lib_to_reports: "افتح البلاغات",
+      // Build 83 (17 Dec): settings history for every setting, payment deadlines, packages, refund box, tutor cancellations
+      never_changed: "لم يُغيَّر من اللوحة بعد", s_unpaid_hold: "مهلة دفع الحجز (ساعة)",
+      s_unpaid_hold_h: "الحجز الذي لم يُرفع له إيصال يُلغى بعد هذه المدة ويعود وقت المدرس متاحاً (تُحسب من الحجز أو من آخر إيصال مرفوض). الإيصال قيد المراجعة لا يُلغى",
+      s_top_up_min_h: "بالدولار — أقل مبلغ يُقبل في طلب شحن الرصيد", s_top_up_max_h: "بالدولار — أعلى مبلغ يُقبل في طلب شحن الرصيد",
+      packages_t: "الباقات", pk_hours: "الساعات", pk_used: "مستخدمة", pk_back: "يعود للرصيد", pk_refund: "استرداد / إزالة",
+      pk_refund_title: "إغلاق الباقة", pk_refund_do: "إعادة الجزء غير المستخدم إلى رصيد الطالب", pk_remove_only: "إغلاق بلا استرداد",
+      pk_refund_info: "تُغلق الباقة فلا يمكن الحجز منها بعد الآن. الدروس المحجوزة منها من قبل تبقى كما هي، وإن أُلغي أحدها لاحقاً تعود حصته إلى رصيد الطالب.",
+      pk_booked: "دروس محجوزة من هذه الباقة تبقى كما هي", pk_receipt_wait: "إيصال بانتظار المراجعة — أكّده أو ارفضه أولاً",
+      pk_note: "ملاحظة (تظهر في محفظة الطالب)", pk_nothing: "لا يعود شيء إلى الرصيد", pk_closed: "مغلقة", used_up: "مستهلكة",
+      pk_will_back: "يعود إلى رصيد الطالب في درس", lesson_n: "الدرس #", refund_back: "يعود إلى رصيد الطالب",
+      refund_minutes: "دقيقة تعود إلى باقة الطالب (لا يعود مال)", refund_earning: "تُسحب أرباح المدرس من هذا الدرس", refund_nothing: "لا يوجد مبلغ مدفوع لهذا الدرس",
+      tutor_cancels: "ألغاها المدرس (180 يوماً)",
     },
     en: {
       brand: "Dars", console: "Admin console", demo: "Demo mode — sample data", live: "Connected to Supabase",
@@ -133,7 +145,7 @@
       s_vat: "VAT %", s_vat_h: "0 to turn off",
       s_live_seconds: "Live request search time (seconds)", s_live_seconds_h: "The request expires after this",
       s_live_max: "Max tutors per live request", s_live_max_h: "",
-      s_pending: "Payment window (hours)", s_pending_h: "Unpaid bookings are cancelled after this",
+      s_pending: "Top-up receipt window (hours)", s_pending_h: "A credit top-up with no receipt is closed after this many hours. Does not affect bookings (see \"Booking payment deadline\")",
       s_referral: "Referral commission %", s_referral_h: "For marketers",
       s_support: "Support WhatsApp", s_support_h: "Shown in the app and website",
       s_turn_urls: "Call relay (TURN) server URLs", s_turn_urls_h: "Makes video calls work on mobile data. Example: turn:global.relay.metered.ca:80, turns:global.relay.metered.ca:443?transport=tcp",
@@ -168,6 +180,18 @@
       lib_need: "Add a file or write the text", lib_too_big: "The file is over 20 MB", lib_bad_file: "The file must be a PDF or a picture",
       lib_rule: "Rights rule: tutors share only what they made themselves or official public material of the Ministry of Education (such as past exam papers), never pages of commercial books or other people's work. Nothing shows to others before you approve it, anyone can report an item, and it is removed when a rights holder complains.",
       t_teach_item: "Library item", lib_questions: "questions", lib_saved: "Added to the library", lib_to_reports: "Open reports",
+      // Build 83 (17 Dec): settings history for every setting, payment deadlines, packages, refund box, tutor cancellations
+      never_changed: "Not changed from the dashboard yet", s_unpaid_hold: "Booking payment deadline (hours)",
+      s_unpaid_hold_h: "A booking with no receipt is cancelled after this many hours and the tutor's time is free again (counted from the booking or the last rejected receipt). A receipt being checked is never cancelled",
+      s_top_up_min_h: "In dollars — the smallest credit top-up accepted", s_top_up_max_h: "In dollars — the largest credit top-up accepted",
+      packages_t: "Packages", pk_hours: "Hours", pk_used: "used", pk_back: "Back to balance", pk_refund: "Refund / remove",
+      pk_refund_title: "Close the package", pk_refund_do: "Return the unused part to the student's balance", pk_remove_only: "Close without refund",
+      pk_refund_info: "The package is closed and can no longer be booked from. Lessons already booked from it stay as they are; if one is cancelled later, its share goes back to the student's balance.",
+      pk_booked: "Lessons booked from this package stay as they are", pk_receipt_wait: "A receipt is waiting for review — confirm or reject it first",
+      pk_note: "Note (shows in the student's wallet)", pk_nothing: "Nothing goes back to the balance", pk_closed: "Closed", used_up: "Used up",
+      pk_will_back: "Goes back to the student's Dars balance", lesson_n: "Lesson #", refund_back: "Goes back to the student's balance",
+      refund_minutes: "minutes go back to the student's package (no money)", refund_earning: "The tutor's earning from this lesson is taken back", refund_nothing: "Nothing was paid for this lesson",
+      tutor_cancels: "Cancelled by tutor (180 days)",
     },
   };
 
@@ -255,6 +279,9 @@
     const wait = (v) => new Promise((r) => setTimeout(() => r(v), 120));
     const day = (d) => new Date(d).toISOString().slice(0, 10);
     // Batch 11: the same four lists as admin_library_items, from the demo items
+    // Build 83: what closing a package would return (unused share of the price), and a lesson refund preview
+    const demoPackageDue = (p) => p.status === "cancelled" || p.status === "pending_payment" ? 0
+      : Math.round(p.price * Math.max(p.total_hours * 60 - p.used_minutes, 0) / (p.total_hours * 60) * 1e6) / 1e6;
     const demoLibrary = (state) => (DB.teach_items || []).filter((x) => !x.archived_at && (state === "pending" ? x.library === "pending"
       : state === "dars" ? !x.owner_id : state === "approved" ? x.library === "approved" : state === "reported" ? x.reports > 0 : x.library !== "no"));
     return {
@@ -268,6 +295,8 @@
       },
       async load(name) {
         if (name === "settings") return wait({ ...DB.settings });
+        if (name === "settings_changes") return wait(JSON.parse(JSON.stringify(DB.settings_changes || [])));
+        if (name === "packages") return wait(JSON.parse(JSON.stringify((DB.packages || []).map((p) => ({ ...p, refund_amount: demoPackageDue(p) })))));
         if (name.startsWith("lib_")) return wait(JSON.parse(JSON.stringify(demoLibrary(name.slice(4)))));
         return wait(JSON.parse(JSON.stringify(DB[name] ?? [])));
       },
@@ -328,7 +357,24 @@
       async resolveReport(id, status, note) { const r = find("reports", id); r.status = status; r.resolution_note = note; return wait(); },
       async updateLead(id, status) { find("leads", id).status = status; return wait(); },
       async saveSubject(row) { Object.assign(find("subjects", row.id), row); return wait(); },
-      async saveSettings(obj) { Object.assign(DB.settings, obj); return wait(); },
+      async saveSettings(obj) {
+        Object.assign(DB.settings, obj);
+        const at = new Date().toISOString();
+        DB.settings_changes = [...Object.entries(obj).map(([key, value]) => ({ key, changed_at: at, changed_by: "مدير تجريبي", value: key === "turn_credential" ? null : value })),
+          ...(DB.settings_changes || []).filter((c) => !(c.key in obj))];
+        return wait();
+      },
+      async refundPackage(id, note, refund) {
+        const p = find("packages", id); const amt = refund ? demoPackageDue(p) : 0;
+        p.status = "cancelled"; p.closed_at = new Date().toISOString(); p.closed_refund = refund;
+        const st = find("students", p.student_id); if (st && amt) st.balance = Math.round((st.balance + amt) * 1e6) / 1e6;
+        return wait(amt);
+      },
+      async refundPreview(id) {
+        const l = find("lessons", id); if (!l) return wait(null);
+        const paid = DB.payments.filter((p) => p.lesson_id === id && p.status === "paid").reduce((a, p) => a + p.amount, 0);
+        return wait({ number: l.number, status: l.status, amount: l.package_id ? 0 : paid, package_minutes: l.package_id ? l.duration_min : 0, tutor_earning: l.status === "delivered" ? l.price - l.commission : 0 });
+      },
       async thread(id) { return wait({ messages: JSON.parse(JSON.stringify((DB.messages || {})[id] || [])) }); },
       async setFlag(id, status) { const f = (DB.flags || []).find((x) => String(x.id) === String(id)); if (f) f.status = status; return wait(); },
       async flagCount() { return (DB.flags || []).filter((f) => f.status === "new").length; },
@@ -355,9 +401,19 @@
       deletions: () => sb.from("admin_account_deletions").select("*").eq("status", "waiting").order("delete_after"),
       curricula: () => sb.from("curricula").select("*").order("sort"),
       agechanges: () => sb.from("admin_age_changes").select("*").eq("status", "waiting").order("created_at"),
+      packages: () => sb.rpc("admin_packages", {}), // Build 83 (3a)
     };
     return {
       async load(name) {
+        if (name === "tutors") {
+          // Build 83: lessons the tutor cancelled in the last 180 days (tutor_stats.tutor_cancels; the list loads without it)
+          const rows = must(await lists.tutors());
+          try {
+            const st = must(await sb.from("tutor_stats").select("*"));
+            const by = Object.fromEntries(st.map((x) => [x.tutor_id, x]));
+            return rows.map((r) => ({ ...r, tutor_cancels: by[r.user_id] ? by[r.user_id].tutor_cancels ?? null : null }));
+          } catch (_) { return rows; }
+        }
         if (lists[name]) return must(await lists[name]());
         if (name === "students") {
           // Batch 3-fix2: admin accounts are listed too (marked "Admin"), so their balance can be corrected here.
@@ -373,6 +429,14 @@
         if (name.startsWith("lib_")) return rpc("admin_library_items", { p_state: name.slice(4) });
         if (name.startsWith("hist_")) {
           try { return await rpc("admin_setting_history", { p_key: name.slice(5), p_limit: 1 }); } catch (_) { return []; }
+        }
+        if (name === "settings_changes") {
+          // Build 83 (10.2): the last change of every setting in one call; before that database step, one call per setting
+          try { return await rpc("admin_settings_last_changes"); } catch (_) {
+            const got = await Promise.all(SETTINGS.map(([key]) => rpc("admin_setting_history", { p_key: key, p_limit: 1 })
+              .then((r) => (r[0] ? { key, ...r[0], value: key === "turn_credential" ? null : r[0].value } : null)).catch(() => null)));
+            return got.filter(Boolean);
+          }
         }
         if (name === "calls_history") {
           try { return await rpc("admin_setting_history", { p_key: "chat_calls_anytime", p_limit: 1 }); } catch (_) { return []; } // before the Round I1b database step
@@ -393,6 +457,9 @@
       walletAdjust: (id, amount, note) => rpc("admin_wallet_adjust", { p_user: id, p_amount: amount, p_note: note }),
       setPassword: (id, password) => rpc("admin_set_user_password", { p_user: id, p_password: password }),
       refundLesson: (id, note) => rpc("admin_refund_lesson", { p_lesson: id, p_note: note || null }),
+      // Build 83: the lesson number and the amount that goes back, for the refund box (null before the database step)
+      refundPreview: (id) => rpc("admin_lesson_refund_preview", { p_lesson: id }).catch(() => null),
+      refundPackage: (id, note, refund) => rpc("admin_refund_package", { p_package: id, p_note: note || null, p_refund: refund }),
       releaseLesson: (id, note) => rpc("admin_release_lesson", { p_lesson: id, p_note: note || null }),
       confirmPayment: (id, amount) => rpc("confirm_payment", { p_payment: id, p_provider: "manual", p_ref: null, ...(amount != null ? { p_amount: amount } : {}) }),
       failPayment: (id, reason) => rpc("fail_payment", { p_payment: id, p_ref: null, p_reason: reason || null }),
@@ -434,10 +501,10 @@
 
   // ------------------------------------------------------------------ loading
   const NEEDS = {
-    overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings"], lessons: ["lessons", "subjects", "settings"],
+    overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings", "packages"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
     library: ["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"],
-    leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "calls_history", "hist_app_font", "hist_hidden_curricula", "curricula"],
+    leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
   // Batch 3-fix (E.7): requests other people send while the dashboard is open (year-of-birth changes, account
@@ -535,7 +602,7 @@
           <td>${person(r.full_name || "—", r.phone || r.email)}</td>
           <td class="hide-sm">${(r.subject_ids || []).map((s) => `<span class="tag">${esc(subjName(s))}</span>`).join("")}</td>
           <td class="num">${money(r.hourly_price)}</td>
-          <td class="hide-sm num">${r.rating_count ? `★ ${Number(r.rating_avg).toFixed(1)} <span class="muted">(${r.rating_count})</span>` : "—"}</td>
+          <td class="hide-sm num">${r.rating_count ? `★ ${Number(r.rating_avg).toFixed(1)} <span class="muted">(${r.rating_count})</span>` : "—"}${Number(r.tutor_cancels) > 0 ? `<div class="small muted" title="${esc(t("tutor_cancels"))}">${esc(t("tutor_cancels"))}: ${esc(r.tutor_cancels)}</div>` : ""}</td>
           <td class="hide-sm">${fmtDate(r.joined_at)}</td>
           <td>${pill(r.verification)}${r.pending_changes ? ` <span class="pill">${t("changes")}</span>` : ""}${r.account_status === "blocked" ? " " + pill("blocked") : ""}</td>
           <td class="actions">${r.verification === "pending" ? `<button class="btn good" data-act="approve" data-id="${esc(r.user_id)}">${t("approve")}</button><button class="btn bad" data-act="reject" data-id="${esc(r.user_id)}">${t("reject")}</button>` : ""}</td>
@@ -560,6 +627,7 @@
           <dt>${t("country")}</dt><dd>${esc([r.city, r.country].filter(Boolean).join("، ") || "—")}</dd>
           <dt>${t("rating")}</dt><dd class="num">${r.rating_count ? `★ ${Number(r.rating_avg).toFixed(1)} (${r.rating_count})` : "—"}</dd>
           <dt>${t("hours_taught")}</dt><dd class="num">${Math.round((r.minutes_taught || 0) / 60)}</dd>
+          ${r.tutor_cancels != null ? `<dt>${t("tutor_cancels")}</dt><dd class="num">${Number(r.tutor_cancels) > 0 ? `<span class="pill ${Number(r.tutor_cancels) >= 3 ? "bad" : "warn"}">${esc(r.tutor_cancels)}</span>` : "0"}</dd>` : ""}
           <dt>${t("documents")}</dt><dd>${(r.documents || []).length ? (r.documents || []).map((d) => `<button class="btn small" data-act="receipt" data-path="${esc(d.file_path)}">${esc(t("doc_" + d.kind))} · ${t("open_file_doc")}</button>`).join(" ") : `<span class="pill bad">${t("no_docs")}</span>`}</dd>
           <dt>${t("conduct")}</dt><dd>${r.conduct_accepted_at ? `✓ ${t("accepted")} · ${fmtDate(r.conduct_accepted_at)}` : `<span class="muted">${t("missing")}</span>`}</dd>
           <dt>${t("video")}</dt><dd>${r.video_url ? "✓" : `<span class="muted">${t("missing")}</span>`}</dd>
@@ -588,7 +656,7 @@
   // Round I1b (1.5): the reason a list could not be loaded, shown in its own panel.
   const loadErr = (n) => S.err[n] ? `<div class="empty" role="alert" style="color:var(--bad,#e5484d)">⚠ ${esc(t("load_failed"))} (${esc(t(n))}): ${esc(S.err[n])}</div>` : "";
   // Lists of the page that failed and that the page does not show in a panel of its own.
-  const OWN_ERR = { students: ["students", "deletions", "agechanges"] };
+  const OWN_ERR = { students: ["students", "deletions", "agechanges", "packages"] };
   const pageErrors = () => (NEEDS[S.page] || []).filter((n) => S.err[n] && !(OWN_ERR[S.page] || []).includes(n))
     .map((n) => `<section class="panel">${loadErr(n)}</section>`).join("");
 
@@ -610,13 +678,34 @@
         ages.map((r) => `<tr><td>${person(r.full_name || "—", r.parent_name ? `${t("parent")}: ${r.parent_name}` : "")}</td><td class="num">${esc(r.old_year)} → ${esc(r.new_year)}</td>
           <td>${t(r.approver === "parent" ? "age_by_parent" : "age_by_admin")}</td><td>${fmtDate(r.created_at)}</td>
           <td class="actions"><button class="btn good" data-act="age-ok" data-id="${esc(r.id)}">${t("approve")}</button><button class="btn bad" data-act="age-no" data-id="${esc(r.id)}">${t("reject")}</button></td></tr>`))}</section>` : "";
-    return `${agePanel}${delPanel}<section class="panel"><div class="panel-head">${tabsBar("students", ["all", "active", "blocked"], countBy(rows, "status", ["active", "blocked"]))}<span style="flex:1"></span>${searchBox("students")}</div>
+    return `${agePanel}${delPanel}${packagesPanel()}<section class="panel"><div class="panel-head">${tabsBar("students", ["all", "active", "blocked"], countBy(rows, "status", ["active", "blocked"]))}<span style="flex:1"></span>${searchBox("students")}</div>
       ${S.err.students ? loadErr("students") : table([{ label: t("name") }, { label: t("role") }, { label: t("level"), cls: "hide-sm" }, { label: t("city"), cls: "hide-sm" }, { label: t("balance") }, { label: t("joined"), cls: "hide-sm" }, { label: t("status") }, { label: "" }],
         list.map((r) => `<tr>
           <td>${person(r.full_name || "—", r.phone || r.email)}</td><td>${r.role === "admin" ? `<span class="pill">${t("role_admin")}</span>` : t(r.role)}</td><td class="hide-sm">${esc(levelName(r.level_id))}</td>
           <td class="hide-sm">${esc(r.city || "—")}</td><td class="num">${money(r.balance)}</td><td class="hide-sm">${fmtDate(r.created_at)}</td>
           <td>${pill(r.status)}</td>
           <td class="actions">${r.role === "admin" ? "" : `<button class="btn" data-act="password" data-id="${esc(r.id)}">${t("set_password")}</button>`}<button class="btn" data-act="adjust" data-id="${esc(r.id)}">${t("adjust")}</button>${r.role === "admin" ? "" : `<button class="btn ${r.status === "blocked" ? "good" : "bad"}" data-act="block" data-id="${esc(r.id)}" data-status="${r.status === "blocked" ? "active" : "blocked"}">${t(r.status === "blocked" ? "unblock" : "block")}</button>`}</td>
+        </tr>`))}</section>`;
+  }
+
+  // Build 83 (3a): packages, with Refund / remove (the unused part goes back to the student's Dars balance).
+  const PK_KEYS = ["active", "pending_payment", "used_up", "cancelled"];
+  function packagesPanel() {
+    const head = `<div class="panel-head"><h3 style="margin:0">${t("packages_t")}</h3>`;
+    if (S.err.packages) return `<section class="panel">${head}</div>${loadErr("packages")}</section>`;
+    const rows = S.data.packages || [];
+    if (!rows.length) return "";
+    const tab = S.tab.packages ?? "active", q = S.q.packages || "";
+    const list = rows.filter((r) => (tab === "all" || r.status === tab) && match(r, q, ["student_name", "tutor_name", "student_phone"]));
+    const hrs = (m) => Math.round((Number(m) || 0) / 6) / 10;
+    return `<section class="panel" id="packages">${head}<span style="flex:1"></span>${tabsBar("packages", [...PK_KEYS, "all"], countBy(rows, "status", PK_KEYS))}${searchBox("packages")}</div>
+      ${table([{ label: t("student_c") }, { label: t("tutor") }, { label: t("pk_hours") }, { label: t("price") }, { label: t("pk_back"), cls: "hide-sm" }, { label: t("status") }, { label: "" }],
+        list.map((r) => `<tr>
+          <td>${person(r.student_name || "—", r.student_phone || "")}</td><td>${esc(r.tutor_name || "—")}</td>
+          <td class="num">${hrs(r.used_minutes)} / ${esc(r.total_hours)} <span class="muted small">${t("pk_used")}</span>${Number(r.booked_lessons) ? `<div class="small muted">${esc(r.booked_lessons)} ${t("upcoming")}</div>` : ""}</td>
+          <td class="num">${money(r.price)}</td><td class="hide-sm num">${r.status === "cancelled" ? "—" : money(r.refund_amount)}</td>
+          <td>${r.status === "cancelled" ? `<span class="pill">${t(r.closed_at ? "pk_closed" : "cancelled")}</span>` : pill(r.status)}${r.receipt_waiting ? `<div class="pill warn" style="margin-top:4px">${t("under_review")}</div>` : ""}</td>
+          <td class="actions">${r.status !== "cancelled" ? `<button class="btn bad" data-act="pk-refund" data-id="${esc(r.id)}">${t("pk_refund")}</button>` : ""}</td>
         </tr>`))}</section>`;
   }
 
@@ -706,6 +795,29 @@
         </tr>`))}</section>`;
   }
 
+  // Build 83 (3d): the fixed reasons the app sends (and the server's resolution notes) in Arabic when the
+  // dashboard is in Arabic. What people type themselves is shown as they wrote it.
+  const REASON_AR = {
+    "Tutor did not show up": "المدرس لم يحضر",
+    "Student not satisfied with the lesson (first-hour guarantee)": "الطالب غير راضٍ عن الدرس (ضمان الساعة الأولى)",
+    "Marked as no-show, but the student says they attended": "سُجِّل غائباً، لكن الطالب يقول إنه حضر",
+    "Not satisfied with the first hour": "غير راضٍ عن الساعة الأولى",
+    "Refunded": "تم الاسترداد", "Lesson released to tutor": "حُرِّر الدرس للمدرس", "Review hidden": "أُخفي التقييم",
+  };
+  const reasonText = (v) => {
+    const s = String(v ?? "");
+    if (S.lang !== "ar") return s;
+    const k = s.trim();
+    if (REASON_AR[k]) return REASON_AR[k];
+    const m = k.match(/^Wallet refund request: (.+)$/);
+    return m ? "طلب استرداد الرصيد: " + m[1] : s;
+  };
+  // Build 83 (3c): a chat report names the two people when the chat list is loaded
+  const reportTarget = (r) => {
+    if (r.target_type !== "conversation") return r.target_label || "";
+    const c = (S.data.conversations || []).find((x) => x.id === r.target_id);
+    return c ? `${c.student_name || "—"} ↔ ${c.tutor_name || "—"}` : r.target_label || "";
+  };
   function pageReports() {
     const rows = S.data.reports || [];
     const tab = S.tab.reports ?? "open";
@@ -714,10 +826,10 @@
       ${table([{ label: t("time") }, { label: t("reporter") }, { label: t("target") }, { label: t("reason") }, { label: t("status") }, { label: "" }],
         list.map((r) => `<tr>
           <td>${ago(r.created_at)}</td><td>${esc(r.reporter_name || "—")}</td>
-          <td><span class="tag">${t("t_" + r.target_type)}</span> ${esc(r.target_label || "")}</td>
-          <td style="max-width:340px">${esc(r.reason)}${r.resolution_note ? `<div class="small muted">${esc(r.resolution_note)}</div>` : ""}</td>
+          <td><span class="tag">${t("t_" + r.target_type)}</span> ${esc(reportTarget(r))}</td>
+          <td style="max-width:340px" dir="auto">${esc(reasonText(r.reason))}${r.resolution_note ? `<div class="small muted">${esc(reasonText(r.resolution_note))}</div>` : ""}</td>
           <td>${pill(r.status, "report")}</td>
-          <td class="actions">${r.status === "open" ? (r.target_type === "lesson"
+          <td class="actions">${r.target_type === "conversation" && r.target_id ? `<button class="btn" data-act="report-chat" data-id="${esc(r.target_id)}">${t("open_chat")}</button>` : ""}${r.status === "open" ? (r.target_type === "lesson"
             ? `<button class="btn bad" data-act="refund" data-id="${esc(r.target_id)}">${t("refund")}</button><button class="btn good" data-act="release" data-id="${esc(r.target_id)}">${t("release")}</button>`
             : `<button class="btn good" data-act="report" data-id="${esc(r.id)}" data-status="resolved">${t("resolve")}</button><button class="btn" data-act="report" data-id="${esc(r.id)}" data-status="dismissed">${t("dismiss")}</button>`) : ""}</td>
         </tr>`))}</section>`;
@@ -817,7 +929,9 @@
 
   const SETTINGS = [
     ["commission_rate", "s_commission", "pct"], ["vat_rate", "s_vat", "pct"], ["live_request_seconds", "s_live_seconds", "int"],
-    ["live_max_tutors", "s_live_max", "int"], ["pending_payment_hours", "s_pending", "int"], ["referral_commission", "s_referral", "pct"],
+    ["live_max_tutors", "s_live_max", "int"],
+    // Build 83 (3.5): bookings are released after unpaid_hold_hours; pending_payment_hours only closes top-ups with no receipt
+    ["unpaid_hold_hours", "s_unpaid_hold", "int", "s_unpaid_hold_h"], ["pending_payment_hours", "s_pending", "int"], ["referral_commission", "s_referral", "pct"],
     ["support_whatsapp", "s_support", "text"], ["first_hour_guarantee", "s_guarantee", "bool"],
     ["turn_urls", "s_turn_urls", "text"], ["turn_username", "s_turn_user", "text"], ["turn_credential", "s_turn_pass", "secret"],
     ["top_up_min", "s_top_up_min", "num"], ["top_up_max", "s_top_up_max", "num"],
@@ -835,24 +949,34 @@
     // Batch 4: e-mails (off until the Resend key is set), website link, chat nudge
     ["email_enabled", "s_email_on", "bool", "s_email_on_h"], ["email_from", "s_email_from", "text", "s_email_from_h"], ["site_url", "s_site_url", "text", "s_site_url_h"], ["nudge_enabled", "s_nudge_on", "bool", "s_nudge_on_h"],
   ];
-  // Round I1b (1.2): who changed "Calls in chat" last, and when.
-  function callsHistory() {
-    const h = (S.data.calls_history || [])[0];
-    if (!h) return "";
-    const v = h.value === true || h.value === "true";
-    return `<small class="muted">${t("changed_by")} ${esc(h.changed_by)} · ${fmtDateTime(h.changed_at)} → ${t(v ? "calls_any_time" : "calls_lesson_only")}</small>`;
-  }
+  // Round I1b (1.2) / Build 83 (10.2): "Calls in chat" shows its last value in words.
+  const callsText = (v) => t(v === true || v === "true" ? "calls_any_time" : "calls_lesson_only");
   // Batch 2 (11.0): tutors teach lessons from the computer; this tutor may be allowed to teach from the phone.
   const phoneExceptions = () => { const v = (S.data.settings || {}).tutor_phone_lesson_exceptions; return Array.isArray(v) ? v.map(String) : []; };
   function phoneLessonsButton(id) {
     const on = phoneExceptions().includes(String(id));
     return `<button class="btn${on ? " good" : ""}" data-act="phone-lessons" data-id="${esc(id)}" title="${esc(t("phone_lessons_h"))}">${t(on ? "phone_lessons_on" : "phone_lessons_off")}</button>`;
   }
-  // Batch 3: who changed a setting last, and when (app font, curricula).
-  function lastChange(key, show) {
-    const h = (S.data["hist_" + key] || [])[0];
-    return h ? `<small class="muted">${t("changed_by")} ${esc(h.changed_by)} · ${fmtDateTime(h.changed_at)}${show ? " → " + esc(show(h.value)) : ""}</small>` : "";
+  // Batch 3 / Build 83 (10.2): who changed a setting last, and when — for every setting on the page (one call:
+  // admin_settings_last_changes). A secret's value is never shown.
+  function shownValue(kind, v) {
+    if (v == null || kind === "secret" || kind === "curricula") return "";
+    if (kind === "bool") return v === true || v === "true" ? "✓" : "✗";
+    if (kind === "calls") return callsText(v);
+    if (kind === "font") return fontName(v);
+    if (kind === "pct") return Math.round(Number(v) * 1000) / 10 + "%";
+    const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+    return s.length > 60 ? s.slice(0, 60) + "…" : s;
   }
+  function lastChange(key, kind) {
+    if (S.data.settings_changes === undefined) return "";
+    const h = (S.data.settings_changes || []).find((c) => c.key === key);
+    if (!h) return `<small class="muted last-change">${t("changed_by")} ${t("never_changed")}</small>`;
+    const shown = shownValue(kind, h.value);
+    return `<small class="muted last-change">${t("changed_by")} ${esc(h.changed_by)} · ${fmtDateTime(h.changed_at)}${shown ? " → " + `<span dir="auto">${esc(shown)}</span>` : ""}</small>`;
+  }
+  // Build 83 (10.2): a help line only when the dictionary has one (raw names such as s_top_up_min_h never show).
+  const helpText = (key) => (key in I18N[S.lang] ? I18N[S.lang][key] : I18N.en[key]) || "";
   const FONTS = [["tajawal", "Tajawal"], ["plex", "IBM Plex Sans Arabic"]];
   const fontName = (v) => (FONTS.find((f) => f[0] === String(v ?? "").replace(/"/g, "")) || FONTS[0])[1];
   const hiddenCurricula = () => { const v = (S.data.settings || {}).hidden_curricula; return Array.isArray(v) ? v.map(String) : []; };
@@ -875,16 +999,16 @@
             + `<input class="input" id="set-${key}" name="${key}" type="password" autocomplete="new-password" dir="ltr" value="" placeholder="${esc(t("secret_new"))}" hidden data-secret="1">`
             + `<button class="btn" type="button" data-act="secret-replace" data-key="${esc(key)}">${t("secret_replace")}</button></div>`
           : kind === "font"
-          ? `<select class="input" id="set-${key}" name="${key}">${FONTS.map(([id, name]) => `<option value="${id}" ${fontName(v) === name ? "selected" : ""}>${name}</option>`).join("")}</select>${lastChange(key, fontName)}`
+          ? `<select class="input" id="set-${key}" name="${key}">${FONTS.map(([id, name]) => `<option value="${id}" ${fontName(v) === name ? "selected" : ""}>${name}</option>`).join("")}</select>`
           : kind === "curricula"
-          ? `${curriculaBoxes(key)}${lastChange(key)}`
+          ? `${curriculaBoxes(key)}`
           : kind === "calls"
-          ? `<select class="input" id="set-${key}" name="${key}"><option value="false" ${on ? "" : "selected"}>${t("calls_lesson_only")}</option><option value="true" ${on ? "selected" : ""}>${t("calls_any_time")}</option></select>${callsHistory()}`
+          ? `<select class="input" id="set-${key}" name="${key}"><option value="false" ${on ? "" : "selected"}>${t("calls_lesson_only")}</option><option value="true" ${on ? "selected" : ""}>${t("calls_any_time")}</option></select>`
           : kind === "bool"
           ? `<select class="input" id="set-${key}" name="${key}"><option value="true" ${v === true || v === "true" ? "selected" : ""}>✓</option><option value="false" ${v === false || v === "false" ? "selected" : ""}>✗</option></select>`
           : `<input class="input" id="set-${key}" name="${key}" ${kind === "text" ? 'dir="ltr"' : 'type="number" step="any" min="0"'} value="${esc(kind === "pct" ? Math.round(Number(v) * 1000) / 10 : v ?? "")}">`;
-        const h = help ? t(help) : t(label + "_h");
-        return `<div class="field"><label for="set-${key}">${t(label)}</label>${input}${h ? `<small>${h}</small>` : ""}</div>`;
+        const h = helpText(help || label + "_h");
+        return `<div class="field"><label for="set-${key}">${t(label)}</label>${input}${h ? `<small>${esc(h)}</small>` : ""}${lastChange(key, kind)}</div>`;
       }).join("")}
       </div><div class="panel-head" style="border-top:1px solid var(--line);border-bottom:0"><span style="flex:1"></span><button class="btn primary" type="submit">${t("save")}</button></div></form>`;
   }
@@ -963,6 +1087,7 @@
     render();
     try {
       if (!S.data.flags) S.data.flags = await api.load("flags");
+      if (!S.data.conversations) { try { S.data.conversations = await api.load("conversations"); } catch (e2) { /* names only */ } }
       const r = await api.thread(id);
       if (!S.thread || S.thread.id !== id) return;
       S.thread = { id, messages: r.messages, focus: msgId };
@@ -1121,7 +1246,7 @@
       ${d.noText ? "" : `<label class="field"><span>${esc(d.label)}</span>${d.pw
         ? pwInput('id="dlg-text" minlength="10" required autocomplete="new-password" spellcheck="false"')
         : `<textarea class="input" id="dlg-text" rows="3" ${d.required ? "required" : ""}></textarea>`}${d.hint ? `<small class="muted">${esc(d.hint)}</small>` : ""}</label>`}
-      <div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-act="dialog-cancel">${t("cancel")}</button><button class="btn ${d.danger ? "bad" : "primary"}" type="submit">${esc(d.confirm)}</button></div>
+      <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" type="button" data-act="dialog-cancel">${t("cancel")}</button>${d.alt ? `<button class="btn" type="button" data-act="dialog-alt">${esc(d.alt.label)}</button>` : ""}<button class="btn ${d.danger ? "bad" : "primary"}" type="submit">${esc(d.confirm)}</button></div>
     </form>`;
   }
   function ask(opts) { S.dialog = opts; render(); setTimeout(() => (document.getElementById(opts.amount ? "dlg-amount" : "dlg-text") || {}).focus?.(), 0); }
@@ -1195,6 +1320,7 @@
       case "lang": S.lang = S.lang === "ar" ? "en" : "ar"; store.set("lang", S.lang); render(); break;
       case "close": S.drawer = null; S.thread = null; render(); break;
       case "chat": openChat(id, el.dataset.msg); break;
+      case "report-chat": go("chats"); openChat(id); break; // Build 83 (3c): the reported chat, opened on the Chats page
       case "flag": act(async () => { await api.setFlag(id, el.dataset.status); S.openFlags = Math.max(0, (S.openFlags || 0) - 1); try { S.openFlags = await api.flagCount(); } catch (e2) { /* ignore */ } }, ["flags", "conversations"]).then(() => { if (S.thread) openChat(S.thread.id); }); break;
       case "alarm-enable": unlockAudio(); try { if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission(); } catch (e2) { /* ignore */ } render(); break;
       case "alarm-silence": stopSiren(); flashTitle(false); S.alarm = null; render(); break;
@@ -1218,7 +1344,7 @@
       case "phone-lessons": {
         const list = phoneExceptions();
         const next = list.includes(String(id)) ? list.filter((x) => x !== String(id)) : [...list, String(id)];
-        act(() => api.saveSettings({ tutor_phone_lesson_exceptions: next }), ["settings", "tutors"], t("saved"));
+        act(() => api.saveSettings({ tutor_phone_lesson_exceptions: next }), ["settings", "tutors", "settings_changes"], t("saved"));
         break;
       }
       case "password": ask({ title: t("set_password"), label: t("new_password"), hint: t("pw_hint"), confirm: t("save"), pw: true, required: true, run: (v) => act(() => api.setPassword(id, v), [], t("pw_saved")) }); break;
@@ -1245,7 +1371,36 @@
           } });
         break;
       }
-      case "refund": ask({ title: t("refund"), label: t("refund_note"), confirm: t("refund"), danger: true, run: (v) => act(() => api.refundLesson(id, v), ["lessons", "reports", "payments"]) }); break;
+      case "refund": {
+        // Build 83 (3b): the box shows the lesson number and what goes back (pounds with dollars, like the rest of the page)
+        const row = (S.data.lessons || []).find((x) => x.id === id) || {};
+        const pv = (await (api.refundPreview ? api.refundPreview(id) : null)) || {};
+        const num = pv.number ?? row.number;
+        const amt = Number(pv.amount ?? 0), mins = Number(pv.package_minutes ?? 0), earned = Number(pv.tutor_earning ?? 0);
+        const known = pv.amount !== undefined;
+        const info = `<p style="font-size:1.15em"><b>${esc(t("lesson_n"))}${esc(num ?? "—")}</b></p>`
+          + (known ? (amt > 0 ? `<p>${esc(t("refund_back"))}: <b style="font-size:1.2em">${money(amt)}</b></p>`
+            : mins > 0 ? `<p><b class="num">${mins}</b> ${esc(t("refund_minutes"))}</p>` : `<p class="muted">${esc(t("refund_nothing"))}</p>`)
+            : row.price != null ? `<p>${esc(t("amount"))}: <b>${money(row.price)}</b></p>` : "")
+          + (earned > 0 ? `<p class="small muted">${esc(t("refund_earning"))}: ${money(earned)}</p>` : "");
+        ask({ title: t("refund"), info, label: t("refund_note"), confirm: t("refund"), danger: true, run: (v) => act(() => api.refundLesson(id, v), ["lessons", "reports", "payments", "packages"]) });
+        break;
+      }
+      case "pk-refund": {
+        // Build 83 (3a): close a package; the unused part goes back to the student's Dars balance (or nothing, if chosen)
+        const r = (S.data.packages || []).find((x) => x.id === id);
+        if (!r) break;
+        if (r.receipt_waiting) { toast(t("pk_receipt_wait"), true); break; }
+        const amt = Number(r.refund_amount) || 0;
+        const head = `<p><b>${esc(r.student_name || "—")}</b> · ${esc(r.tutor_name || "—")} · ${Math.round((Number(r.used_minutes) || 0) / 6) / 10} / ${esc(r.total_hours)} ${esc(t("pk_hours"))}</p>`
+          + `<p>${esc(t("pk_will_back"))}: <b style="font-size:1.2em">${amt > 0 ? money(amt) : esc(t("pk_nothing"))}</b></p>`
+          + `<p class="small muted">${esc(t("pk_refund_info"))}</p>`
+          + (Number(r.booked_lessons) ? `<p class="pill warn" style="white-space:normal">${esc(t("pk_booked"))}: ${esc(r.booked_lessons)}</p>` : "");
+        const run = (refund) => (v) => act(() => api.refundPackage(id, v, refund), ["packages", "students"]);
+        ask({ title: t("pk_refund_title"), info: head, label: t("pk_note"), confirm: amt > 0 ? t("pk_refund_do") : t("pk_refund_title"), danger: true, run: run(true),
+          alt: amt > 0 ? { label: t("pk_remove_only"), run: run(false) } : null });
+        break;
+      }
       case "release": ask({ title: t("release"), label: t("release_note"), confirm: t("release"), run: (v) => act(() => api.releaseLesson(id, v), ["lessons", "reports"]) }); break;
       case "pay-ok": {
         const r = (S.data.payments || []).find((x) => x.id === id) || {};
@@ -1296,6 +1451,7 @@
         break;
       }
       case "dialog-cancel": S.dialog = null; render(); break;
+      case "dialog-alt": { const d = S.dialog; const v = (document.getElementById("dlg-text") || { value: "" }).value.trim(); S.dialog = null; if (d && d.alt) d.alt.run(v); break; }
       case "signout": await sb.auth.signOut(); S.user = null; S.data = {}; render(); break;
     }
   });
@@ -1353,7 +1509,7 @@
       const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "") || String(a ?? "") === String(b ?? "");
       const changed = Object.fromEntries(Object.entries(out).filter(([k, v]) => !same(old[k], v)));
       if (!Object.keys(changed).length) return toast(t("saved"));
-      act(() => api.saveSettings(changed), ["settings", "calls_history", "hist_app_font", "hist_hidden_curricula"], t("saved"));
+      act(() => api.saveSettings(changed), ["settings", "settings_changes"], t("saved"));
     } else if (f.id === "login-form") {
       const email = document.getElementById("login-email").value, password = document.getElementById("login-pass").value;
       const { data, error } = await sb.auth.signInWithPassword({ email, password });

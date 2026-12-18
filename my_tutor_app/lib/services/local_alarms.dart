@@ -27,6 +27,10 @@ class LocalAlarms {
   /// Session 1 (6): opens the Join box when a lesson's start time comes in an open tab or window.
   static void Function(String lessonId)? onStart;
 
+  /// Build 83: the person is inside this lesson right now (its room or call is open here): its start does not
+  /// ring or open the Join box.
+  static bool Function(String lessonId)? inLesson;
+
   static Future<ReminderSettings> load({bool force = false}) async {
     if (_loaded && !force) return settings;
     try {
@@ -70,6 +74,7 @@ class LocalAlarms {
       if (wait > const Duration(days: 2)) continue; // timers in an open tab: the next two days are enough
       // The start ring in an open tab: the server's ring opens the Join box; this rings if that one doesn't come.
       _timers.add(Timer(wait, () {
+        if (a.kind == 'start' && (inLesson?.call(a.lessonId) ?? false)) return;
         alert(title: a.title, body: a.body, key: '${a.lessonId}${a.kind}', open: 'lessons', sound: a.sound.isEmpty ? null : a.sound);
         if (a.kind == 'start') onStart?.call(a.lessonId);
       }));

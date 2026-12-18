@@ -195,7 +195,8 @@ const Map<String, List<String>> _strings = {
   'pm_bnpl': ['قسّمها على 3 دفعات', 'Split in 3 payments'],
   'pm_bnpl_d': ['بدون فوائد أو رسوم مخفية', 'No interest, no hidden fees'],
   'pm_bank': ['تحويل بنكي', 'Bank transfer'],
-  'pm_bank_d': ['يُحجز موعدك 48 ساعة حتى رفع الإيصال', 'Your slot is held 48h until you upload the receipt'],
+  // Build 83: {h} is the owner's unpaid hold (app.unpaidHoldHours, default 6); use holdText(). It said a fixed 48.
+  'pm_bank_d': ['يُحجز موعدك {h} حتى رفع الإيصال', 'Your slot is held {h} until you upload the receipt'],
   'card_number': ['رقم البطاقة', 'Card number'],
   'card_expiry': ['MM/YY', 'MM/YY'],
   'card_cvv': ['CVV', 'CVV'],
@@ -245,7 +246,7 @@ const Map<String, List<String>> _strings = {
   'cancel_lesson': ['إلغاء الدرس', 'Cancel lesson'],
   'cancel_lesson_q': ['هل تريد إلغاء هذا الدرس؟ سيُعاد المبلغ إلى رصيدك.', 'Cancel this lesson? The amount returns to your balance.'],
   'complete_payment': ['أكمل الدفع', 'Complete payment'],
-  'pending_note': ['تُلغى الحجوزات غير المدفوعة بعد 48 ساعة', 'Unpaid bookings are cancelled after 48 hours'],
+  'pending_note': ['تُلغى الحجوزات غير المدفوعة بعد {h}', 'Unpaid bookings are cancelled after {h}'],
   'rate_lesson': ['قيّم الدرس', 'Rate lesson'],
   'rated': ['تم التقييم', 'Rated'],
   'book_again': ['احجز مجدداً', 'Book again'],
@@ -335,7 +336,8 @@ const Map<String, List<String>> _strings = {
   'available_toggle': ['أنا متاح الآن', "I'm available now"],
   'available_on': ['ستصلك طلبات المساعدة الفورية', 'You will receive live help requests'],
   'available_off': ['لن تصلك طلبات فورية', 'You will not receive live requests'],
-  'dnd': ['عدم الإزعاج', 'Do not disturb'],
+  // Build 83: says what it does (the tutor did not know calls were silenced)
+  'dnd': ['عدم الإزعاج (تُسكت المكالمات والإشعارات وتظهر المكالمات الفائتة)', 'Do not disturb (calls and notifications are silenced; missed calls are listed)'],
   'dnd_for': ['لمدة', 'for'],
   'stat_earnings': ['أرباح الشهر', 'This month'],
   'stat_hours': ['ساعات التدريس', 'Hours taught'],
@@ -464,7 +466,6 @@ const Map<String, List<String>> _strings = {
   'password_6': ['كلمة المرور (6 أحرف على الأقل)', 'Password (at least 6 characters)'],
   'email_create_t': ['إنشاء حساب بالبريد', 'Create an account with email'],
   'email_signin_t': ['الدخول بالبريد', 'Sign in with email'],
-  'email_sub': ['للتجربة قبل تفعيل رموز واتساب/SMS', 'Handy for testing before WhatsApp / SMS codes are switched on'],
   'create_account': ['إنشاء الحساب', 'Create account'],
   'sign_in': ['دخول', 'Sign in'],
   'email_have_account': ['لدي حساب — دخول', 'I already have an account — sign in'],
@@ -592,6 +593,18 @@ String trOf(String key, String lang) {
   if (v == null) return key;
   return lang == 'ar' ? v[0] : v[1];
 }
+
+/// Build 83: "6 ساعات" / "6 hours" with the Arabic count words right (1 ساعة, 2 ساعتين, 3–10 ساعات, 11+ ساعة).
+String hoursText(int h, bool ar) {
+  if (!ar) return h == 1 ? '1 hour' : '$h hours';
+  if (h == 1) return 'ساعة واحدة';
+  if (h == 2) return 'ساعتين';
+  if (h >= 3 && h <= 10) return '$h ساعات';
+  return '$h ساعة';
+}
+
+/// A text with {h} (the unpaid hold) filled in.
+String holdText(String text, int hours, bool ar) => text.replaceAll('{h}', hoursText(hours, ar));
 
 extension Tr on BuildContext {
   bool get isAr => Localizations.localeOf(this).languageCode == 'ar';

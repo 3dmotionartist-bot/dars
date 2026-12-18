@@ -70,7 +70,10 @@ Deno.serve((req) =>
     },
     prefs: async (uid) => {
       const { data } = await db.from("notification_prefs").select("messages, calls, reminders").eq("user_id", uid).maybeSingle();
-      return { messages: data?.messages ?? true, calls: data?.calls ?? true, reminders: data?.reminders ?? true } as Prefs;
+      // Build 83: a tutor's "Do not disturb" also stops calls (they arrive as a quiet missed call).
+      const { data: tp } = await db.from("tutor_profiles").select("dnd_until").eq("user_id", uid).maybeSingle();
+      const dnd = !!tp?.dnd_until && Date.parse(tp.dnd_until as string) > Date.now();
+      return { messages: data?.messages ?? true, calls: data?.calls ?? true, reminders: data?.reminders ?? true, dnd } as Prefs;
     },
     send: async (message) => {
       if (!sa.project_id) return { status: 503, body: { error: { message: "FCM_SERVICE_ACCOUNT is not set" } } };

@@ -8,6 +8,25 @@ import '../../room/participation.dart' show AudioLevelReader;
 import '../../services/media_choice.dart';
 import '../../theme.dart';
 
+/// Build 83: the front camera was listed twice in the camera check. Keeps the first of devices that are the same:
+/// the same id, the same name (ids that differ only by group, "Default - " / "Communications - " copies on a
+/// computer), or a phone camera with the same plain name ("Camera 1, Facing front" and "Camera 3, Facing front"
+/// are both "Front camera").
+List<MediaDeviceInfo> uniqueDevices(List<MediaDeviceInfo> list, {required bool camera}) {
+  final ids = <String>{}, names = <String>{};
+  final out = <MediaDeviceInfo>[];
+  for (final (i, d) in list.indexed) {
+    final label = d.label.trim().replaceFirst(RegExp(r'^(default|communications)\s*-\s*', caseSensitive: false), '').toLowerCase();
+    final plain = label.isEmpty ? '' : friendlyDeviceName(d.label, i, ar: false, camera: camera).toLowerCase();
+    if (d.deviceId.isNotEmpty && ids.contains(d.deviceId)) continue;
+    if (label.isNotEmpty && (names.contains(label) || names.contains(plain))) continue;
+    if (d.deviceId.isNotEmpty) ids.add(d.deviceId);
+    if (label.isNotEmpty) names..add(label)..add(plain);
+    out.add(d);
+  }
+  return out;
+}
+
 /// Batch 4 (12.5): check the camera and the microphone before a lesson: a preview, a level bar that moves when
 /// you speak, which camera and microphone to use, and "join with the camera off". Saved on this device and used
 /// by the next call or lesson.
@@ -71,8 +90,8 @@ class _DeviceCheckScreenState extends State<DeviceCheckScreen> {
     _view.srcObject = _stream;
     try {
       final all = await navigator.mediaDevices.enumerateDevices();
-      _cams = all.where((d) => d.kind == 'videoinput').toList();
-      _mics = all.where((d) => d.kind == 'audioinput').toList();
+      _cams = uniqueDevices(all.where((d) => d.kind == 'videoinput').toList(), camera: true);
+      _mics = uniqueDevices(all.where((d) => d.kind == 'audioinput').toList(), camera: false);
     } catch (_) {}
     await _startLevels();
     if (mounted) setState(() => _ready = true);

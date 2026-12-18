@@ -83,9 +83,14 @@ String responseText(int minutes, bool ar) {
 
 DateTime _end(Lesson l) => l.start.add(Duration(minutes: l.minutes));
 
+/// Build 83: "How was the lesson?" never opens during a call or lesson room on this device, nor before the
+/// lesson's end time.
+bool mayAskRating(Lesson l, DateTime now, {required bool inCall}) => !inCall && !now.isBefore(_end(l));
+
 /// 6.3: the lesson to ask the student to rate: ended in the last 7 days, not rated, not refunded, and not put off
 /// ("Later") in the last 24 hours. The newest first.
-/// Session 2 (K.1): a lesson in [left] (the student left its room) counts as ended once it started 5 minutes ago.
+/// Build 83: never before the lesson's end time, even when the student left its room early ([left] is kept for
+/// older callers; leaving only makes the prompt look again).
 Lesson? lessonToRate(List<Lesson> lessons, DateTime now, {Map<String, DateTime> later = const {}, Set<String> left = const {}}) {
   Lesson? best;
   for (final l in lessons) {
@@ -93,8 +98,7 @@ Lesson? lessonToRate(List<Lesson> lessons, DateTime now, {Map<String, DateTime> 
     if (l.status != LessonStatus.delivered && l.status != LessonStatus.upcoming) continue;
     if (l.state == 'disputed' || l.state == 'no_show') continue;
     final end = _end(l);
-    final leftEarly = left.contains(l.id) && !now.isBefore(l.start.add(const Duration(minutes: 5)));
-    if ((end.isAfter(now) && !leftEarly) || now.difference(end) > const Duration(days: 7)) continue;
+    if (!mayAskRating(l, now, inCall: false) || now.difference(end) > const Duration(days: 7)) continue;
     final put = later[l.id];
     if (put != null && now.difference(put) < const Duration(hours: 24)) continue;
     if (best == null || end.isAfter(_end(best))) best = l;

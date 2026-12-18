@@ -169,7 +169,12 @@ class _RateLessonSheetState extends State<RateLessonSheet> {
   }
 }
 
+/// Build 83: tells whether a call or lesson room is open on this device now (set by the app state).
+bool Function() rateSheetInCall = () => false;
+
 /// Opens the sheet for [lesson]. [rated] tells whether the stars reached the server.
+/// Build 83: never during a call (it waits until the call on this device has ended) and never before the
+/// lesson's end time (then it does not open; null comes back).
 Future<bool?> showRateLessonSheet(
   BuildContext context, {
   required Lesson lesson,
@@ -179,8 +184,22 @@ Future<bool?> showRateLessonSheet(
   int? initialStars,
   List<String> initialBadges = const [],
   String initialComment = '',
-}) =>
-    showModalBottomSheet<bool>(
+  DateTime Function() now = DateTime.now,
+}) async {
+  while (rateSheetInCall()) {
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (!context.mounted) return null;
+  }
+  if (!context.mounted) return null;
+  if (!mayAskRating(lesson, now(), inCall: false)) {
+    final ar = context.isAr;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      content: Text(ar ? 'يمكنك تقييم الدرس بعد انتهاء وقته.' : 'You can rate the lesson once its time is over.'),
+    ));
+    return null;
+  }
+  return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -195,3 +214,4 @@ Future<bool?> showRateLessonSheet(
         initialComment: initialComment,
       ),
     );
+}
