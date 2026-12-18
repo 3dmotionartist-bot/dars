@@ -27,6 +27,8 @@ object DarsNotify {
     const val REMINDERS = "dars_reminders_v1"
     const val GENERAL = "dars_general_v1"
     const val ONGOING = "dars_ongoing_call_v1"
+    // Build 83: a call stopped by the person's own "Do not disturb" is listed here without sound or vibration.
+    const val MISSED_QUIET = "dars_missed_quiet_v1"
     const val RING_ID = 7001
     private const val GROUP = "dars_chats"
     private const val PREFS = "dars_push"
@@ -56,7 +58,11 @@ object DarsNotify {
         val ongoing = NotificationChannel(ONGOING, "Call in progress", NotificationManager.IMPORTANCE_LOW)
         ongoing.description = "Shown while you are in a call"
         ongoing.setSound(null, null)
-        for (ch in listOf(calls, messages, reminders, general, ongoing)) m.createNotificationChannel(ch)
+        val quiet = NotificationChannel(MISSED_QUIET, "Missed calls (Do not disturb)", NotificationManager.IMPORTANCE_LOW)
+        quiet.description = "Calls that came while Do not disturb was on (no sound)"
+        quiet.setSound(null, null)
+        quiet.enableVibration(false)
+        for (ch in listOf(calls, messages, reminders, general, ongoing, quiet)) m.createNotificationChannel(ch)
     }
 
     @Suppress("DEPRECATION")
@@ -211,15 +217,22 @@ object DarsNotify {
         }
     }
 
-    fun missedCall(c: Context, title: String, body: String, conversationId: String) {
+    /** [silent]: the call came while the person's own "Do not disturb" was on (Build 83): no sound, no vibration. */
+    @Suppress("DEPRECATION")
+    fun missedCall(c: Context, title: String, body: String, conversationId: String, silent: Boolean = false) {
         createChannels(c)
-        val b = builder(c, MESSAGES)
+        val b = builder(c, if (silent) MISSED_QUIET else MESSAGES)
             .setSmallIcon(android.R.drawable.sym_call_missed)
             .setContentTitle(title)
             .setContentText(body)
             .setContentIntent(openApp(c, 5, false, mapOf("dars_open" to "chat", "conversation_id" to conversationId)))
             .setAutoCancel(true)
         if (Build.VERSION.SDK_INT >= 30) b.setCategory(Notification.CATEGORY_MISSED_CALL)
+        if (silent) {
+            b.setPriority(Notification.PRIORITY_LOW).setOnlyAlertOnce(true)
+            b.setSound(null)
+            b.setVibrate(null)
+        }
         manager(c).notify(9000 + (conversationId.hashCode() and 0x3ff), b.build())
     }
 

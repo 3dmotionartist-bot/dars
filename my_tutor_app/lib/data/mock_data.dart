@@ -288,7 +288,7 @@ class MockData {
   }
 
   static List<Lesson> studentLessons() => [
-        Lesson(id: 'L1001', tutor: tutor('t1'), studentName: const L('أنت', 'You'), subject: const L('رياضيات - تفاضل', 'Math - Calculus'), start: _at(0, 19), minutes: 50, online: true, status: LessonStatus.upcoming, price: 15, link: 'https://meet.dars.app/L1001'),
+        Lesson(id: 'L1001', tutor: tutor('t1'), studentName: const L('أنت', 'You'), subject: const L('رياضيات - تفاضل', 'Math - Calculus'), start: _at(0, 19), minutes: 50, online: true, status: LessonStatus.upcoming, price: 15),
         Lesson(id: 'L1002', tutor: tutor('t2'), studentName: const L('أنت', 'You'), subject: const L('IELTS - كتابة', 'IELTS - Writing'), start: _at(2, 17, 30), minutes: 50, online: true, status: LessonStatus.upcoming, price: 18),
         Lesson(id: 'L1003', tutor: tutor('t3'), studentName: const L('أنت', 'You'), subject: const L('كيمياء عضوية', 'Organic chemistry'), start: _at(4, 16), minutes: 100, online: true, status: LessonStatus.pending, price: 44),
         Lesson(id: 'L0991', tutor: tutor('t1'), studentName: const L('أنت', 'You'), subject: const L('فيزياء - كهرباء', 'Physics - Electricity'), start: _at(-3, 18), minutes: 50, online: true, status: LessonStatus.delivered, price: 15),
@@ -298,7 +298,7 @@ class MockData {
 
   static List<Lesson> tutorLessons() => [
         Lesson(id: 'L2001', tutor: tutor('t1'), studentName: const L('ليان محمد', 'Layan Mohammad'), subject: const L('رياضيات - تفاضل', 'Math - Calculus'), start: _at(0, 19), minutes: 50, online: true, status: LessonStatus.upcoming, price: 15),
-        Lesson(id: 'L2002', tutor: tutor('t1'), studentName: const L('أحمد سليمان', 'Ahmad Suleiman'), subject: const L('فيزياء ثانوي', 'HS physics'), start: _at(1, 18), minutes: 50, online: true, status: LessonStatus.upcoming, price: 15, link: 'https://meet.dars.app/L2002'),
+        Lesson(id: 'L2002', tutor: tutor('t1'), studentName: const L('أحمد سليمان', 'Ahmad Suleiman'), subject: const L('فيزياء ثانوي', 'HS physics'), start: _at(1, 18), minutes: 50, online: true, status: LessonStatus.upcoming, price: 15),
         Lesson(id: 'L2003', tutor: tutor('t1'), studentName: const L('يوسف (ابن أم يوسف)', 'Yousef (Um Yousef\'s son)'), subject: const L('جبر', 'Algebra'), start: _at(1, 20), minutes: 100, online: false, status: LessonStatus.upcoming, price: 30),
         Lesson(id: 'L1990', tutor: tutor('t1'), studentName: const L('سارة علي', 'Sara Ali'), subject: const L('قدرات - كمي', 'Aptitude - Quant'), start: _at(-1, 17), minutes: 50, online: true, status: LessonStatus.delivered, price: 15),
       ];

@@ -746,6 +746,9 @@ class _ChatScreenState extends State<ChatScreen> {
               ]);
             }),
           ),
+          // Build 83 (chat remark d): the person who blocked someone saw no sign of it in the chat.
+          if (app.live && (c.counterpartId ?? '').isNotEmpty && app.isBlocked(c.counterpartId!))
+            BlockedBanner(onUnblock: () => app.setBlocked(c.counterpartId!, false)),
           if (_replying != null)
             Container(
               key: const Key('reply-bar'),
@@ -1254,5 +1257,38 @@ class _QuoteText extends StatelessWidget {
       Text(who, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12)),
       Text(what, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.withOpacity(0.85), fontSize: 12.5)),
     ]);
+  }
+}
+
+/// Build 83 (chat remark d): the person who blocked someone saw no sign of it in the chat. A line over the box
+/// where you write says so, with "Unblock".
+class BlockedBanner extends StatelessWidget {
+  const BlockedBanner({super.key, required this.onUnblock});
+  final VoidCallback onUnblock;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = context.isAr;
+    return Container(
+      key: const Key('chat-blocked-banner'),
+      width: double.infinity,
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 8, 8),
+      decoration: const BoxDecoration(color: AppColors.dangerSoft, border: Border(top: BorderSide(color: AppColors.line))),
+      child: Row(children: [
+        const Icon(Icons.block_rounded, color: AppColors.danger, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            ar ? 'لقد حظرت هذا الشخص. لا رسائل ولا مكالمات بينكما.' : 'You blocked this person. No messages or calls between you.',
+            style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+        ),
+        TextButton(
+          key: const Key('chat-unblock'),
+          onPressed: onUnblock,
+          child: Text(ar ? 'إلغاء الحظر' : 'Unblock'),
+        ),
+      ]),
+    );
   }
 }

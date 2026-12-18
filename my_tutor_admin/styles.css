@@ -166,6 +166,7 @@ td.actions .btn + .btn { margin-inline-start: 6px; }
 .field { display: grid; gap: 4px; }
 .field label { font-weight: 700; font-size: 13px; }
 .field small { color: var(--text-3); }
+.field small.last-change { font-size: 12px; opacity: .85; } /* Build 83: "Last change: name · time" under every setting */
 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: middle; margin-inline-end: 6px; }
 
 /* login */

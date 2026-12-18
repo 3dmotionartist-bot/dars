@@ -148,6 +148,8 @@ class Lesson {
   bool awaitingTutor;
   /// Session 1 (2): when the request lapses on its own (the money then goes back to the student).
   final DateTime? approvalDeadline;
+  /// Build 83: why the tutor declined or cancelled it ('' = no reason given), shown to the student.
+  final String cancelReason;
 
   Lesson({
     required this.id,
@@ -173,6 +175,7 @@ class Lesson {
     this.rescheduleCount = 0,
     this.awaitingTutor = false,
     this.approvalDeadline,
+    this.cancelReason = '',
   });
 }
 
@@ -258,6 +261,8 @@ class HoursPackage {
   final bool active;
   final double price;
   final String? remoteId; // backend package id
+  /// Build 83: the subject the package was bought for ('' = an older package: the tutor's first subject).
+  final String subjectId;
 
   HoursPackage({
     required this.id,
@@ -268,6 +273,7 @@ class HoursPackage {
     required this.active,
     required this.price,
     this.remoteId,
+    this.subjectId = '',
   });
 
   double get remaining => totalHours - usedHours;
@@ -506,4 +512,12 @@ class TransferInfo {
   final String payTo; // account / wallet number
   final String reference; // e.g. D-7KQ2MX
   const TransferInfo({required this.paymentId, required this.amount, required this.method, required this.payTo, required this.reference});
+}
+
+/// Build 83: the subject a lesson booked from [p] is for: the package's own subject, or (an older package
+/// bought without one) the tutor's first subject. Null for a placeholder tutor whose subjects are unknown.
+String? packageSubject(HoursPackage p) {
+  if (p.subjectId.isNotEmpty) return p.subjectId;
+  if (p.tutor.stub || p.tutor.subjectIds.isEmpty) return null;
+  return p.tutor.subjectIds.first;
 }

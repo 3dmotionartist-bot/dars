@@ -40,7 +40,8 @@ void main() {
     final before = AppFont.family;
     AppFont.family = 'Tajawal';
     expect(AppFont.fallback, ['IBMPlexSansArabic']);
-    expect(buildTheme().textTheme.bodyMedium?.fontFamilyFallback, ['IBMPlexSansArabic']);
+    // Build 83: the colour emoji fonts come after it.
+    expect(buildTheme().textTheme.bodyMedium?.fontFamilyFallback, ['IBMPlexSansArabic', ...emojiFontFallback]);
     AppFont.family = 'IBMPlexSansArabic';
     expect(AppFont.fallback, ['Tajawal']);
     AppFont.family = before;

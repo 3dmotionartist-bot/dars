@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,6 +10,7 @@ import 'package:video_player/video_player.dart';
 
 import '../data/models.dart';
 import '../l10n.dart';
+import '../screens/shared/chat_logic.dart' show mediaFileName, mediaMime;
 import '../services/media_bridge.dart';
 import '../services/platform_caps.dart';
 import '../state/app_state.dart';
@@ -16,6 +18,24 @@ import '../theme.dart';
 import 'common.dart';
 
 String _clock(int secs) => '${secs ~/ 60}:${two(secs % 60)}';
+
+/// Build 83 (chat remark b): the Windows app has no audio or video player of its own yet (video_player has no
+/// Windows part). Voice notes and videos opened in the browser (Chrome); now they are downloaded and opened in
+/// the computer's own player, like chat documents. The link is opened only when that fails.
+Future<bool> openInComputerPlayer(String url, String fileName) async {
+  var ok = false;
+  try {
+    ok = await openDocument(url, fileName, mediaMime(fileName));
+  } catch (_) {
+    ok = false;
+  }
+  if (ok) return true;
+  try {
+    return await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (_) {
+    return false;
+  }
+}
 
 /// Voice note in a chat bubble: tap to play / stop, tap or drag the bars to jump, 1× / 1.5× / 2×.
 class VoiceNote extends StatefulWidget {
@@ -59,10 +79,13 @@ class _VoiceNoteState extends State<VoiceNote> {
     _playing?._stop();
     setState(() => _busy = true);
     final url = await context.read<AppState>().mediaUrl(widget.m.url);
-    // Round W: the Windows app has no audio player yet: the computer's own player opens the voice note.
+    // Round W: the Windows app has no audio player yet: the computer's own player opens the voice note
+    // (Build 83: from a downloaded copy, not in the browser).
     if (!Caps.inAppMedia && url.isNotEmpty) {
-      if (mounted) setState(() => _busy = false);
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      final ok = await openInComputerPlayer(url, mediaFileName(voice: true, stored: widget.m.url, id: widget.m.remoteId));
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (!ok) toast(context, context.isAr ? 'تعذّر تشغيل الرسالة الصوتية' : 'Could not play this voice note', icon: Icons.error_outline);
       return;
     }
     final ms = url.isEmpty ? -1 : await MediaBridge.play(url);
@@ -346,13 +369,47 @@ class _ChatImageState extends State<ChatImage> {
   }
 }
 
+/// Build 83 (chat remark c): keys that close a full-screen photo or video on a computer (Esc, the mouse's or
+/// keyboard's Back key).
+bool closesViewer(LogicalKeyboardKey key) =>
+    key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.browserBack || key == LogicalKeyboardKey.goBack;
+
+/// Wraps a full-screen viewer so Esc / Back close it.
+class ViewerKeys extends StatelessWidget {
+  const ViewerKeys({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Focus(
+        autofocus: true,
+        onKeyEvent: (_, e) {
+          if (e is KeyDownEvent && closesViewer(e.logicalKey)) {
+            Navigator.of(context).maybePop();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: child,
+      );
+}
+
 class PhotoViewer extends StatelessWidget {
   final Message m;
   const PhotoViewer({super.key, required this.m});
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ViewerKeys(
+      child: Scaffold(
         backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          automaticallyImplyLeading: false,
+          leading: IconButton(
+            key: const Key('photo-close'),
+            tooltip: context.isAr ? 'إغلاق (Esc)' : 'Close (Esc)',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.close_rounded),
+          ),
+        ),
         body: Center(
           child: InteractiveViewer(
             maxScale: 5,
@@ -364,7 +421,7 @@ class PhotoViewer extends StatelessWidget {
                   ),
           ),
         ),
-      );
+      ));
 }
 
 /// Video in a chat bubble (tap to play inside the app).
@@ -375,7 +432,9 @@ class ChatVideo extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
         onTap: m.url.isEmpty
             ? null
-            : () => Navigator.push(context, MaterialPageRoute(builder: (_) => VideoPlayerScreen(stored: m.url, title: m.text))),
+            : () => Caps.inAppMedia
+                ? Navigator.push(context, MaterialPageRoute(builder: (_) => VideoPlayerScreen(stored: m.url, title: m.text)))
+                : _openOnComputer(context, m),
         child: Container(
           width: 220,
           height: 140,
@@ -398,6 +457,15 @@ class ChatVideo extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// Build 83: the Windows app opens a chat video in the computer's own player (downloaded first, not in Chrome).
+Future<void> _openOnComputer(BuildContext context, Message m) async {
+  final ar = context.isAr;
+  toast(context, ar ? 'جارٍ فتح الفيديو…' : 'Opening the video…', icon: Icons.movie_rounded);
+  final url = await context.read<AppState>().mediaUrl(m.url);
+  final ok = url.isNotEmpty && await openInComputerPlayer(url, mediaFileName(voice: false, stored: m.url, id: m.remoteId));
+  if (!ok && context.mounted) toast(context, ar ? 'تعذّر تشغيل الفيديو' : 'Could not play this video', icon: Icons.error_outline);
 }
 
 /// Plays a video inside the app. [stored] is "<bucket>/<path>" or a full https link.
@@ -427,7 +495,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     }
     // Round W: no video player inside the Windows app yet: the computer's own player opens the video.
     if (!Caps.inAppMedia) {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      await openInComputerPlayer(url, mediaFileName(voice: false, stored: widget.stored));
       if (mounted) Navigator.of(context).pop();
       return;
     }
@@ -455,7 +523,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     final c = _c;
-    return Scaffold(
+    return ViewerKeys(
+        child: Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(widget.title, style: const TextStyle(fontSize: 15))),
       body: Center(
@@ -478,6 +547,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                     ]),
                   ]),
       ),
-    );
+    ));
   }
 }

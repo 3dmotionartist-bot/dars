@@ -55,7 +55,7 @@ ok(/addEventListener\("visibilitychange"[\s\S]{0,200}FRESH\.includes\(n\)\)\) lo
 ok(M.usdToSyp(M.sypToUsd(10000, 150), 150) === 10000 && M.usdToSyp(M.sypToUsd(-10000, 150), 150) === -10000
   && M.usdToSyp(M.sypToUsd(9999, 150) + M.sypToUsd(1, 150), 150) === 10000,
   "Batch 3-fix2: +10,000 SYP typed is stored and shown as 10,000 (and −10,000 as −10,000), never 10,001");
-ok(/students: \["students", "levels", "deletions", "agechanges", "settings"\]/.test(app) && /if \(S\.data\.settings === undefined\)/.test(app),
+ok(/students: \["students", "levels", "deletions", "agechanges", "settings"(, "packages")?\]/.test(app) && /if \(S\.data\.settings === undefined\)/.test(app),
   "…the Students page loads the dollar rate, so the balance box is always in pounds (test 1b: it asked for dollars)");
 ok(/amountValue: sypRate\(\) > 0 \? sypOf\(r\.amount\)/.test(app) && /const got = amt == null \? null : M\.sypToUsd\(amt, sypRate\(\)\)/.test(app),
   "…a top-up confirmed in pounds uses the same exact conversion (no cents)");
@@ -117,6 +117,48 @@ ok((app.match(/secret_replace: "/g) || []).length === 2, "…with Arabic and Eng
   // render check: the value never appears in the settings HTML
   const m = app.match(/const input = kind === "secret"\n\s*\? (`[\s\S]*?`)\n\s*\+ (`[\s\S]*?`)\n\s*\+ (`[\s\S]*?`)\n/);
   ok(m && !/\$\{[^}]*\bv\b(?!\s*\?)[^}]*\}/.test(m[2]) && !m.slice(1).join("").includes("esc(v"), "…the HTML for it never uses the stored value");
+}
+// Build 83 (17 Dec): every setting shows its last change; labels in both languages; payment deadline; packages; refund box
+{
+  const i18n = new Function("return " + app.match(/const I18N = (\{[\s\S]*?\n  \});\n/)[1])();
+  const settings = new Function("return " + app.match(/const SETTINGS = (\[[\s\S]*?\n  \]);\n/)[1])();
+  const missing = [];
+  for (const [key, label, , help] of settings) {
+    for (const lang of ["ar", "en"]) {
+      if (typeof i18n[lang][label] !== "string" || !i18n[lang][label]) missing.push(lang + ":" + label + " (" + key + ")");
+      if (typeof i18n[lang][help || label + "_h"] !== "string") missing.push(lang + ":" + (help || label + "_h") + " (" + key + ")");
+    }
+  }
+  ok(settings.length > 30 && !missing.length, "Build 83 (10.2): every setting has its label and help in Arabic and English" + (missing.length ? " — missing " + missing.join(", ") : ""));
+  ok(/const helpText = \(key\) => \(key in I18N\[S\.lang\]/.test(app) && /const h = helpText\(help \|\| label \+ "_h"\)/.test(app) && !/t\(label \+ "_h"\)/.test(app),
+    "…and a missing help line is left out, never shown as a raw name (s_top_up_min_h)");
+  ok(/rpc\("admin_settings_last_changes"\)/.test(app) && /config: \["settings", "settings_changes", "curricula"\]/.test(app)
+    && /\$\{lastChange\(key, kind\)\}<\/div>`;/.test(app) && (app.match(/never_changed: "/g) || []).length === 2,
+    "…every setting shows «Last change: name · time» from one call (admin_settings_last_changes)");
+  ok(/if \(v == null \|\| kind === "secret"/.test(app), "…a secret's value is never shown in its last change");
+  ok(/\["unpaid_hold_hours", "s_unpaid_hold", "int", "s_unpaid_hold_h"\]/.test(app) && /\["pending_payment_hours", "s_pending", "int"\]/.test(app)
+    && /s_pending: "Top-up receipt window \(hours\)"/.test(app),
+    "Build 83 (3.5): the booking payment deadline edits unpaid_hold_hours; pending_payment_hours is labelled as the top-up window it is");
+  ok(/packages: \(\) => sb\.rpc\("admin_packages", \{\}\)/.test(app) && /rpc\("admin_refund_package", \{ p_package: id, p_note: note \|\| null, p_refund: refund \}\)/.test(app)
+    && /case "pk-refund":/.test(app) && /\$\{packagesPanel\(\)\}/.test(app) && (app.match(/pk_refund_info: "/g) || []).length === 2,
+    "Build 83 (3a): Students page lists packages with Refund / remove and a box that shows what goes back");
+  ok(/rpc\("admin_lesson_refund_preview", \{ p_lesson: id \}\)/.test(app) && /esc\(t\("lesson_n"\)\)\}\$\{esc\(num/.test(app) && /\$\{money\(amt\)\}/.test(app),
+    "Build 83 (3b): the lesson refund box shows «Lesson #N» and the amount in pounds with dollars");
+  ok(/data-act="report-chat"/.test(app) && /case "report-chat": go\("chats"\); openChat\(id\)/.test(app),
+    "Build 83 (3c): a chat report has Open chat, which opens it on the Chats page");
+  ok(/"Tutor did not show up": "المدرس لم يحضر"/.test(app) && /esc\(reasonText\(r\.reason\)\)/.test(app),
+    "Build 83 (3d): the fixed dispute reasons show in Arabic on the Arabic dashboard");
+  const lessonsScreen = readFileSync(new URL("../my_tutor_app/lib/screens/student/lessons_screen.dart", here), "utf8");
+  const sent = [...lessonsScreen.matchAll(/disputeLesson\(l, '([^']+)'\)/g)].map((m) => m[1]);
+  ok(sent.length >= 3 && sent.every((r) => app.includes(JSON.stringify(r) + ": ")), "…every reason the app sends has its Arabic (" + sent.length + ")");
+  ok(/tutor_cancels: by\[r\.user_id\]/.test(app) && (app.match(/tutor_cancels: "/g) || []).length === 2,
+    "Build 83 (3e): the tutor list and page show «Cancelled by tutor (180 days)» when the number is there");
+  const vm = await import("node:vm"); const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(readFileSync(new URL("demo-data.js", here), "utf8"), ctx);
+  const D = ctx.window.DARS_DEMO;
+  ok(D.packages.some((p) => p.status === "active") && D.settings_changes.length && D.tutors.some((x) => x.tutor_cancels > 0)
+    && D.reports.some((r) => r.target_type === "conversation" && D.conversations.some((c) => c.id === r.target_id)) && D.settings.unpaid_hold_hours === 6,
+    "…and the demo shows packages, settings history, tutor cancellations and a chat report that opens");
 }
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");

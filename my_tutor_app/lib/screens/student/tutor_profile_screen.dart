@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:provider/provider.dart';
 
 import '../../data/mock_data.dart';
@@ -212,7 +213,8 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
       Text(t.about.of(context), maxLines: _more ? null : 4, overflow: _more ? null : TextOverflow.ellipsis, style: const TextStyle(height: 1.7, color: AppColors.text2)),
       TextButton(onPressed: () => setState(() => _more = !_more), child: Text(context.tr(_more ? 'read_less' : 'read_more'))),
       const Divider(),
-      _kv(Icons.public_rounded, context.tr('country'), t.country.of(context)),
+      // Build 83: no empty "Country" row when the tutor gave none
+      if (t.country.of(context).trim().isNotEmpty) _kv(Icons.public_rounded, context.tr('country'), t.country.of(context)),
       _kv(Icons.workspace_premium_outlined, context.tr('experience'), '${t.years} ${context.tr('years_exp')}'),
       _kv(Icons.translate_rounded, context.tr('speaks'), t.languages.map((e) => e.of(context)).join('، ')),
       _kv(Icons.laptop_mac_rounded, context.tr('teaching_mode'),
@@ -451,7 +453,17 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
             onPressed: () => app.toggleFavorite(t.id),
             icon: Icon(app.favorites.contains(t.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: app.favorites.contains(t.id) ? AppColors.danger : null),
           ),
-          IconButton(onPressed: () => toast(context, 'dars.app/t/${t.id}', icon: Icons.link_rounded), icon: const Icon(Icons.ios_share_rounded)),
+          // Build 83: "Share" only showed a made-up link; there is no public tutor page yet, so the
+          // button copies the tutor's name, subjects and price as text, and says so.
+          IconButton(
+            key: const Key('copy-tutor'),
+            tooltip: context.isAr ? 'نسخ بيانات المدرّس' : "Copy the tutor's details",
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: tutorShareText(t, context.isAr)));
+              toast(context, context.isAr ? 'نُسخت بيانات المدرّس كنص' : "The tutor's details are copied as text", icon: Icons.copy_rounded);
+            },
+            icon: const Icon(Icons.copy_rounded),
+          ),
         ],
       ),
       body: MaxWidth(
@@ -620,4 +632,15 @@ class TutorExtrasView extends StatelessWidget {
   }
 
   static String _n(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+}
+
+/// Build 83: what "Copy" puts on the clipboard for a tutor: name, subjects and price, as plain text (no link:
+/// there is no public tutor page yet).
+String tutorShareText(Tutor t, bool ar) {
+  final subjects = t.subjectIds.map((id) => ar ? MockData.subject(id).name.ar : MockData.subject(id).name.en).join(ar ? '، ' : ', ');
+  final name = ar ? t.name.ar : t.name.en;
+  final price = money(t.priceForMe);
+  return ar
+      ? '$name — مدرّس على تطبيق درس\n$subjects\n$price للساعة'
+      : '$name — tutor on the Dars app\n$subjects\n$price per hour';
 }

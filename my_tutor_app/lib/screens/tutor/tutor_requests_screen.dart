@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../widgets/busy_button.dart';
 import '../../widgets/common.dart';
 import '../shared/chat_screen.dart';
 
@@ -47,7 +48,8 @@ class _TutorRequestsScreenState extends State<TutorRequestsScreen> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: Row(children: [
               Expanded(child: Text(context.tr('incoming_requests'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
-              Switch(value: app.tutorAvailable, activeColor: AppColors.primary, onChanged: app.setAvailable),
+              // Build 83: a spinner while the server saves it (it moved only seconds later, with no sign)
+              BusySwitch(value: app.tutorAvailable, busy: app.isBusy('available'), activeColor: AppColors.primary, onChanged: app.setAvailable),
             ]),
           ),
           Expanded(
@@ -101,7 +103,9 @@ class _TutorRequestsScreenState extends State<TutorRequestsScreen> {
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
-              child: OutlinedButton(
+              child: BusyButton.outlined(
+                key: Key('decline-live-${r.id}'),
+                busy: app.isBusy('live:${r.id}'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46), foregroundColor: AppColors.danger, side: const BorderSide(color: AppColors.line)),
                 onPressed: () => app.declineRequest(r),
                 child: Text(context.tr('decline')),
@@ -110,14 +114,18 @@ class _TutorRequestsScreenState extends State<TutorRequestsScreen> {
             const SizedBox(width: 10),
             Expanded(
               flex: 2,
-              child: ElevatedButton.icon(
+              // Build 83: waits while a "Decline" of the same request is being sent.
+              child: BusyButton(
+                key: Key('accept-live-${r.id}'),
+                busy: app.isBusy('live:${r.id}'),
                 style: ElevatedButton.styleFrom(minimumSize: const Size(0, 46)),
                 onPressed: () {
                   final c = app.acceptRequest(r, context.tr('accepted_msg'));
                   Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversation: c)));
+                  return null;
                 },
-                icon: const Icon(Icons.check_rounded),
-                label: Text(context.tr('accept')),
+                icon: Icons.check_rounded,
+                child: Text(context.tr('accept')),
               ),
             ),
           ]),

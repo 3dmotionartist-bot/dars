@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kPrimaryMouseButton;
 import 'package:flutter/material.dart';
 
 import '../../l10n.dart';
+import '../../services/desktop_rules.dart' show actOnPointerDown;
+import '../../services/platform_caps.dart';
 import '../../theme.dart';
 
 /// Full-screen "incoming call" page (shown while the phone rings).
@@ -31,17 +34,21 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
   Timer? _timeout;
   bool _done = false;
 
+  /// Build 83: which button was pressed ('answer' / 'decline'), shown busy at once until the screen closes.
+  String _pressed = '';
+
   @override
   void initState() {
     super.initState();
     _timeout = Timer(const Duration(seconds: 45), () => _finish(widget.onTimeout ?? widget.onDecline));
   }
 
-  void _finish(VoidCallback action) {
+  void _finish(VoidCallback action, {String pressed = ''}) {
     debugPrint('[dars-ring] incoming-call screen: button / timeout (done=$_done)');
     if (_done) return;
     _done = true;
     _timeout?.cancel();
+    if (pressed.isNotEmpty && mounted) setState(() => _pressed = pressed);
     action();
     // Batch 3-fix2 (test 1b: «رد» did nothing): whatever the app did with the tap, this screen never stays
     // on top after it — a ringing screen the app had lost track of used to keep showing with dead buttons.
@@ -122,14 +129,16 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
                       color: AppColors.danger,
                       icon: Icons.call_end_rounded,
                       label: context.tr('decline'),
-                      onTap: () => _finish(widget.onDecline),
+                      busy: _pressed == 'decline',
+                      onTap: () => _finish(widget.onDecline, pressed: 'decline'),
                     ),
                     _RoundButton(
                       key: const Key('call-answer'),
                       color: AppColors.success,
                       icon: widget.video ? Icons.videocam_rounded : Icons.call_rounded,
                       label: context.tr('answer'),
-                      onTap: () => _finish(widget.onAccept),
+                      busy: _pressed == 'answer',
+                      onTap: () => _finish(widget.onAccept, pressed: 'answer'),
                     ),
                   ],
                 ),
@@ -183,7 +192,8 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
                   icon: Icons.call_end_rounded,
                   label: context.tr('decline'),
                   size: 58,
-                  onTap: () => _finish(widget.onDecline),
+                  busy: _pressed == 'decline',
+                  onTap: () => _finish(widget.onDecline, pressed: 'decline'),
                 ),
                 _RoundButton(
                   key: const Key('call-answer'),
@@ -191,7 +201,8 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
                   icon: widget.video ? Icons.videocam_rounded : Icons.call_rounded,
                   label: context.tr('answer'),
                   size: 58,
-                  onTap: () => _finish(widget.onAccept),
+                  busy: _pressed == 'answer',
+                  onTap: () => _finish(widget.onAccept, pressed: 'answer'),
                 ),
               ],
             ),
@@ -201,32 +212,48 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({super.key, required this.color, required this.icon, required this.label, required this.onTap, this.size = 74});
+  const _RoundButton({super.key, required this.color, required this.icon, required this.label, required this.onTap, this.size = 74, this.busy = false});
   final Color color;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final double size;
+  final bool busy;
 
   // Batch 3-fix2: the whole button with its label answers a tap (a bigger target than the circle alone).
+  // Build 83 (Windows corner window: the first press of Answer did nothing): on the computer the button acts on
+  // the press itself (a raw pointer-down, outside the gesture arena), so a release lost while the window
+  // became active can't swallow it; the tap still works as before. The screen acts only once (_finish).
   @override
-  Widget build(BuildContext context) => GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Material(
-            color: color,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox(width: size, height: size, child: Icon(icon, color: Colors.white, size: size * 0.46)),
+  Widget build(BuildContext context) {
+    final button = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Material(
+              color: color,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: SizedBox(
+                  width: size,
+                  height: size,
+                  child: busy
+                      ? Padding(padding: EdgeInsets.all(size * 0.3), child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 3))
+                      : Icon(icon, color: Colors.white, size: size * 0.46),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-        ],
-      ));
+            const SizedBox(height: 10),
+            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ],
+        ));
+    if (!actOnPointerDown(desktop: Caps.desktop)) return button;
+    return Listener(behavior: HitTestBehavior.opaque, onPointerDown: (e) {
+      if (e.buttons == 0 || e.buttons == kPrimaryMouseButton) onTap();
+    }, child: button);
+  }
 }

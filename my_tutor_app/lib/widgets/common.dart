@@ -40,6 +40,10 @@ String moneyMain(num v) => Money.syp ? '${_grouped(sypOf(v))} ${Money.arabic ? '
 /// The price as shown everywhere: pounds with the dollar amount small after it ("125,000 ل.س ($10)").
 String money(num v) => Money.syp ? '${moneyMain(v)} (${usd(v)})' : usd(v);
 
+/// Build 83: an amount inside a sentence or after a label, without brackets inside brackets:
+/// "20,050 ل.س (≈ $133.67)" (it showed "(20,050 ل.س ($133.67))").
+String moneyApprox(num v) => Money.syp ? '${moneyMain(v)} (≈ ${usd(v)})' : usd(v);
+
 /// Round G polish: "1–5", "3-4" or "10/12" never split across two lines (the line used to break after the dash).
 String keepRangesTogether(String s) =>
     s.replaceAllMapped(RegExp(r'([0-9\u0660-\u0669])\s?([–\-/])\s?(?=[0-9\u0660-\u0669])'), (m) => '${m[1]}\u2060${m[2]}\u2060');
@@ -455,11 +459,13 @@ class ChoiceTile extends StatelessWidget {
   final Color color;
   final bool selected;
   final VoidCallback onTap;
-  const ChoiceTile({super.key, required this.title, this.subtitle, this.icon, this.color = AppColors.primary, required this.selected, required this.onTap});
+  /// Build 83: the choice is being saved: a small spinner instead of the tick, and taps wait.
+  final bool busy;
+  const ChoiceTile({super.key, required this.title, this.subtitle, this.icon, this.color = AppColors.primary, required this.selected, required this.onTap, this.busy = false});
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      onTap: onTap,
+      onTap: busy ? null : onTap,
       color: selected ? AppColors.primarySoft : Colors.white,
       borderColor: selected ? AppColors.primary : AppColors.line,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -479,7 +485,10 @@ class ChoiceTile extends StatelessWidget {
             if (subtitle != null) Text(subtitle!, style: const TextStyle(color: AppColors.text2, fontSize: 13)),
           ]),
         ),
-        Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: selected ? AppColors.primary : AppColors.line),
+        if (busy)
+          const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2))
+        else
+          Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: selected ? AppColors.primary : AppColors.line),
       ]),
     );
   }

@@ -194,6 +194,11 @@ class _BookingScreenState extends State<BookingScreen> {
             ),
           const SizedBox(height: 20),
           if (_package) ...[
+            // Build 83: a package is for one subject; it was always booked for the tutor's first subject.
+            if (_t.subjectIds.length > 1) ...[
+              _subjectChips(context, key: const Key('package-subject')),
+              const SizedBox(height: 18),
+            ],
             _label(context.tr('choose_hours')),
             Row(children: [
               for (final h in [4, 8, 12, 20])
@@ -270,17 +275,7 @@ class _BookingScreenState extends State<BookingScreen> {
           const SizedBox(height: 18),
           if (_t.subjectIds.length > 1) ...[
             // Round F: the student picks the subject when the tutor teaches several
-            _label(context.isAr ? 'المادة' : 'Subject'),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final id in _t.subjectIds)
-                ChoiceChip(
-                  label: Text(MockData.subject(id).name.of(context)),
-                  selected: _subjectId == id,
-                  showCheckmark: false,
-                  selectedColor: AppColors.primarySoft,
-                  onSelected: (_) => setState(() => _pickedSubject = id),
-                ),
-            ]),
+            _subjectChips(context),
             const SizedBox(height: 18),
           ],
           _label(context.tr('time')),
@@ -374,7 +369,7 @@ class _BookingScreenState extends State<BookingScreen> {
               if (_package) ...[
                 _line(context.tr('package'), '$_hours ${context.tr('hours')}'),
                 _line(context.tr('package_price'), money(original)),
-                _line(context.tr('discount'), '-$discount%  (-${money(original - subtotal)})', color: AppColors.success),
+                _line(context.tr('discount'), '-$discount% · -${moneyApprox(original - subtotal)}', color: AppColors.success),
               ] else ...[
                 if (start != null) _line(context.tr('date'), '${dayOf(context, start)} · ${timeOf(context, start)}'),
                 _line(context.tr('duration'), '$_minutes ${context.tr('min')}'),
@@ -385,7 +380,7 @@ class _BookingScreenState extends State<BookingScreen> {
               Row(children: [
                 const Icon(Icons.account_balance_wallet_outlined, color: AppColors.primary),
                 const SizedBox(width: 8),
-                Expanded(child: Text('${context.tr('use_balance')} (${money(app.walletBalance)})', style: const TextStyle(fontWeight: FontWeight.w600))),
+                Expanded(child: Text('${context.tr('use_balance')}: ${moneyApprox(app.walletBalance)}', style: const TextStyle(fontWeight: FontWeight.w600))),
                 Switch(value: _useBalance, activeColor: AppColors.primary, onChanged: app.walletBalance > 0 ? (v) => setState(() => _useBalance = v) : null),
               ]),
               const Divider(height: 24),
@@ -417,7 +412,8 @@ class _BookingScreenState extends State<BookingScreen> {
                 const Icon(Icons.verified_rounded, color: AppColors.success),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(bookingPaidText(ar, instant: _t.instantBooking),
+                  // Build 83: a package is active at once; it never waits for the tutor to accept.
+                  child: Text(bookingPaidText(ar, instant: _package || _t.instantBooking),
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ]),
@@ -434,7 +430,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
-                Text(bookingTopUpText(ar, instant: _t.instantBooking),
+                Text(bookingTopUpText(ar, instant: _package || _t.instantBooking),
                     style: const TextStyle(color: AppColors.text2, fontSize: 13.5)),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
@@ -626,6 +622,21 @@ class _BookingScreenState extends State<BookingScreen> {
       ),
     );
   }
+
+  Widget _subjectChips(BuildContext context, {Key? key}) => Column(key: key, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _label(context.isAr ? 'المادة' : 'Subject'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final id in _t.subjectIds)
+            ChoiceChip(
+              key: Key('subject-$id'),
+              label: Text(MockData.subject(id).name.of(context)),
+              selected: _subjectId == id,
+              showCheckmark: false,
+              selectedColor: AppColors.primarySoft,
+              onSelected: (_) => setState(() => _pickedSubject = id),
+            ),
+        ]),
+      ]);
 
   Widget _label(String s) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)));
 

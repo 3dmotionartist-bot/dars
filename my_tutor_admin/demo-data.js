@@ -45,6 +45,8 @@
     rejection_reason: t[8] === "rejected" ? "يرجى رفع صورة الشهادة الجامعية" : null, account_status: "active",
     joined_at: iso(now - (t[8] === "pending" ? (i - 5) * D : (200 - i * 12) * D)),
     languages: [{ code: "ar", level: "native" }, ...(rnd() > 0.4 ? [{ code: "en", level: "advanced" }] : [])],
+    // Build 83: lessons the tutor cancelled in the last 180 days (tutor_stats.tutor_cancels)
+    tutor_cancels: t[8] === "approved" ? [0, 1, 0, 4, 0, 2][i] ?? 0 : null,
   }));
 
   const studentNames = ["ليان محمد", "أحمد سليمان", "سارة علي", "يوسف الأحمد", "هيا عبدالله", "خالد منصور", "ماريا حنا", "عمر زيدان", "نور الهدى", "تيم شاهين", "جود العمر", "رهف قاسم", "Adam K.", "Lina S."];
@@ -105,8 +107,8 @@
   const disputed = lessons.filter((l) => l.status === "disputed");
   const reports = [
     ...disputed.map((l, i) => ({ id: id("rp", i + 1), reporter_name: l.student_name, target_type: "lesson", target_id: l.id, target_label: "#" + l.number,
-      reason: i % 2 ? "Not satisfied with the first hour" : "المدرس لم يحضر في الموعد", status: "open", created_at: l.starts_at })),
-    { id: id("rp", 50), reporter_name: students[1].full_name, target_type: "conversation", target_id: "c-1", target_label: students[1].full_name + " ↔ " + approved[0].full_name,
+      reason: i % 2 ? "Student not satisfied with the lesson (first-hour guarantee)" : "Tutor did not show up", status: "open", created_at: l.starts_at })),
+    { id: id("rp", 50), reporter_name: students[1].full_name, target_type: "conversation", target_id: "cv-0001", target_label: students[1].full_name + " ↔ " + approved[0].full_name,
       reason: "طلب مني الدفع خارج التطبيق", status: "open", created_at: iso(now - 5 * H) },
     { id: id("rp", 51), reporter_name: students[4].full_name, target_type: "review", target_id: "r-6", target_label: "Review", reason: "Review contains a phone number", status: "resolved",
       resolution_note: "Review hidden", created_at: iso(now - 3 * D) },
@@ -133,7 +135,25 @@
     { full_name: "أبو خالد", whatsapp: "+962 79 000 0104", city: "عمّان", who: "parent", level_id: "middle", subject_id: "math", reason: "Better grades", mode: "both", notes: null, status: "converted", hrs: 80 },
   ].map((l, i) => ({ id: id("ld", i + 1), ...l, created_at: iso(now - l.hrs * H) }));
 
-  const settings = { commission_rate: 0.15, vat_rate: 0, live_request_seconds: 90, live_max_tutors: 5, pending_payment_hours: 48, first_hour_guarantee: true, referral_commission: 0.1, support_whatsapp: "+963000000000" };
+  const settings = { commission_rate: 0.15, vat_rate: 0, live_request_seconds: 90, live_max_tutors: 5, unpaid_hold_hours: 6, pending_payment_hours: 48, first_hour_guarantee: true, referral_commission: 0.1, support_whatsapp: "+963000000000" };
+  // Build 83 (10.2): the last change of each setting (admin_settings_last_changes)
+  const settings_changes = [
+    { key: "commission_rate", changed_at: iso(now - 9 * D), changed_by: "مدير تجريبي", value: 0.15 },
+    { key: "unpaid_hold_hours", changed_at: iso(now - 2 * D), changed_by: "مدير تجريبي", value: 6 },
+    { key: "app_font", changed_at: iso(now - 5 * D), changed_by: "مدير تجريبي", value: "tajawal" },
+    { key: "turn_credential", changed_at: iso(now - 1 * D), changed_by: "مدير تجريبي", value: null },
+  ];
+  // Build 83 (3a): packages (admin_packages), with Refund / remove
+  const packages = [
+    { id: id("pk", 1), student_id: students[0].id, student_name: students[0].full_name, student_phone: students[0].phone, tutor_id: approved[0].user_id, tutor_name: approved[0].full_name,
+      total_hours: 4, used_minutes: 0, price: 91.2, status: "active", created_at: iso(now - 3 * D), booked_lessons: 0, receipt_waiting: false },
+    { id: id("pk", 2), student_id: students[2].id, student_name: students[2].full_name, student_phone: students[2].phone, tutor_id: approved[1].user_id, tutor_name: approved[1].full_name,
+      total_hours: 8, used_minutes: 180, price: 126, status: "active", created_at: iso(now - 12 * D), booked_lessons: 1, receipt_waiting: false },
+    { id: id("pk", 3), student_id: students[4].id, student_name: students[4].full_name, student_phone: students[4].phone, tutor_id: approved[2].user_id, tutor_name: approved[2].full_name,
+      total_hours: 4, used_minutes: 0, price: 80, status: "pending_payment", created_at: iso(now - 5 * H), booked_lessons: 0, receipt_waiting: true },
+    { id: id("pk", 4), student_id: students[1].id, student_name: students[1].full_name, student_phone: students[1].phone, tutor_id: approved[3].user_id, tutor_name: approved[3].full_name,
+      total_hours: 4, used_minutes: 240, price: 72, status: "used_up", created_at: iso(now - 40 * D), booked_lessons: 0, receipt_waiting: false },
+  ];
 
   // chat monitor + security alerts
   const cv = (i) => "cv-000" + i;
@@ -169,5 +189,5 @@
     .map(([id, name_ar, name_en], i) => ({ id, name_ar, name_en, sort: i + 1 }));
   settings.app_font = "tajawal";
   settings.hidden_curricula = ["saudi", "uae", "egyptian", "jordanian", "american"];
-  window.DARS_DEMO = { curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
+  window.DARS_DEMO = { packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
 })();

@@ -929,6 +929,7 @@ class Backend {
       // Session 1 (2): the server holds the booking until the tutor accepts (older servers send nothing).
       awaitingTutor: status == 'confirmed' && r['awaiting_tutor'] == true,
       approvalDeadline: r['approval_deadline'] == null ? null : time(r['approval_deadline']),
+      cancelReason: '${r['cancel_reason'] ?? ''}'.trim(), // Build 83: the tutor's reason, shown to the student
     );
   }
 

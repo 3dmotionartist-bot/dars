@@ -101,20 +101,27 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       return;
     }
     if (!quiet) setState(() => _loading = true);
+    // Build 83 («مساحتي» took 15-25 s to open): the three asks went one after the other, each a full trip to the
+    // server. Now they start together, and the lessons and homework show as soon as they arrive; the review cards
+    // and the results fill in when theirs do (a failed one keeps what is on the screen).
+    final cardsF = Backend.I.reviewCards(widget.studentId).then<List<ReviewCard>?>((v) => v, onError: (_) => null);
+    // batch 11: game and test results (an older server has none)
+    final resultsF = Backend.I.quizResultsOf(widget.studentId).then<List<QuizResult>?>((v) => v, onError: (_) => null);
     try {
       final ws = await Backend.I.studentWorkspace(widget.studentId);
-      final cards = await Backend.I.reviewCards(widget.studentId);
-      // batch 11: game and test results (an older server has none)
-      final results = await Backend.I.quizResultsOf(widget.studentId).catchError((_) => <QuizResult>[]);
       if (!mounted) return;
       setState(() {
         _ws = ws;
-        _cards = cards;
-        _results = results;
         _error = null;
         _loading = false;
       });
       _openAsked(ws);
+      final cards = await cardsF, results = await resultsF;
+      if (!mounted) return;
+      setState(() {
+        if (cards != null) _cards = cards;
+        if (results != null) _results = results;
+      });
     } catch (e) {
       if (quiet) return; // a failed quiet reload keeps what is on the screen
       if (mounted) {
@@ -438,6 +445,18 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
 // ─────────────────────────────────────────────────────────────── one lesson's saved work
 
+/// Build 83: lessons opened in this run of the app, shown at once when opened again while the newest copy loads.
+final lessonSavedCache = <String, LessonSaved>{};
+const lessonSavedCacheMax = 20;
+
+void rememberLessonSaved(String lessonId, LessonSaved s) {
+  lessonSavedCache.remove(lessonId);
+  lessonSavedCache[lessonId] = s; // newest last
+  while (lessonSavedCache.length > lessonSavedCacheMax) {
+    lessonSavedCache.remove(lessonSavedCache.keys.first);
+  }
+}
+
 /// One lesson's notes, board and files, with "Download as PDF" (14.3).
 class LessonSavedScreen extends StatefulWidget {
   const LessonSavedScreen({super.key, required this.lesson, required this.studentId, required this.mode});
@@ -451,7 +470,7 @@ class LessonSavedScreen extends StatefulWidget {
 
 class _LessonSavedScreenState extends State<LessonSavedScreen> {
   LessonSaved? _saved;
-  final BoardDoc _doc = BoardDoc();
+  BoardDoc _doc = BoardDoc();
   final Map<String, String> _urls = {};
   final Set<String> _fetching = {};
   String? _error;
@@ -460,18 +479,28 @@ class _LessonSavedScreenState extends State<LessonSavedScreen> {
   @override
   void initState() {
     super.initState();
+    final had = lessonSavedCache[widget.lesson.id];
+    if (had != null) _show(had);
     unawaited(_load());
+  }
+
+  void _show(LessonSaved s) {
+    final d = BoardDoc();
+    for (final op in s.boardOps) {
+      d.apply(op);
+    }
+    _doc = d;
+    _saved = s;
   }
 
   Future<void> _load() async {
     try {
       final s = await Backend.I.lessonSaved(widget.lesson.id);
-      for (final op in s.boardOps) {
-        _doc.apply(op);
-      }
-      if (mounted) setState(() => _saved = s);
+      rememberLessonSaved(widget.lesson.id, s);
+      if (mounted) setState(() => _show(s));
     } catch (e) {
-      if (mounted) setState(() => _error = _err(e));
+      // a copy from earlier stays on the screen
+      if (mounted && _saved == null) setState(() => _error = _err(e));
     }
   }
 

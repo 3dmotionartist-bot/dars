@@ -21,6 +21,7 @@ import '../../services/board_sync.dart';
 import '../../services/call_logic.dart';
 import '../../services/call_native.dart';
 import '../../services/call_window.dart';
+import '../../services/net_check.dart';
 import '../../services/platform_caps.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
@@ -182,6 +183,51 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   Timer? _discTimer;
   bool _iceRefreshed = false;
   bool _relayWarn = false;
+
+  // Build 83: this device's own internet is off (then the relay is not blamed), and the look every 2 s for
+  // its return, which retries the call at once.
+  bool _netOff = false;
+  Timer? _netWatch;
+
+  /// Build 83: is this device online? (null: can't tell; never asked in tests)
+  Future<bool?> _online() => widget.testMode ? Future<bool?>.value(null) : deviceOnline();
+
+  /// Build 83: while the internet is off, look every 2 s; when it is back, retry the call straight away with a
+  /// fresh minute of retries (it used to wait for the next step of a 20-second back-off).
+  void _watchNetwork() {
+    if (_netWatch != null) return;
+    var asking = false;
+    _netWatch = Timer.periodic(netWatchEvery, (t) async {
+      if (asking) return;
+      asking = true;
+      try {
+        final online = await _online();
+        if (!mounted || _closing) {
+          t.cancel();
+          return;
+        }
+        if (online == false) return;
+        t.cancel();
+        _netWatch = null;
+        _netOff = false;
+        _failStart = DateTime.now();
+        _retryN = 0;
+        _iceRefreshed = false;
+        _relayWarn = false;
+        if (mounted) setState(() {});
+        if (_peer == null) {
+          if (_phase == _Phase.offline) _set(_Phase.waiting);
+          _sayHello();
+        } else if (_phase != _Phase.connected) {
+          _set(_Phase.reconnecting);
+          _retryTimer?.cancel();
+          unawaited(_restartCall());
+        }
+      } finally {
+        asking = false;
+      }
+    });
+  }
 
   // Round D (D4)
   bool _everConnected = false;
@@ -485,6 +531,13 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         });
       } else if (status == RealtimeSubscribeStatus.channelError || status == RealtimeSubscribeStatus.timedOut) {
         if (_peer == null) _set(_Phase.offline);
+        // Build 83: say so when it is this device's internet, and pick up again as soon as it is back.
+        unawaited(_online().then((online) {
+          if (online != false || !mounted || _closing) return;
+          _netOff = true;
+          setState(() {});
+          _watchNetwork();
+        }));
       }
     });
   }
@@ -750,6 +803,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
 
   void _checkPeerGone() {
     if (_peer == null || _phase == _Phase.connected) return;
+    if (_netOff) return; // Build 83: my own internet is off, so I can't hear them: not a reason to drop them
     // While reconnecting (e.g. one phone in airplane mode) give the other person longer to come back.
     final limit = _failStart != null ? 75000 : 20000;
     if (DateTime.now().millisecondsSinceEpoch - _peerSeen > limit) _peerLeft();
@@ -800,6 +854,20 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       _discTimer?.cancel();
       await _collectStats();
       if (_peer == null) return; // the other person left; "waiting" again
+      // Build 83: this device's own internet is off: say so (not "the relay is not answering") and retry the
+      // moment it is back, instead of using up the minute of retries while offline.
+      final online = await _online();
+      if (_closing || _peer == null) return;
+      if (reconnectReason(deviceOnline: online, relayWarn: false) == ReconnectReason.internetOff) {
+        _netOff = true;
+        _relayWarn = false;
+        _failStart = null;
+        _retryTimer?.cancel();
+        _set(_Phase.reconnecting);
+        _watchNetwork();
+        return;
+      }
+      _netOff = false;
       final now = DateTime.now();
       _failStart ??= now;
       if (keepRetrying(_failStart!, now)) {
@@ -819,7 +887,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         }
         _set(_Phase.reconnecting);
         _retryTimer?.cancel();
-        _retryTimer = Timer(retryDelay(_retryN++), _restartCall);
+        _retryTimer = Timer(quickRetryDelay(_retryN++), _restartCall); // Build 83: at most 8 s apart
       } else {
         _set(_Phase.failed);
         _saveFailure();
@@ -1804,6 +1872,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
 
   @override
   void dispose() {
+    _netWatch?.cancel();
     _levelTimer?.cancel();
     _lessonEndTimer?.cancel();
     _lessonCloseTimer?.cancel();
@@ -1830,9 +1899,13 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       case _Phase.connecting:
         return t('جارٍ الاتصال…', 'Connecting…');
       case _Phase.reconnecting:
-        return _relayWarn
-            ? t('خادم ترحيل المكالمات لا يستجيب — نحاول مجدداً…', 'The call relay is not answering — trying again…')
-            : t('جارٍ إعادة الاتصال…', 'Reconnecting…');
+        return switch (reconnectReason(deviceOnline: _netOff ? false : null, relayWarn: _relayWarn)) {
+          ReconnectReason.internetOff => t('يبدو أن الإنترنت عندك مقطوع — سنعيد الاتصال فور عودته…',
+              'Your internet seems to be off — we reconnect as soon as it is back…'),
+          ReconnectReason.relayNotAnswering =>
+            t('خادم ترحيل المكالمات لا يستجيب — نحاول مجدداً…', 'The call relay is not answering — trying again…'),
+          ReconnectReason.plain => t('جارٍ إعادة الاتصال…', 'Reconnecting…'),
+        };
       case _Phase.connected:
         final s = DateTime.now().difference(_connectedAt ?? DateTime.now()).inSeconds;
         return '${t('متصل', 'Connected')} · ${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
@@ -1853,6 +1926,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         return t('اسمح للتطبيق باستخدام الكاميرا والميكروفون من الإعدادات ثم حاول مجدداً.',
             'Allow camera and microphone for the app in Settings, then try again.');
       case _Phase.offline:
+        if (_netOff) return t('يبدو أن الإنترنت عندك مقطوع.', 'Your internet seems to be off.');
         return t('تعذّر الوصول لخادم المكالمات. تحقّق من الإنترنت.', 'Could not reach the call server. Check your internet.');
       case _Phase.full:
         return t('المكالمة ممتلئة (شخصان فقط).', 'This call is full (two people only).');

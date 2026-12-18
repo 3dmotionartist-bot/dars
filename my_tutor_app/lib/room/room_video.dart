@@ -29,9 +29,13 @@ Future<bool> androidHasWebView() => _webViewCheck ??= () async {
 /// The text shown where the player would be when it cannot play inside the app.
 String noPlayerText({required bool ar, required bool noWebView}) => noWebView
     ? (ar
-        ? 'لا يمكن تشغيل الفيديو داخل درس على هذا الجهاز لأن «Android System WebView» غير مثبّت أو متوقف. ثبّته أو فعّله من Google Play، أو افتح الفيديو في يوتيوب.'
-        : 'The video cannot play inside Dars on this device because Android System WebView is missing or turned off. Install or turn it on from Google Play, or open the video on YouTube.')
+        ? 'لا يستطيع هذا الجهاز عرض الفيديو داخل درس. افتحه في يوتيوب. (السبب: «Android System WebView» غير مثبّت أو متوقف؛ يمكنك تثبيته أو تفعيله من Google Play.)'
+        : "This device can't show videos inside Dars. Open it on YouTube. (Android System WebView is missing or turned off; you can install or turn it on from Google Play.)")
     : (ar ? 'مشغّل يوتيوب داخل التطبيق غير متاح على الكمبيوتر بعد.' : 'The YouTube player inside the app is not on the computer yet.');
+
+/// Build 83: a device whose WebView check said yes but whose player never answered (the tab stayed blank):
+/// after this long with no word from the player, the message and "Open on YouTube" show over it.
+const playerStuckAfter = Duration(seconds: 25);
 
 /// Batch 7 (14.2): a YouTube video playing in sync on both sides. The tutor's player leads: when the tutor
 /// plays, pauses or jumps, the student's player follows (and every few seconds while playing, so the two
@@ -61,6 +65,8 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
   final _link = TextEditingController();
   String? _linkError;
   bool? _webView; // Session 1 (13): null while the Android check runs
+  Timer? _stuckTimer; // Build 83: started with the player, stopped by its first word
+  bool _heard = false, _stuck = false;
 
   /// The player can run here: web, iPhone, or Android once the device is known to have a WebView.
   bool get _inApp => youtubeInApp && (kIsWeb || defaultTargetPlatform != TargetPlatform.android || _webView == true);
@@ -93,6 +99,11 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
     if (_c == null) {
       _c = YoutubePlayerController(params: const YoutubePlayerParams(showControls: true, showFullscreenButton: false, strictRelatedVideos: true));
       _sub = _c!.stream.listen(_onPlayer);
+      if (!kIsWeb) {
+        _stuckTimer = Timer(playerStuckAfter, () {
+          if (mounted && !_heard) setState(() => _stuck = true);
+        });
+      }
     }
     return _c;
   }
@@ -123,6 +134,9 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
   }
 
   void _onPlayer(YoutubePlayerValue value) {
+    _heard = true;
+    _stuckTimer?.cancel();
+    _stuck = false;
     final was = _state;
     _state = value.playerState;
     if (mounted) setState(() {});
@@ -170,6 +184,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
   @override
   void dispose() {
     _beat?.cancel();
+    _stuckTimer?.cancel();
     _sub?.cancel();
     _c?.close();
     _link.dispose();
@@ -227,6 +242,13 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
                     const Center(child: CircularProgressIndicator())
                   else
                     Center(child: _noPlayer(ar, v)),
+                  if (_inApp && _stuck)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        color: const Color(0xF00B1220),
+                        child: Center(child: SingleChildScrollView(child: _noPlayer(ar, v, noWebView: true))),
+                      ),
+                    ),
                   if (widget.weak && !widget.leader)
                     Positioned.fill(
                       child: ColoredBox(
@@ -250,7 +272,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
     );
   }
 
-  Widget _noPlayer(bool ar, RoomVideo v) => Padding(
+  Widget _noPlayer(bool ar, RoomVideo v, {bool noWebView = false}) => Padding(
         padding: const EdgeInsets.all(20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.smart_display_rounded, color: Color(0xFFEF4444), size: 48),
@@ -261,7 +283,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
           ),
           const SizedBox(height: 6),
           Text(
-            noPlayerText(ar: ar, noWebView: youtubeInApp && _webView == false),
+            noPlayerText(ar: ar, noWebView: noWebView || (youtubeInApp && _webView == false)),
             key: const Key('room-yt-no-player'),
             textAlign: TextAlign.center,
             style: const TextStyle(color: Color(0xFF9FB0C8)),

@@ -115,3 +115,31 @@ List<Message> placeFailedByTime(List<Message> list) {
   }
   return rest;
 }
+
+/// Build 83 (chat remark b): the name a voice note or video is saved under before the Windows app opens it in
+/// the computer's own player ("Dars-voice-812.m4a", "Dars-video-77.mp4"). [stored] is the stored path or link.
+String mediaFileName({required bool voice, required String stored, int id = 0}) {
+  final path = stored.split('?').first;
+  final m = RegExp(r'\.([a-zA-Z0-9]{2,5})$').firstMatch(path);
+  final ext = m?.group(1)?.toLowerCase() ?? (voice ? 'm4a' : 'mp4');
+  final n = id > 0 ? '$id' : '${path.hashCode.abs()}';
+  return 'Dars-${voice ? 'voice' : 'video'}-$n.$ext';
+}
+
+/// The file type of a voice note or video, from its name.
+String mediaMime(String fileName) {
+  final e = fileName.contains('.') ? fileName.split('.').last.toLowerCase() : '';
+  return switch (e) {
+    'm4a' || 'aac' => 'audio/mp4',
+    'mp3' => 'audio/mpeg',
+    'ogg' || 'oga' => 'audio/ogg',
+    'opus' => 'audio/opus',
+    'wav' => 'audio/wav',
+    'webm' => 'video/webm',
+    'mov' => 'video/quicktime',
+    '3gp' => 'video/3gpp',
+    'mkv' => 'video/x-matroska',
+    'mp4' || 'm4v' => 'video/mp4',
+    _ => 'application/octet-stream',
+  };
+}

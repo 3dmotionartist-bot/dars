@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../services/lesson_status.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/get_ready_card.dart';
 import '../../widgets/after_lesson_prompt.dart';
+import '../../widgets/busy_button.dart';
 import '../../widgets/common.dart';
 import '../shared/call_setup_screen.dart';
 import '../shared/notifications_screen.dart';
@@ -214,7 +216,8 @@ class TutorDashboardScreen extends StatelessWidget {
                             style: TextStyle(color: app.tutorAvailable ? const Color(0xD9FFFFFF) : AppColors.text2, fontSize: 13)),
                       ]),
                     ),
-                    Switch(value: app.tutorAvailable, activeColor: Colors.white, activeTrackColor: AppColors.accent, onChanged: app.setAvailable),
+                    // Build 83: a spinner while the server saves it
+                    BusySwitch(value: app.tutorAvailable, busy: app.isBusy('available'), activeColor: AppColors.accent, onChanged: app.setAvailable),
                   ]),
                   // Batch 10 (14.7): on duty now (requests come even with the switch off)
                   if (app.onDutyNow)
@@ -237,10 +240,23 @@ class TutorDashboardScreen extends StatelessWidget {
                       ]),
                     ),
                   const SizedBox(height: 8),
-                  Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 6, children: [
+                  // Build 83: the longer "Do not disturb (calls … are listed)" text gets its own line; the times follow.
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Icon(Icons.do_not_disturb_on_outlined, size: 18, color: app.tutorAvailable ? Colors.white : AppColors.text2),
                     const SizedBox(width: 6),
-                    Text('${context.tr('dnd')} ${context.tr('dnd_for')}:', style: TextStyle(color: app.tutorAvailable ? Colors.white : AppColors.text2, fontSize: 13)),
+                    Expanded(
+                      child: Text(context.tr('dnd'),
+                          key: const Key('dnd-text'), style: TextStyle(color: app.tutorAvailable ? Colors.white : AppColors.text2, fontSize: 13, height: 1.4)),
+                    ),
+                    if (app.isBusy('dnd'))
+                      const Padding(
+                        padding: EdgeInsetsDirectional.only(start: 6),
+                        child: SizedBox(key: Key('dnd-busy'), width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                      ),
+                  ]),
+                  const SizedBox(height: 6),
+                  Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 6, children: [
+                    Text('${context.isAr ? 'لمدة' : 'For'}:', style: TextStyle(color: app.tutorAvailable ? Colors.white : AppColors.text2, fontSize: 13)),
                     const SizedBox(width: 6),
                     // Round G2: the buttons stay together (they move to the next line as one group). Session 2 (O.3): + 30 minutes.
                     Row(mainAxisSize: MainAxisSize.min, children: [
@@ -249,7 +265,7 @@ class TutorDashboardScreen extends StatelessWidget {
                         padding: const EdgeInsetsDirectional.only(end: 6),
                         child: InkWell(
                           key: Key('dnd-$h'),
-                          onTap: () => app.setDnd(app.dndMinutes == h && app.dndUntil != null ? 0 : h),
+                          onTap: app.isBusy('dnd') ? null : () => app.setDnd(app.dndMinutes == h && app.dndUntil != null ? 0 : h),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -276,7 +292,12 @@ class TutorDashboardScreen extends StatelessWidget {
                 crossAxisSpacing: 10,
                 childAspectRatio: wide ? 1.9 : 1.4,
                 children: [
-                  _stat(context.tr('stat_earnings'), money(app.tutorPending + app.tutorConfirmed), Icons.payments_rounded, AppColors.success,
+                  // Build 83: only lessons delivered this month (it added every confirmed future lesson as well);
+                  // what confirmed lessons this month should bring shows below as "expected".
+                  _stat(context.tr('stat_earnings'), money(monthEarnings(app.tutorLessons, DateTime.now()).earned), Icons.payments_rounded, AppColors.success,
+                      sub: monthEarnings(app.tutorLessons, DateTime.now()).expected > 0
+                          ? '${context.isAr ? 'متوقع' : 'Expected'} +${money(monthEarnings(app.tutorLessons, DateTime.now()).expected)}'
+                          : null,
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EarningsScreen()))),
                   _stat(context.tr('stat_hours'), '${me.hoursTaught}', Icons.schedule_rounded, AppColors.info),
                   _stat(context.tr('stat_rating'), me.rating.toStringAsFixed(1), Icons.star_rounded, AppColors.accent),
@@ -353,17 +374,36 @@ class TutorDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _stat(String label, String value, IconData icon, Color color, {VoidCallback? onTap}) => AppCard(
+  Widget _stat(String label, String value, IconData icon, Color color, {VoidCallback? onTap, String? sub}) => AppCard(
         onTap: onTap,
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Icon(icon, color: color),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.text2, fontSize: 12.5)),
+            if (sub != null) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.text3, fontSize: 11.5)),
           ]),
         ]),
       );
+}
+
+/// Build 83: the dashboard's "This month". [earned]: the tutor's share (price minus commission) of lessons
+/// delivered this month, a student no-show included (the student pays for it), a lesson under review not yet.
+/// [expected]: confirmed lessons this month that are not delivered yet (a request waiting for an answer is not
+/// counted). It used to add every pending and confirmed future lesson.
+({double earned, double expected}) monthEarnings(Iterable<Lesson> lessons, DateTime now) {
+  var earned = 0.0, expected = 0.0;
+  for (final l in lessons) {
+    if (l.start.year != now.year || l.start.month != now.month) continue;
+    final net = l.price - l.commission;
+    if (l.status == LessonStatus.delivered && l.state != 'disputed') {
+      earned += net;
+    } else if (l.status == LessonStatus.upcoming && !l.awaitingTutor) {
+      expected += net;
+    }
+  }
+  return (earned: earned, expected: expected);
 }
 
 /// Tutor balance: pending / confirmed, commission breakdown, payout request.

@@ -105,6 +105,26 @@ const msg = (over = {}) => ({ id: 7, conversation_id: CONV, sender_id: STU, kind
   const r = await (await handle(hook("messages", msg()), d)).json();
   ok(r.skipped === "turned off" && calls.sent.length === 0, "a person who turned messages off gets none");
 }
+{ // Build 83: "Do not disturb" also stops calls; they arrive as a quiet missed call
+  const call = msg({ kind: "call", body: "video:" + ROOM, created_at: new Date(NOW - 3000).toISOString() });
+  const { d, calls } = deps({ prefs: async () => ({ messages: true, calls: true, reminders: true, dnd: true }) });
+  await handle(hook("messages", call), d);
+  ok(calls.sent.length === 2 && calls.sent.every((m) => m.data.type === "missed_call" && m.data.dnd === "true" && m.android.priority === "NORMAL"),
+    "DND on: no ringing call push, a normal-priority missed call marked dnd");
+  const ar = calls.sent.find((m) => m.token === "tok-tutor-ar"), en = calls.sent.find((m) => m.token === "tok-tutor-en");
+  ok(ar.data.title === "مكالمة فائتة" && ar.data.body === "من ليان (عدم الإزعاج مفعّل)" && en.data.body === "From ليان (Do not disturb was on)",
+    "… it says who called and that Do not disturb was on (Arabic and English)");
+  ok(ar.data.room === ROOM && ar.data.conversation_id === CONV, "… with the call's room and chat, so the phone stops any ringing for it");
+  const { d: d2, calls: c2 } = deps({ prefs: async () => ({ messages: true, calls: true, reminders: true, dnd: false }) });
+  await handle(hook("messages", call), d2);
+  ok(c2.sent.every((m) => m.data.type === "call" && m.android.priority === "HIGH"), "DND off: the call rings as before");
+  const { d: d3, calls: c3 } = deps({ prefs: async () => ({ messages: true, calls: true, reminders: true, dnd: true }) });
+  await handle(hook("messages", msg()), d3);
+  ok(c3.sent.every((m) => m.data.type === "message"), "DND does not change chat messages here");
+  const q = notificationPush({ id: 12, user_id: TUT, title: "Missed call", body: "ليان", data: { type: "missed_call", room: ROOM, conversation_id: CONV, dnd: true } }, "en", NOW);
+  ok(q.kind === "missed_call" && !q.urgent && q.data.dnd === "true" && q.body === "From ليان (Do not disturb was on)",
+    "the missed-call row of a call during DND is quiet too");
+}
 { // missed call, reminders, other notices
   const n = { id: 5, user_id: TUT, title: "Missed call", body: "ليان", data: { type: "missed_call", room: ROOM, conversation_id: CONV, video: true } };
   const p = notificationPush(n, "ar", NOW);

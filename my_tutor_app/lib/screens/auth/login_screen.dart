@@ -446,8 +446,7 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
           max: 480,
           child: ListView(padding: const EdgeInsets.all(24), children: [
             Text(context.tr(_create ? 'email_create_t' : 'email_signin_t'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 6),
-            Text(context.tr('email_sub'), style: const TextStyle(color: AppColors.text2, fontSize: 15)),
+            // Build 83: the "for testing before WhatsApp / SMS codes" line is gone (users saw it).
             const SizedBox(height: 24),
             TextField(
               controller: _email,

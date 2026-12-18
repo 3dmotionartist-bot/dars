@@ -157,6 +157,10 @@ class DesktopShell with WindowListener, TrayListener {
     try {
       if (await windowManager.isMinimized()) await windowManager.restore();
       await windowManager.show();
+      if (_maximizeOnShow) {
+        _maximizeOnShow = false;
+        await windowManager.maximize();
+      }
       await windowManager.focus();
       focused = true;
     } catch (_) {}
@@ -276,6 +280,21 @@ class DesktopShell with WindowListener, TrayListener {
   bool _wasVisible = true;
   bool _inCorner = false;
 
+  /// Build 83: the window was maximized before a call rang while it waited in the tray. Maximizing a hidden
+  /// window shows it, so it is maximized again only when it is opened next.
+  bool _maximizeOnShow = false;
+
+  /// Build 83 (Decline in the corner window opened the full Dars window): the corner window's steps run one
+  /// after the other, so "call ended" never runs in the middle of "call rings" (which then showed the window
+  /// again, full size).
+  Future<void> _cornerSteps = Future<void>.value();
+
+  Future<void> _inOrder(Future<void> Function() step) {
+    final next = _cornerSteps.then((_) => step()).catchError((Object e) => debugPrint('[dars-desk] call window: $e'));
+    _cornerSteps = next;
+    return next;
+  }
+
   Future<void> callCorner({
     required String who,
     required bool video,
@@ -284,22 +303,31 @@ class DesktopShell with WindowListener, TrayListener {
     required VoidCallback onDecline,
   }) async {
     if (!_ready) return;
-    try {
-      if (!_inCorner) {
-        _wasVisible = await windowManager.isVisible() && !await windowManager.isMinimized();
-        _wasMax = await windowManager.isMaximized();
-        _savedBounds = await windowManager.getBounds();
-        _inCorner = true;
+    var ended = false;
+    await _inOrder(() async {
+      try {
+        if (!_inCorner) {
+          _wasVisible = await windowManager.isVisible() && !await windowManager.isMinimized();
+          _wasMax = await windowManager.isMaximized();
+          _savedBounds = await windowManager.getBounds();
+          _inCorner = true;
+        }
+        if (await windowManager.isMinimized()) await windowManager.restore();
+        if (await windowManager.isMaximized()) await windowManager.unmaximize();
+        await windowManager.setAlwaysOnTop(true);
+        await windowManager.setSize(const Size(380, 300));
+        await windowManager.setAlignment(Alignment.bottomRight);
+        await windowManager.show();
+        // Build 83 (the first press of Answer did nothing): the corner window takes the focus, so the first
+        // click is a press on its button and not the click that activates the window.
+        await windowManager.focus();
+        focused = true;
+      } catch (e) {
+        debugPrint('[dars-desk] call window: $e');
       }
-      if (await windowManager.isMinimized()) await windowManager.restore();
-      if (await windowManager.isMaximized()) await windowManager.unmaximize();
-      await windowManager.setAlwaysOnTop(true);
-      await windowManager.setSize(const Size(380, 300));
-      await windowManager.setAlignment(Alignment.bottomRight);
-      await windowManager.show();
-    } catch (e) {
-      debugPrint('[dars-desk] call window: $e');
-    }
+      ended = !_inCorner;
+    });
+    if (ended) return; // answered or declined while the window was moving
     try {
       final n = LocalNotification(
         identifier: 'dars-call-${DateTime.now().millisecondsSinceEpoch}',
@@ -310,14 +338,19 @@ class DesktopShell with WindowListener, TrayListener {
           LocalNotificationAction(text: ar ? 'رفض' : 'Decline'),
         ],
       );
+      var acted = false;
       n.onClickAction = (i) {
+        acted = true;
         if (i == 0) {
           onAnswer();
         } else {
           onDecline();
         }
       };
-      n.onClick = () => unawaited(showWindow());
+      // Build 83: a click on the notification's Decline must not also open the window.
+      n.onClick = () {
+        if (!acted) unawaited(showWindow());
+      };
       _callToast = n;
       await n.show();
     } catch (e) {
@@ -326,6 +359,7 @@ class DesktopShell with WindowListener, TrayListener {
   }
 
   /// The call stopped ringing: the window goes back to where it was (or the call screen, when answered).
+  /// Declined or missed while Dars waited in the tray: it stays in the tray.
   Future<void> callCornerEnd({required bool answered}) async {
     final t = _callToast;
     _callToast = null;
@@ -334,21 +368,31 @@ class DesktopShell with WindowListener, TrayListener {
         await t.close();
       } catch (_) {}
     }
-    if (!_ready || !_inCorner) return;
-    _inCorner = false;
-    try {
-      await windowManager.setAlwaysOnTop(false);
-      final b = _savedBounds;
-      if (b != null) await windowManager.setBounds(b);
-      if (_wasMax) await windowManager.maximize();
-      if (answered) {
-        await showWindow();
-      } else if (!_wasVisible) {
-        focused = false;
-        await windowManager.hide();
+    if (!_ready) return;
+    await _inOrder(() async {
+      if (!_inCorner) return;
+      _inCorner = false;
+      try {
+        await windowManager.setAlwaysOnTop(false);
+        final backToTray = cornerEndsInTray(answered: answered, wasVisible: _wasVisible);
+        if (backToTray) {
+          // hidden first, so restoring the size and place never shows the full window
+          focused = false;
+          await windowManager.hide();
+        }
+        final b = _savedBounds;
+        if (b != null) await windowManager.setBounds(b);
+        if (_wasMax) {
+          if (backToTray) {
+            _maximizeOnShow = true;
+          } else {
+            await windowManager.maximize();
+          }
+        }
+        if (answered) await showWindow();
+      } catch (e) {
+        debugPrint('[dars-desk] call window end: $e');
       }
-    } catch (e) {
-      debugPrint('[dars-desk] call window end: $e');
-    }
+    });
   }
 }
