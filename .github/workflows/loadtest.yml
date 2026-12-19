@@ -30,6 +30,9 @@ on:
         type: choice
         options: [public, both, private]
         default: public
+      room:
+        description: "Lesson room: pairs at once;seconds each;board messages a second per side (empty pairs = skip)"
+        default: '5,10,25,50,100;30;5'
       reset_after:
         description: Remove the bots' lessons and chats afterwards
         type: boolean
@@ -64,6 +67,7 @@ jobs:
           SOAK_SECONDS: ${{ inputs.soak_seconds }}
           STORM: ${{ inputs.storm }}
           CHANNELS: ${{ inputs.channels }}
+          ROOM: ${{ inputs.room }}
         run: node run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
