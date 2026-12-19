@@ -30,6 +30,11 @@ on:
         type: choice
         options: [public, both, private]
         default: public
+      chat:
+        description: "Chat delivery: postgres = builds up to 87 (live change feed), broadcast = new builds (private broadcast)"
+        type: choice
+        options: [postgres, broadcast]
+        default: postgres
       room:
         description: "Lesson room: pairs at once;seconds each;board messages a second per side (empty pairs = skip)"
         default: '5,10,25,50,100;30;5'
@@ -68,6 +73,7 @@ jobs:
           STORM: ${{ inputs.storm }}
           CHANNELS: ${{ inputs.channels }}
           ROOM: ${{ inputs.room }}
+          CHAT: ${{ inputs.chat }}
         run: node run.mjs
       - uses: actions/upload-artifact@v4
         if: always()

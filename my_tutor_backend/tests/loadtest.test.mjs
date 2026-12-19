@@ -24,6 +24,16 @@ ok(/'log_lesson_attendance', \{ p_lesson: x\.p\.lesson, p_event: 'join'/.test(ru
 ok(run.includes('id: `${x.p.lesson}-${x.tutor ? "t" : "s"}-${k++}`'), "a board message is counted per room, so a tutor bot in several rooms is not counted once");
 ok(/await soak\(\); if \(ROOM_PAIRS\.length\) await lessonRoom\(\);/.test(run), "the room runs after the 30 Nov phases, which stay unchanged");
 
+// 19 Dec chat broadcast: CHAT input
+ok(/const CHAT = process\.env\.CHAT === 'broadcast' \? 'broadcast' : 'postgres'/.test(run), "CHAT is postgres (builds up to 87) unless broadcast is asked for");
+ok(/ch\.on\('broadcast', \{ event: 'message' \}, \(m\) => onMsg\(b, m\?\.payload\)\)/.test(run) && /const priv = CHAT === 'broadcast' \|\| CHANNELS !== 'public'/.test(run),
+  "with CHAT=broadcast the bots hear chat as a private broadcast on priv:dars-<me>, like new builds");
+ok(/table: 'notifications', filter: `user_id=eq\.\$\{b\.uid\}`/.test(run), "… and keep only their own notifications on the change feed, like the app");
+ok(/chat:\n\s+description:[^\n]*\n\s+type: choice\n\s+options: \[postgres, broadcast\]\n\s+default: postgres/.test(wf) && /CHAT: \$\{\{ inputs\.chat \}\}/.test(wf),
+  "the workflow has the chat input (default postgres) and passes it on");
+const mig = readFileSync(new URL("../supabase/migrations/20261219000049_chat_broadcast.sql", here), "utf8");
+ok(mig.includes("perform realtime.send(row_json, ev, 'priv:dars-' || member::text, true)"), "the server sends each message to priv:dars-<member>, the topic the bots and the app join");
+
 // ROOM input
 const int = (v, d) => { const x = parseInt(v ?? "", 10); return Number.isFinite(x) && x > 0 ? x : d; };
 const rs = new Function("int", run.match(/function roomSettings[\s\S]*?\n}/)[0] + "; return roomSettings;")(int);

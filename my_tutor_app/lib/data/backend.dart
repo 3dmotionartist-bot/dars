@@ -567,11 +567,21 @@ class Backend {
   /// 18 Dec: off unless the server says it is on (a failed read no longer opens the public channels).
   bool realtimePublic = false;
 
+  /// Chat broadcast (19 Dec): chat messages by private broadcast (true) or through postgres_changes like older
+  /// builds (false). Server setting `chat_broadcast`, read with `realtime_public_fallback`; see [chatBroadcastOn].
+  bool chatBroadcast = true;
+
   Future<void> refreshRealtimeMode() async {
     try {
-      final v = await setting('realtime_public_fallback').timeout(const Duration(seconds: 5));
+      final rows = await db
+          .from('app_settings')
+          .select('key, value')
+          .inFilter('key', ['realtime_public_fallback', 'chat_broadcast']).timeout(const Duration(seconds: 5));
+      final m = <String, dynamic>{for (final r in rows) '${r['key']}': r['value']};
+      final v = m['realtime_public_fallback'];
       realtimePublic = v == true || '$v' == 'true';
-    } catch (_) {/* keep the last value (off when never read) */}
+      chatBroadcast = chatBroadcastOn(m);
+    } catch (_) {/* keep the last values (public off, chat broadcast on when never read) */}
   }
 
   /// Batch 8: a live channel, private first (see [LiveChannel]).
@@ -785,8 +795,20 @@ class Backend {
     void Function()? onConnected,
     void Function()? onDisconnected,
   }) {
-    var ch = liveChannel('dars-${uid ?? 'anon'}', mode: LiveMode.fallback)
-        .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'messages', callback: (p) => onMessage(p.newRecord))
+    // Chat broadcast (19 Dec): with the server's chat_broadcast on, my chat messages come as private broadcasts
+    // on this channel (the server checks nothing per person online); postgres_changes on messages stays only for
+    // the public channel, which opens only if the private one is refused. Off: postgres_changes as before.
+    final bc = chatBroadcast;
+    var ch = liveChannel('dars-${uid ?? 'anon'}', mode: LiveMode.fallback);
+    if (bc) {
+      ch = ch.onBroadcast(event: 'message', callback: (m) {
+        final r = chatRowOf(m);
+        if (r != null) onMessage(r);
+      });
+    }
+    ch = ch
+        .onPostgresChanges(
+            event: PostgresChangeEvent.insert, schema: 'public', table: 'messages', onlyOnPublic: bc, callback: (p) => onMessage(p.newRecord))
         // Round I1 (1.1): only my own notifications, also for admin accounts (the server filters before sending).
         .onPostgresChanges(
             event: PostgresChangeEvent.insert,
@@ -796,7 +818,14 @@ class Backend {
             callback: (p) => onNotification(p.newRecord));
     if (onMessageUpdate != null) {
       // "read" ticks: the other person opened the chat.
-      ch = ch.onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'messages', callback: (p) => onMessageUpdate(p.newRecord));
+      if (bc) {
+        ch = ch.onBroadcast(event: 'message_update', callback: (m) {
+          final r = chatRowOf(m);
+          if (r != null) onMessageUpdate(r);
+        });
+      }
+      ch = ch.onPostgresChanges(
+          event: PostgresChangeEvent.update, schema: 'public', table: 'messages', onlyOnPublic: bc, callback: (p) => onMessageUpdate(p.newRecord));
     }
     if (onLiveRequest != null) {
       ch = ch.onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'live_requests', callback: (p) => onLiveRequest(p.newRecord));

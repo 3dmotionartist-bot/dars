@@ -22,6 +22,10 @@ const STORM = int(process.env.STORM, 10); // searches per student in the search 
 // Batch 8: which live channels the bots open. public = builds before batch 8; both = batch 8 apps (private first, the
 // public channel of the same name beside it for calls); private = after batch L (public access switched off).
 const CHANNELS = ['public', 'both', 'private'].includes(process.env.CHANNELS) ? process.env.CHANNELS : 'public';
+// 19 Dec (chat broadcast): how chat messages reach the bots. postgres = the database's live change feed (all builds
+// up to 87); broadcast = new builds: private broadcast "message" on priv:dars-<me>, sent by the server's
+// messages_broadcast trigger (migration 49). broadcast needs the private channel, so it opens private whatever CHANNELS says.
+const CHAT = process.env.CHAT === 'broadcast' ? 'broadcast' : 'postgres';
 // 19 Dec (build 87): the lesson room. ROOM = "pairs at once;seconds each;board messages a second per side",
 // default "5,10,25,50,100;30;5"; empty pairs (";30;5") skips the room. Each pair is a confirmed lesson happening now (setup.sql: loadtest_room_lessons).
 const [ROOM_PAIRS, ROOM_SECONDS, ROOM_RATE] = roomSettings(process.env.ROOM);
@@ -63,7 +67,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const now = () => performance.now();
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const admin = createClient(URL_, SECRET, opts);
-const report = { started: new Date().toISOString(), settings: { STUDENTS, TUTORS, LEVELS, RATE, SECONDS, CHANNELS, ROOM_PAIRS, ROOM_SECONDS, ROOM_RATE }, phases: {} };
+const report = { started: new Date().toISOString(), settings: { STUDENTS, TUTORS, LEVELS, RATE, SECONDS, CHANNELS, CHAT, ROOM_PAIRS, ROOM_SECONDS, ROOM_RATE }, phases: {} };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 async function pool(items, size, fn) {
@@ -217,10 +221,16 @@ function connect(b) {
   return new Promise((resolve) => {
     let done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
     // Batch 8: my own updates channel is private in the new apps (public only before batch 8).
-    const ch = b.c.channel(chName(`dars-${b.uid}`, CHANNELS !== 'public'), { config: { private: CHANNELS !== 'public' } })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => onMsg(b, p.new))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {})
-      .subscribe((status, err) => { if (status === 'SUBSCRIBED') { live.set(b.uid, ch); fin(true); } else if (status !== 'CLOSED') { connectErrors[status + (err ? ': ' + String(err.message || err).slice(0, 80) : '')] = (connectErrors[status + (err ? ': ' + String(err.message || err).slice(0, 80) : '')] || 0) + 1; if (!done) b.c.removeChannel(ch).catch(() => {}); fin(false); } });
+    const priv = CHAT === 'broadcast' || CHANNELS !== 'public';
+    let ch = b.c.channel(chName(`dars-${b.uid}`, priv), { config: { private: priv } });
+    ch = CHAT === 'broadcast'
+      // New builds (chat broadcast): the message row arrives as a private broadcast; notifications stay on the
+      // change feed, filtered to my own like the app does.
+      ? ch.on('broadcast', { event: 'message' }, (m) => onMsg(b, m?.payload))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${b.uid}` }, () => {})
+      : ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => onMsg(b, p.new))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {});
+    ch.subscribe((status, err) => { if (status === 'SUBSCRIBED') { live.set(b.uid, ch); fin(true); } else if (status !== 'CLOSED') { connectErrors[status + (err ? ': ' + String(err.message || err).slice(0, 80) : '')] = (connectErrors[status + (err ? ': ' + String(err.message || err).slice(0, 80) : '')] || 0) + 1; if (!done) b.c.removeChannel(ch).catch(() => {}); fin(false); } });
     setTimeout(() => { if (!done) { connectErrors.timeout = (connectErrors.timeout || 0) + 1; b.c.removeChannel(ch).catch(() => {}); } fin(false); }, 20000);
   });
 }
@@ -419,7 +429,7 @@ async function lessonRoom() {
 // ---------------------------------------------------------------- report
 function markdown() {
   const p = report.phases; const L = [];
-  L.push('# Dars load test (dars-test)', '', `Started ${report.started}, ${STUDENTS} students + ${TUTORS} tutors, ${RATE} messages/s for ${SECONDS}s per level. Live channels: ${CHANNELS}.`, '');
+  L.push('# Dars load test (dars-test)', '', `Started ${report.started}, ${STUDENTS} students + ${TUTORS} tutors, ${RATE} messages/s for ${SECONDS}s per level. Live channels: ${CHANNELS}. Chat delivery: ${CHAT === 'broadcast' ? 'private broadcast (new builds)' : 'postgres_changes (builds up to 87)'}.`, '');
   const ms = (s) => s?.n ? `${s.p50} / ${s.p95} / ${s.max} ms (n=${s.n})` : '–';
   if (p.accounts) L.push(`**Accounts:** ${p.accounts.created} created, ${p.accounts.reused} reused, ${p.accounts.failed} failed. Prepared: ${JSON.stringify(p.accounts.prepare)}`);
   if (p.sign_in) L.push(`**Sign-in burst:** ${p.sign_in.n} ok, ${p.sign_in.failed} failed in ${p.sign_in.seconds}s (${p.sign_in.per_minute}/min). Rate-limit replies: ${p.sign_in.rate_limited_replies}${p.sign_in.first_rate_limit ? `, first after ${p.sign_in.first_rate_limit.after_s}s with ${p.sign_in.first_rate_limit.signed_in_before} signed in` : ''}. Time p50/p95/max: ${ms(p.sign_in)}`);
