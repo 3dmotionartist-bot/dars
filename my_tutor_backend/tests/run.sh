@@ -91,6 +91,7 @@ if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versi
     || { echo "FAIL: send-emails tests"; exit 1; }
   node "$HERE/tests/admin_dashboard.test.mjs" || { echo "FAIL: admin dashboard tests"; exit 1; }
   node "$HERE/tests/call_page.test.mjs" || { echo "FAIL: call page tests"; exit 1; }
+  node "$HERE/tests/loadtest.test.mjs" || { echo "FAIL: load test script checks"; exit 1; }
 else
   echo "skip edge-function tests (Node 22+ not found)"
 fi

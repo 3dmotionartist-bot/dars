@@ -107,3 +107,54 @@ end $$;
 
 revoke execute on function public.loadtest_prepare(), public.loadtest_db_stats(), public.loadtest_reset() from public, anon, authenticated;
 grant execute on function public.loadtest_prepare(), public.loadtest_db_stats(), public.loadtest_reset() to service_role;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- 19 Dec (build 87 test): lesson room lessons and a place for the report.
+-- ─────────────────────────────────────────────────────────────────────────────
+
+-- One confirmed lesson that started 5 minutes ago for each of the first p_pairs students (tutors shared round the
+-- list), so the bots can open the lesson room (dars-call-lesson-<id> and dars-room-lesson-<id>) and record attendance.
+-- Earlier room lessons of the bots are removed first. Only bot accounts are touched.
+create or replace function public.loadtest_room_lessons(p_pairs int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare out jsonb;
+begin
+  if exists (select 1 from auth.users where coalesce(email, '') not like '%@loadtest.dars.invalid') then
+    raise exception 'STOP: real accounts on this project';
+  end if;
+  delete from lesson_attendance where lesson_id in (select id from lessons where notes = 'loadtest-room');
+  delete from lessons where notes = 'loadtest-room';
+  with s as (
+    select p.id, row_number() over (order by p.email) as i
+      from profiles p where p.email like 'student-%@loadtest.dars.invalid' order by p.email limit greatest(p_pairs, 0)
+  ), t as (
+    select p.id, row_number() over (order by p.email) - 1 as k, count(*) over () as n
+      from profiles p join tutor_profiles tp on tp.user_id = p.id where p.email like 'tutor-%@loadtest.dars.invalid'
+  ), ins as (
+    insert into lessons (student_id, tutor_id, starts_at, duration_min, status, price, notes)
+    select s.id, t.id, now() - interval '5 minutes', 60, 'confirmed', 0, 'loadtest-room'
+      from s join t on t.k = (s.i - 1) % t.n
+    returning id, student_id, tutor_id
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('lesson', id, 'student', student_id, 'tutor', tutor_id)), '[]'::jsonb) into out from ins;
+  return out;
+end $$;
+
+-- Each run's report is kept here, so it can be read without downloading the GitHub artifact.
+create table if not exists public.loadtest_reports (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  channels text,
+  report jsonb,
+  summary text
+);
+alter table public.loadtest_reports enable row level security;   -- no policies: only the secret key reads it
+
+create or replace function public.loadtest_save_report(p_report jsonb, p_summary text) returns bigint
+language sql security definer set search_path = public as $$
+  insert into loadtest_reports (channels, report, summary)
+  values (p_report #>> '{settings,CHANNELS}', p_report, p_summary) returning id;
+$$;
+
+revoke execute on function public.loadtest_room_lessons(int), public.loadtest_save_report(jsonb, text) from public, anon, authenticated;
+grant execute on function public.loadtest_room_lessons(int), public.loadtest_save_report(jsonb, text) to service_role;

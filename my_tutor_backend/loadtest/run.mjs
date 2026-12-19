@@ -22,6 +22,14 @@ const STORM = int(process.env.STORM, 10); // searches per student in the search 
 // Batch 8: which live channels the bots open. public = builds before batch 8; both = batch 8 apps (private first, the
 // public channel of the same name beside it for calls); private = after batch L (public access switched off).
 const CHANNELS = ['public', 'both', 'private'].includes(process.env.CHANNELS) ? process.env.CHANNELS : 'public';
+// 19 Dec (build 87): the lesson room. ROOM = "pairs at once;seconds each;board messages a second per side",
+// default "5,10,25,50,100;30;5"; empty pairs (";30;5") skips the room. Each pair is a confirmed lesson happening now (setup.sql: loadtest_room_lessons).
+const [ROOM_PAIRS, ROOM_SECONDS, ROOM_RATE] = roomSettings(process.env.ROOM);
+function roomSettings(v) {
+  const [a, b, c] = (v === undefined || v === '' ? '5,10,25,50,100;30;5' : String(v)).split(';');
+  const pairs = String(a ?? '').split(',').map(Number).filter((n) => n > 0 && n <= 200);
+  return [pairs, int(b, 30), int(c, 5)];
+}
 
 // ---------------------------------------------------------------- guard: never the live project
 if (URL_.includes(LIVE_REF) || PUB.includes(LIVE_REF) || SECRET.includes(LIVE_REF)) {
@@ -47,12 +55,15 @@ async function checkKeys() {
 }
 await checkKeys();
 
+// Session 1 (app): a private channel has its own name, "priv:<topic>" (two channels with one name on one connection
+// are one channel). realtime_can_join strips the prefix. The public twin keeps the plain name.
+const chName = (topic, priv) => (priv ? `priv:${topic}` : topic);
 function int(v, d) { const n = parseInt(v ?? '', 10); return Number.isFinite(n) && n > 0 ? n : d; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const now = () => performance.now();
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const admin = createClient(URL_, SECRET, opts);
-const report = { started: new Date().toISOString(), settings: { STUDENTS, TUTORS, LEVELS, RATE, SECONDS, CHANNELS }, phases: {} };
+const report = { started: new Date().toISOString(), settings: { STUDENTS, TUTORS, LEVELS, RATE, SECONDS, CHANNELS, ROOM_PAIRS, ROOM_SECONDS, ROOM_RATE }, phases: {} };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 async function pool(items, size, fn) {
@@ -200,16 +211,17 @@ async function chats() {
 
 // ---------------------------------------------------------------- 6. people online + message delivery + call signalling
 const live = new Map(); // uid -> channel
+let connectErrors = {};
 function connect(b) {
   if (live.has(b.uid)) return Promise.resolve(true);
   return new Promise((resolve) => {
     let done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
     // Batch 8: my own updates channel is private in the new apps (public only before batch 8).
-    const ch = b.c.channel(`dars-${b.uid}`, { config: { private: CHANNELS !== 'public' } })
+    const ch = b.c.channel(chName(`dars-${b.uid}`, CHANNELS !== 'public'), { config: { private: CHANNELS !== 'public' } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => onMsg(b, p.new))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {})
-      .subscribe((status) => { if (status === 'SUBSCRIBED') { live.set(b.uid, ch); fin(true); } else if (status !== 'CLOSED') fin(false); });
-    setTimeout(() => fin(false), 20000);
+      .subscribe((status, err) => { if (status === 'SUBSCRIBED') { live.set(b.uid, ch); fin(true); } else if (status !== 'CLOSED') { connectErrors[status + (err ? ': ' + String(err.message || err).slice(0, 80) : '')] = (connectErrors[status + (err ? ': ' + String(err.message || err).slice(0, 80) : '')] || 0) + 1; if (!done) b.c.removeChannel(ch).catch(() => {}); fin(false); } });
+    setTimeout(() => { if (!done) { connectErrors.timeout = (connectErrors.timeout || 0) + 1; b.c.removeChannel(ch).catch(() => {}); } fin(false); }, 20000);
   });
 }
 let pending = new Map(); let delays = []; let wrongPerson = 0;
@@ -225,6 +237,7 @@ async function online() {
   const T = tutors(); const S = students().filter((s) => s.conv);
   for (const level of LEVELS) {
     const want = [...T, ...S].slice(0, level);
+    connectErrors = {};
     const t0 = now();
     const ok = await pool(want, 25, (b) => connect(b));
     const connected = live.size; const connectSec = (now() - t0) / 1000;
@@ -243,7 +256,7 @@ async function online() {
     await sleep(10000); // late deliveries
     const calls = await signalling(Math.min(25, Math.floor(senders.length / 1)));
     const after = await dbStats();
-    const row = { level, connected, connect_failed: ok.filter((x) => !x).length, connect_seconds: +connectSec.toFixed(1), senders: senders.length,
+    const row = { level, connected, connect_failed: ok.filter((x) => !x).length, connect_errors: connectErrors, connect_seconds: +connectSec.toFixed(1), senders: senders.length,
       messages_sent: sent, send_failed: sendFail, send_ms: stats(sendMs), delivered: delays.length, lost: pending.size,
       delivery_ms: stats(delays), wrong_person: wrongPerson, call_signalling_round_trip_ms: calls,
       db_before: before, db_after: after };
@@ -285,7 +298,7 @@ async function signalling(pairs) {
   await Promise.all(S.map(async (s) => {
     const room = CHANNELS === 'public' ? `dars-call-lt${randomUUID().slice(0, 12)}` : `dars-typing-${s.conv}`;
     const kinds = CHANNELS === 'both' ? [true, false] : [CHANNELS === 'private'];
-    const open = (c) => kinds.map((priv) => c.channel(room, { config: { private: priv, broadcast: { self: false } } }));
+    const open = (c) => kinds.map((priv) => c.channel(chName(room, priv), { config: { private: priv, broadcast: { self: false } } }));
     const A = open(s.c), B = open(s.tutor.c);
     const join = (ch) => new Promise((r) => { ch.subscribe((st) => st === 'SUBSCRIBED' && r(true)); setTimeout(() => r(false), 15000); });
     const seenB = new Set(), seenA = new Set();
@@ -303,6 +316,104 @@ async function signalling(pairs) {
     for (const c of B) await s.tutor.c.removeChannel(c);
   }));
   return { pairs: S.length, ...stats(rtts), lost_or_failed: failed };
+}
+
+// ---------------------------------------------------------------- 7. lesson room (19 Dec, build 87)
+// Like the app when a lesson starts: both sides record "join", mark the room open, read the room's files, open the
+// call channel (dars-call-lesson-<id>) and the room channel (dars-room-lesson-<id>), then draw on the board (ROOM_RATE
+// board messages a second each way), bounce call-signalling pings, send one attendance heartbeat and leave.
+// Channels follow CHANNELS: private (after batch L), both (build 87 now: private + public twin), public (old builds).
+async function lessonRoom() {
+  report.phases.room = [];
+  const byId = new Map(bots.filter((b) => b.uid).map((b) => [b.uid, b]));
+  for (const P of ROOM_PAIRS) {
+    const made = await admin.rpc('loadtest_room_lessons', { p_pairs: P });
+    if (made.error) { report.phases.room.push({ pairs: P, error: 'loadtest_room_lessons: ' + made.error.message }); break; }
+    const pairs = (made.data || []).map((r) => ({ lesson: r.lesson, s: byId.get(r.student), t: byId.get(r.tutor) })).filter((p) => p.s && p.t);
+    const kinds = CHANNELS === 'both' ? [true, false] : [CHANNELS !== 'public'];
+    const statuses = {}; const joinMs = []; const opens = [];
+    const delays = []; let sent = 0, sendRefused = 0, wrongRoom = 0; const seen = new Set();
+    const pingRtt = []; let pingLost = 0;
+    const sides = pairs.flatMap((p) => [{ p, me: p.s, tutor: false }, { p, me: p.t, tutor: true }]);
+    const t0 = now();
+    const before = await dbStats();
+    // 1. open the room: attendance join, mark room, files (the app does these as the room opens)
+    await pool(sides, 50, async (x) => {
+      opens.push(await timed(() => x.me.c.rpc('log_lesson_attendance', { p_lesson: x.p.lesson, p_event: 'join', p_device: 'loadtest' })));
+      opens.push(await timed(() => x.me.c.rpc('mark_lesson_room', { p_lesson: x.p.lesson })));
+      opens.push(await timed(() => x.me.c.rpc('lesson_room_files', { p_lesson: x.p.lesson })));
+    });
+    // 2. join both channels (and the public twin with CHANNELS=both)
+    await pool(sides, 50, async (x) => {
+      x.ch = [];
+      for (const topic of [`dars-call-lesson-${x.p.lesson}`, `dars-room-lesson-${x.p.lesson}`]) {
+        for (const priv of kinds) {
+          const ch = x.me.c.channel(chName(topic, priv), { config: { private: priv, broadcast: { self: false } } });
+          if (topic.startsWith('dars-room-')) {
+            ch.on('broadcast', { event: 'r' }, ({ payload }) => {
+              if (!payload || payload.lesson !== x.p.lesson) { wrongRoom++; return; }
+              if (payload.tutor === x.tutor) return;
+              const k = payload.id; if (seen.has(k)) return; seen.add(k); delays.push(Date.now() - payload.t);
+            });
+          } else {
+            ch.on('broadcast', { event: 'ping' }, ({ payload }) => { if (x.tutor) for (const c of x.ch.filter((c) => c.topic.includes('-call-'))) c.send({ type: 'broadcast', event: 'pong', payload }); });
+            ch.on('broadcast', { event: 'pong' }, ({ payload }) => { if (!x.tutor) { const w = x.waits?.get(payload.i); if (w) { x.waits.delete(payload.i); pingRtt.push(Date.now() - payload.t); w(); } } });
+          }
+          const j0 = now();
+          const ok = await new Promise((r) => {
+            let done = false; const fin = (v) => { if (!done) { done = true; r(v); } };
+            ch.subscribe((st, err) => { statuses[st] = (statuses[st] || 0) + 1; if (st === 'SUBSCRIBED') fin(true); else if (st !== 'CLOSED') { if (err) statuses['err: ' + String(err.message || err).slice(0, 80)] = (statuses['err: ' + String(err.message || err).slice(0, 80)] || 0) + 1; fin(false); } });
+            setTimeout(() => fin(false), 20000);
+          });
+          if (ok) { joinMs.push(now() - j0); x.ch.push({ ch, topic: (priv ? 'p:' : 'o:') + topic, send: (m) => ch.send(m) }); }
+          else { statuses.join_failed = (statuses.join_failed || 0) + 1; try { await x.me.c.removeChannel(ch); } catch {} }
+        }
+      }
+    });
+    const joinSec = (now() - t0) / 1000;
+    const inRoom = sides.filter((x) => x.ch.some((c) => c.topic.includes('-room-'))).length;
+    // 3. draw on the board both ways, ping the call channel, one attendance heartbeat
+    const end = Date.now() + ROOM_SECONDS * 1000;
+    const beats = [];
+    await Promise.all([
+      ...sides.map(async (x) => {
+        const room = x.ch.filter((c) => c.topic.includes('-room-'));
+        if (!room.length) return;
+        let k = 0;
+        while (Date.now() < end) {
+          const payload = { lesson: x.p.lesson, tutor: x.tutor, id: `${x.p.lesson}-${x.tutor ? "t" : "s"}-${k++}`, t: Date.now(), ops: [{ o: 'stroke', pts: Array.from({ length: 20 }, (_, i) => [i, i * 2]) }] };
+          sent++;
+          const res = await Promise.all(room.map((c) => c.send({ type: 'broadcast', event: 'r', payload }).catch((e) => String(e))));
+          if (!res.includes('ok')) sendRefused++;
+          await sleep(1000 / ROOM_RATE);
+        }
+      }),
+      ...sides.filter((x) => !x.tutor).map(async (x) => {
+        const call = x.ch.filter((c) => c.topic.includes('-call-'));
+        if (!call.length) return;
+        x.waits = new Map();
+        for (let i = 0; i < 5 && Date.now() < end; i++) {
+          await Promise.race([new Promise((r) => { x.waits.set(i, r); for (const c of call) c.send({ type: 'broadcast', event: 'ping', payload: { i, t: Date.now() } }); }), sleep(5000)]);
+          if (x.waits.delete(i)) pingLost++;
+          await sleep(3000);
+        }
+      }),
+      (async () => { await sleep(Math.min(ROOM_SECONDS * 500, 30000)); await pool(sides, 50, async (x) => beats.push(await timed(() => x.me.c.rpc('log_lesson_attendance', { p_lesson: x.p.lesson, p_event: 'here', p_device: 'loadtest' })))); })(),
+    ]);
+    await sleep(5000); // late deliveries
+    const after = await dbStats();
+    // 4. leave
+    const leaves = await pool(sides, 50, async (x) => {
+      for (const c of x.ch) { try { await x.me.c.removeChannel(c.ch); } catch {} }
+      return timed(() => x.me.c.rpc('log_lesson_attendance', { p_lesson: x.p.lesson, p_event: 'leave', p_device: 'loadtest' }));
+    });
+    const row = { pairs: P, people: sides.length, in_room: inRoom, join_seconds: +joinSec.toFixed(1), channel_join_ms: stats(joinMs), statuses,
+      room_open_calls: summarize(opens), board_messages_sent: sent, delivered: delays.length, lost: Math.max(0, sent - delays.length), send_refused: sendRefused,
+      board_delay_ms: stats(delays), wrong_room: wrongRoom, call_ping_ms: stats(pingRtt), call_ping_lost: pingLost,
+      heartbeat: summarize(beats), leave: summarize(leaves), db_before: before, db_after: after };
+    report.phases.room.push(row); log('room', JSON.stringify(row));
+    await sleep(3000);
+  }
 }
 
 // ---------------------------------------------------------------- report
@@ -323,6 +434,15 @@ function markdown() {
     for (const r of p.online) L.push(`| ${r.level} | ${r.connected} (${r.connect_failed}) in ${r.connect_seconds}s | ${r.messages_sent} / ${r.delivered} / ${r.lost} | ${r.delivery_ms.n ? `${r.delivery_ms.p50} / ${r.delivery_ms.p95} / ${r.delivery_ms.max} ms` : '–'} | ${r.send_ms.p50 ?? '–'} ms | ${r.wrong_person} | ${r.call_signalling_round_trip_ms.p50 ?? '–'} / ${r.call_signalling_round_trip_ms.p95 ?? '–'} ms (${r.call_signalling_round_trip_ms.pairs} pairs, ${r.call_signalling_round_trip_ms.lost_or_failed} lost) | ${r.db_after?.connections} |`);
   }
   if (p.soak) L.push('', `**Soak (${p.soak.seconds}s with ${p.soak.online} online, chatting 3/s + searching + calls):** ${p.soak.messages_sent} sent / ${p.soak.delivered} delivered / ${p.soak.lost} lost; delay ${ms(p.soak.delivery_ms)}; median delay each minute ${JSON.stringify(p.soak.delivery_p50_each_minute)} ms; wrong person ${p.soak.wrong_person}; searches ${ms(p.soak.searches)}, failed ${p.soak.searches.failed}; call set-up ${p.soak.call_round_trip_p50} ms over ${p.soak.call_rounds} rounds, ${p.soak.call_lost} lost; database ${JSON.stringify(p.soak.db)}`);
+  if (p.room?.length) {
+    L.push('', `**Lesson room** (${ROOM_SECONDS}s each, ${ROOM_RATE} board messages/s each way, call + room channels: ${CHANNELS}; ${TUTORS} tutors share the rooms):`, '',
+      '| Pairs (people) | In room | Join time p50 / p95 | Room open calls p50 / p95 (failed) | Board sent / delivered / lost (refused) | Board delay p50 / p95 / max | Call ping p50 / p95 (lost) | Heartbeat p50 (failed) | DB connections | Channel replies |',
+      '|---|---|---|---|---|---|---|---|---|---|');
+    for (const r of p.room) {
+      if (r.error) { L.push(`| ${r.pairs} | ${r.error} |||||||||`); continue; }
+      L.push(`| ${r.pairs} (${r.people}) | ${r.in_room} in ${r.join_seconds}s | ${r.channel_join_ms.p50 ?? '–'} / ${r.channel_join_ms.p95 ?? '–'} ms | ${r.room_open_calls.p50 ?? '–'} / ${r.room_open_calls.p95 ?? '–'} ms (${r.room_open_calls.failed}) | ${r.board_messages_sent} / ${r.delivered} / ${r.lost} (${r.send_refused}) | ${r.board_delay_ms.n ? `${r.board_delay_ms.p50} / ${r.board_delay_ms.p95} / ${r.board_delay_ms.max} ms` : '–'} | ${r.call_ping_ms.p50 ?? '–'} / ${r.call_ping_ms.p95 ?? '–'} ms (${r.call_ping_lost}) | ${r.heartbeat.p50 ?? '–'} ms (${r.heartbeat.failed}) | ${r.db_after?.connections} | ${JSON.stringify(r.statuses)} |`);
+    }
+  }
   if (p.error) L.push('', `**Stopped early:** ${p.error}`);
   L.push('', 'Times are from a GitHub server (USA) to the project in Frankfurt, so every figure includes that distance. Check Supabase → dars-test → Reports for the processor graph during the run.');
   return L.join('\n');
@@ -330,13 +450,15 @@ function markdown() {
 
 try {
   log('target', URL_);
-  await accounts(); await signIns(); await browse(); await storm(); await booking(); await slotRace(); await chats(); await online(); await soak();
+  await accounts(); await signIns(); await browse(); await storm(); await booking(); await slotRace(); await chats(); await online(); await soak(); if (ROOM_PAIRS.length) await lessonRoom();
 } catch (e) { report.phases.error = String(e?.message || e); console.error(e); }
 finally {
   if (RESET_AFTER) { const r = await admin.rpc('loadtest_reset'); report.reset_after = r.data ?? r.error?.message; }
   for (const b of bots) { try { await b.c?.removeAllChannels(); } catch {} }
   const md = markdown();
   writeFileSync('report.json', JSON.stringify(report, null, 2)); writeFileSync('report.md', md);
+  // 19 Dec: keep the report on dars-test too (table loadtest_reports), so it can be read without the artifact.
+  try { const r = await admin.rpc('loadtest_save_report', { p_report: report, p_summary: md }); console.log('report saved on dars-test:', r.data ?? r.error?.message); } catch (e) { console.log('report not saved on dars-test:', String(e)); }
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
   console.log('\n' + md);
   process.exit(report.phases.error ? 1 : 0);
