@@ -55,6 +55,9 @@ async function checkKeys() {
 }
 await checkKeys();
 
+// Session 1 (app): a private channel has its own name, "priv:<topic>" (two channels with one name on one connection
+// are one channel). realtime_can_join strips the prefix. The public twin keeps the plain name.
+const chName = (topic, priv) => (priv ? `priv:${topic}` : topic);
 function int(v, d) { const n = parseInt(v ?? '', 10); return Number.isFinite(n) && n > 0 ? n : d; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const now = () => performance.now();
@@ -208,16 +211,17 @@ async function chats() {
 
 // ---------------------------------------------------------------- 6. people online + message delivery + call signalling
 const live = new Map(); // uid -> channel
+let connectErrors = {};
 function connect(b) {
   if (live.has(b.uid)) return Promise.resolve(true);
   return new Promise((resolve) => {
     let done = false; const fin = (ok) => { if (!done) { done = true; resolve(ok); } };
     // Batch 8: my own updates channel is private in the new apps (public only before batch 8).
-    const ch = b.c.channel(`dars-${b.uid}`, { config: { private: CHANNELS !== 'public' } })
+    const ch = b.c.channel(chName(`dars-${b.uid}`, CHANNELS !== 'public'), { config: { private: CHANNELS !== 'public' } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => onMsg(b, p.new))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {})
-      .subscribe((status) => { if (status === 'SUBSCRIBED') { live.set(b.uid, ch); fin(true); } else if (status !== 'CLOSED') fin(false); });
-    setTimeout(() => fin(false), 20000);
+      .subscribe((status, err) => { if (status === 'SUBSCRIBED') { live.set(b.uid, ch); fin(true); } else if (status !== 'CLOSED') { connectErrors[status + (err ? ': ' + String(err.message || err).slice(0, 80) : '')] = (connectErrors[status + (err ? ': ' + String(err.message || err).slice(0, 80) : '')] || 0) + 1; if (!done) b.c.removeChannel(ch).catch(() => {}); fin(false); } });
+    setTimeout(() => { if (!done) { connectErrors.timeout = (connectErrors.timeout || 0) + 1; b.c.removeChannel(ch).catch(() => {}); } fin(false); }, 20000);
   });
 }
 let pending = new Map(); let delays = []; let wrongPerson = 0;
@@ -233,6 +237,7 @@ async function online() {
   const T = tutors(); const S = students().filter((s) => s.conv);
   for (const level of LEVELS) {
     const want = [...T, ...S].slice(0, level);
+    connectErrors = {};
     const t0 = now();
     const ok = await pool(want, 25, (b) => connect(b));
     const connected = live.size; const connectSec = (now() - t0) / 1000;
@@ -251,7 +256,7 @@ async function online() {
     await sleep(10000); // late deliveries
     const calls = await signalling(Math.min(25, Math.floor(senders.length / 1)));
     const after = await dbStats();
-    const row = { level, connected, connect_failed: ok.filter((x) => !x).length, connect_seconds: +connectSec.toFixed(1), senders: senders.length,
+    const row = { level, connected, connect_failed: ok.filter((x) => !x).length, connect_errors: connectErrors, connect_seconds: +connectSec.toFixed(1), senders: senders.length,
       messages_sent: sent, send_failed: sendFail, send_ms: stats(sendMs), delivered: delays.length, lost: pending.size,
       delivery_ms: stats(delays), wrong_person: wrongPerson, call_signalling_round_trip_ms: calls,
       db_before: before, db_after: after };
@@ -293,7 +298,7 @@ async function signalling(pairs) {
   await Promise.all(S.map(async (s) => {
     const room = CHANNELS === 'public' ? `dars-call-lt${randomUUID().slice(0, 12)}` : `dars-typing-${s.conv}`;
     const kinds = CHANNELS === 'both' ? [true, false] : [CHANNELS === 'private'];
-    const open = (c) => kinds.map((priv) => c.channel(room, { config: { private: priv, broadcast: { self: false } } }));
+    const open = (c) => kinds.map((priv) => c.channel(chName(room, priv), { config: { private: priv, broadcast: { self: false } } }));
     const A = open(s.c), B = open(s.tutor.c);
     const join = (ch) => new Promise((r) => { ch.subscribe((st) => st === 'SUBSCRIBED' && r(true)); setTimeout(() => r(false), 15000); });
     const seenB = new Set(), seenA = new Set();
@@ -343,7 +348,7 @@ async function lessonRoom() {
       x.ch = [];
       for (const topic of [`dars-call-lesson-${x.p.lesson}`, `dars-room-lesson-${x.p.lesson}`]) {
         for (const priv of kinds) {
-          const ch = x.me.c.channel(topic, { config: { private: priv, broadcast: { self: false } } });
+          const ch = x.me.c.channel(chName(topic, priv), { config: { private: priv, broadcast: { self: false } } });
           if (topic.startsWith('dars-room-')) {
             ch.on('broadcast', { event: 'r' }, ({ payload }) => {
               if (!payload || payload.lesson !== x.p.lesson) { wrongRoom++; return; }
@@ -364,7 +369,6 @@ async function lessonRoom() {
           else { statuses.join_failed = (statuses.join_failed || 0) + 1; try { await x.me.c.removeChannel(ch); } catch {} }
         }
       }
-      x.ch = x.ch.map((c) => ({ ...c, topic: c.topic }));
     });
     const joinSec = (now() - t0) / 1000;
     const inRoom = sides.filter((x) => x.ch.some((c) => c.topic.includes('-room-'))).length;
