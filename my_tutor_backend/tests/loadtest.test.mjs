@@ -17,7 +17,7 @@ ok(/t like 'dars-call-%'/.test(can) && /t like 'dars-room-%'/.test(can) && /room
   "realtime_can_join lets lesson members into dars-call-lesson-<id> / dars-room-lesson-<id>");
 ok(/const chName = \(topic, priv\) => \(priv \? `priv:\$\{topic\}` : topic\)/.test(run) && (run.match(/channel\(chName\(/g) || []).length === 3,
   "private channels are opened as priv:<topic>, like the app (session 1), in chat, call signalling and the lesson room");
-ok(/if \(t like 'priv:%'\) then t := substring\(t from 6\)/.test(can), "realtime_can_join reads priv:<topic> as <topic>");
+ok(/if t like 'priv:%' then t := substring\(t from 6\)/.test(can), "realtime_can_join reads priv:<topic> as <topic>");
 ok(/const kinds = CHANNELS === 'both' \? \[true, false\] : \[CHANNELS !== 'public'\]/.test(run), "room channels are private (private), private + public twin (both) or public (public)");
 ok(/'log_lesson_attendance', \{ p_lesson: x\.p\.lesson, p_event: 'join'/.test(run) && /p_event: 'here'/.test(run) && /p_event: 'leave'/.test(run)
   && /'mark_lesson_room'/.test(run) && /'lesson_room_files'/.test(run), "room bots do what the app does: join, mark room, files, heartbeat, leave");
