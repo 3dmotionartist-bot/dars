@@ -152,11 +152,13 @@ void main() {
         'the server setting turns the public channels on or off; unknown means off (18 Dec)',
         () {
       final b = File('lib/data/backend.dart').readAsStringSync();
-      expect(b, contains("setting('realtime_public_fallback')"));
+      // Chat broadcast (19 Dec): read together with chat_broadcast in one query, before the channel opens.
+      expect(b, contains("inFilter('key', ['realtime_public_fallback', 'chat_broadcast'])"));
+      expect(b, contains("final v = m['realtime_public_fallback'];"));
       expect(b, contains("realtimePublic = v == true || '\$v' == 'true';"));
       expect(b, contains('bool realtimePublic = false;'));
       expect(File('lib/state/app_state.dart').readAsStringSync(),
-          contains('unawaited(_b.refreshRealtimeMode());'));
+          contains('unawaited(_b.refreshRealtimeMode().catchError((_) {}).whenComplete(() {'));
     });
   });
 }

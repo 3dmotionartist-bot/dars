@@ -1635,11 +1635,24 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {}
   }
 
+  /// Chat broadcast (19 Dec): bumped by [_stopRealtime], so a start whose settings read finishes after a stop
+  /// (sign-out, account switch, a newer start) opens nothing.
+  int _realtimeGen = 0;
+
   void _startRealtime() {
     _stopRealtime();
     _presenceTick();
     // Batch 8: whether the public channels stay open beside the private ones (until batch L).
-    unawaited(_b.refreshRealtimeMode());
+    // Chat broadcast (19 Dec): and whether chat comes by private broadcast. Read first (at most 5 s), so the
+    // channel opens the right way; on a failed read the last values stay.
+    final gen = _realtimeGen;
+    unawaited(_b.refreshRealtimeMode().catchError((_) {}).whenComplete(() {
+      if (gen == _realtimeGen && _channel == null) _openRealtime();
+    }));
+    _schedulePoll();
+  }
+
+  void _openRealtime() {
     // Round I1 (1.1): every live event is checked against the account that opened this channel, so a late event
     // of a signed-out / switched account never shows here.
     final me = _b.uid;
@@ -1768,6 +1781,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _unknownChatReload;
 
   void _stopRealtime() {
+    _realtimeGen++;
     _poll?.cancel();
     _poll = null;
     _unknownChatReload?.cancel();

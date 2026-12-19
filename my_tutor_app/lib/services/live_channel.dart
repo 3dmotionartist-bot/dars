@@ -93,6 +93,25 @@ class LiveMerge {
 
 typedef _PgSetup = RealtimeChannel Function(RealtimeChannel ch);
 
+/// Chat broadcast (19 Dec): new builds get chat messages as private broadcasts ("message" / "message_update" on
+/// "priv:dars-<my id>", sent by the server's messages_broadcast trigger) while the server setting `chat_broadcast`
+/// is on. On unless the server says false; a server that does not know the setting (no chat broadcast migration)
+/// counts as off, so the app stays on postgres_changes there.
+bool chatBroadcastOn(Map<String, dynamic> settings) {
+  if (!settings.containsKey('chat_broadcast')) return false;
+  final v = settings['chat_broadcast'];
+  return !(v == false || '$v' == 'false');
+}
+
+/// The saved message row inside a chat broadcast as it arrives: {type, event, payload: {row}} or the row itself.
+/// Null when it is not a message row.
+Map<String, dynamic>? chatRowOf(Map<String, dynamic> m) {
+  final inner = m['payload'];
+  final row = inner is Map ? Map<String, dynamic>.from(inner) : m;
+  if (row['id'] == null || row['conversation_id'] == null) return null;
+  return row;
+}
+
 /// A live channel opened private first (see the top of this file). Used like a [RealtimeChannel]:
 /// add callbacks, then [subscribe]; [send] and [close].
 class LiveChannel {
@@ -107,7 +126,7 @@ class LiveChannel {
   final bool allowPublic;
 
   final _broadcast = <(String, void Function(Map<String, dynamic>))>[];
-  final _pg = <_PgSetup>[];
+  final _pg = <(_PgSetup, bool)>[]; // (setup, only on the public channel)
   final _merge = LiveMerge();
   final Map<String, RealtimeChannel> _chs = {};
   void Function(RealtimeSubscribeStatus, Object?)? _onStatus;
@@ -128,8 +147,11 @@ class LiveChannel {
     required String table,
     PostgresChangeFilter? filter,
     required void Function(PostgresChangePayload) callback,
+    // Chat broadcast: chat messages come by private broadcast; only if the private channel is refused and the
+    // public one opens instead (a server without the batch 8 rules) do they come through postgres_changes there.
+    bool onlyOnPublic = false,
   }) {
-    _pg.add((ch) => ch.onPostgresChanges(event: event, schema: schema, table: table, filter: filter, callback: callback));
+    _pg.add(((ch) => ch.onPostgresChanges(event: event, schema: schema, table: table, filter: filter, callback: callback), onlyOnPublic));
     return this;
   }
 
@@ -152,7 +174,8 @@ class LiveChannel {
         if (_merge.firstTime(m)) cb(m);
       });
     }
-    for (final setup in _pg) {
+    for (final (setup, onlyOnPublic) in _pg) {
+      if (onlyOnPublic && which != 'public') continue;
       ch = setup(ch);
     }
     _chs[which] = ch;
