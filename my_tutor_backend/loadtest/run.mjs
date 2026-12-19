@@ -381,7 +381,7 @@ async function lessonRoom() {
         if (!room.length) return;
         let k = 0;
         while (Date.now() < end) {
-          const payload = { lesson: x.p.lesson, tutor: x.tutor, id: `${x.me.uid}-${k++}`, t: Date.now(), ops: [{ o: 'stroke', pts: Array.from({ length: 20 }, (_, i) => [i, i * 2]) }] };
+          const payload = { lesson: x.p.lesson, tutor: x.tutor, id: `${x.p.lesson}-${x.tutor ? "t" : "s"}-${k++}`, t: Date.now(), ops: [{ o: 'stroke', pts: Array.from({ length: 20 }, (_, i) => [i, i * 2]) }] };
           sent++;
           const res = await Promise.all(room.map((c) => c.send({ type: 'broadcast', event: 'r', payload }).catch((e) => String(e))));
           if (!res.includes('ok')) sendRefused++;

@@ -21,6 +21,7 @@ ok(/if t like 'priv:%' then t := substring\(t from 6\)/.test(can), "realtime_can
 ok(/const kinds = CHANNELS === 'both' \? \[true, false\] : \[CHANNELS !== 'public'\]/.test(run), "room channels are private (private), private + public twin (both) or public (public)");
 ok(/'log_lesson_attendance', \{ p_lesson: x\.p\.lesson, p_event: 'join'/.test(run) && /p_event: 'here'/.test(run) && /p_event: 'leave'/.test(run)
   && /'mark_lesson_room'/.test(run) && /'lesson_room_files'/.test(run), "room bots do what the app does: join, mark room, files, heartbeat, leave");
+ok(run.includes('id: `${x.p.lesson}-${x.tutor ? "t" : "s"}-${k++}`'), "a board message is counted per room, so a tutor bot in several rooms is not counted once");
 ok(/await soak\(\); if \(ROOM_PAIRS\.length\) await lessonRoom\(\);/.test(run), "the room runs after the 30 Nov phases, which stay unchanged");
 
 // ROOM input
