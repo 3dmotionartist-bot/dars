@@ -199,5 +199,10 @@
     { id: "inv-2", created_at: new Date(Date.now() - 864e5).toISOString(), code: "K7MP2Q", status: "no_discount", flags: ["second_account"], discount: null, reward: null,
       inviter_name: "ليان", inviter_phone: "+963900000001", friend_name: "رامي", friend_phone: "+963900000012", lesson_number: null, same_phone_accounts: 1 },
   ];
-  window.DARS_DEMO = { invites, packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
+  const groups = [
+    { id: "grp-1", number: 3, tutor_id: "t-0001", tutor_name: "سامر الحلبي", subject_id: "math", level_id: "high", title: "مراجعة الجبر",
+      starts_at: new Date(Date.now() + 2 * 864e5).toISOString(), duration_min: 60, capacity: 6, min_students: 2, price: 8, status: "open",
+      cutoff_at: new Date(Date.now() + 2 * 864e5 - 6 * 3600e3).toISOString(), cancel_reason: null, seats_taken: 3, seats_paid: 2, messages: 0 },
+  ];
+  window.DARS_DEMO = { groups, invites, packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
 })();
