@@ -1021,7 +1021,7 @@ class Backend {
       'earning' => const L('أرباح درس', 'Lesson earnings'),
       'payout' => const L('طلب تحويل أرباح', 'Payout request'),
       'top_up' => const L('شحن رصيد', 'Top-up'),
-      'referral' => const L('عمولة إحالة', 'Referral commission'),
+      'referral' => const L('مكافأة دعوة', 'Invite reward'), // Feature 4 (20 Dec)
       _ => L('تعديل رصيد · $note', 'Balance adjustment · $note'),
     };
     return WalletTx(title, _num(r['amount']), time(r['created_at']), const L('مكتمل', 'Completed'));

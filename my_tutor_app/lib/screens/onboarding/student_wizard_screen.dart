@@ -5,6 +5,7 @@ import '../../data/backend.dart';
 import '../../data/mock_data.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
+import '../../services/invite_rules.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -24,12 +25,21 @@ class _StudentWizardScreenState extends State<StudentWizardScreen> {
   String _curriculum = MockData.curricula.first.id;
   final Set<String> _subjects = {};
   final _name = TextEditingController();
+  final _invite = TextEditingController(); // Feature 4 (20 Dec): a friend's invite code (optional)
+  bool _inviteUsed = false;
   int? _birthYear; // Round E3: students only (parents are adults)
   bool _saving = false;
 
   @override
+  void initState() {
+    super.initState();
+    context.read<AppState>().loadInvite(); // is the invite code switched on?
+  }
+
+  @override
   void dispose() {
     _name.dispose();
+    _invite.dispose();
     super.dispose();
   }
 
@@ -50,6 +60,27 @@ class _StudentWizardScreenState extends State<StudentWizardScreen> {
       setState(() => _step = 0);
       _under13();
       return;
+    }
+    // Feature 4 (20 Dec): the friend's invite code, once, before the profile is saved.
+    final code = _invite.text.trim();
+    if (code.isNotEmpty && !_inviteUsed) {
+      if (!looksLikeInviteCode(code)) {
+        setState(() => _step = 0);
+        app.say(context.isAr ? 'رمز الدعوة 6 أحرف وأرقام' : 'An invite code has 6 letters and digits', bad: true);
+        return;
+      }
+      setState(() => _saving = true);
+      final r = await app.redeemInviteCode(code);
+      if (!mounted) return;
+      if (r == null) {
+        setState(() {
+          _saving = false;
+          _step = 0;
+        });
+        return;
+      }
+      _inviteUsed = true;
+      app.say(redeemResultText(r, ar: context.isAr), bad: r['discount'] != true);
     }
     setState(() => _saving = true);
     try {
@@ -100,6 +131,21 @@ class _StudentWizardScreenState extends State<StudentWizardScreen> {
               setState(() => _birthYear = v);
               if (v != null && DateTime.now().year - v <= 12) _under13();
             },
+          ),
+        ],
+        if (context.watch<AppState>().inviteOn) ...[
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('invite-code-field'),
+            controller: _invite,
+            enabled: !_inviteUsed,
+            textCapitalization: TextCapitalization.characters,
+            maxLength: 8,
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: context.isAr ? 'رمز دعوة من صديق (اختياري)' : 'Invite code from a friend (optional)',
+              prefixIcon: const Icon(Icons.redeem_rounded),
+            ),
           ),
         ],
         const SizedBox(height: 14),

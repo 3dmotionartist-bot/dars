@@ -78,7 +78,7 @@ ok(/setRecordChecked: \(id, on\) => rpc\("admin_set_record_checked", \{ p_tutor:
 ok(/esc\(r\.first_lesson_text \|\| "—"\)/.test(app) && (app.match(/f_first_lesson_text: "/g) || []).length === 2,
   "Batch 6 (9.5): the drawer shows the first-lesson text, and a waiting change to it has its own label");
 // Batch 11 (14.10)
-ok(/"reports", "library", "leads", "catalog", "config"\]/.test(app) && /\["g_quality", \["reviews", "reports", "library", "leads"\]\]/.test(app)
+ok(/"reports", "library", "leads", (?:"invites", )?"catalog", "config"\]/.test(app) && /\["g_quality", \["reviews", "reports", "library", "leads"(?:, "invites")?\]\]/.test(app)
   && /library: pageLibrary/.test(app) && / library: "المكتبة"/.test(app) && / library: "Library"/.test(app),
   "Batch 11 (14.10): a Library page in the menu, in Arabic and English");
 ok(/library: \["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"\]/.test(app)
@@ -162,6 +162,23 @@ ok((app.match(/secret_replace: "/g) || []).length === 2, "…with Arabic and Eng
 }
 new (await import("node:vm")).Script(app);
 ok(true, "app.js parses");
+// Feature 4 (20 Dec): invite code settings (start OFF) and the Invites page; the old referral commission is gone
+ok(/\["invite_enabled", "s_invite_on", "bool", "s_invite_on_h"\]/.test(app) && /\["invite_discount_pct", "s_invite_pct", "pct", "s_invite_pct_h"\]/.test(app)
+  && /\["invite_max_syp", "s_invite_max", "num", "s_invite_max_h"\]/.test(app) && /\["invite_monthly_cap", "s_invite_cap", "int", "s_invite_cap_h"\]/.test(app),
+  "Feature 4: Settings → invite code on/off, discount %, largest discount in pounds, monthly cap");
+ok(!/referral_commission|s_referral/.test(app), "…and the unused referral commission setting is gone");
+ok(/invites: \(\) => sb\.rpc\("admin_invite_redemptions", \{\}\)/.test(app) && /invites: pageInvites/.test(app) && /"leads", "invites"\]/.test(app),
+  "…the Invite codes page lists every code used (admin_invite_redemptions)");
+for (const k of ["s_invite_on", "s_invite_pct", "s_invite_max", "s_invite_cap", "invites", "inv_waiting", "inv_discounted", "inv_rewarded", "inv_no_reward", "inv_reversed", "inv_no_discount",
+  "flag_inviter_phone", "flag_second_account", "flag_no_phone_id", "flag_shared_phone", "flag_shared_receipt", "flag_monthly_cap", "flag_not_paid", "flag_inviter_inactive", "flag_cancelled_late"])
+  ok((app.match(new RegExp("\\b" + k + ': "', "g")) || []).length === 2, "…text " + k + " in Arabic and English");
+{
+  const vm2 = await import("node:vm"); const c2 = { window: {} }; vm2.createContext(c2);
+  vm2.runInContext(readFileSync(new URL("demo-data.js", here), "utf8"), c2);
+  const D2 = c2.window.DARS_DEMO;
+  ok(D2.settings.invite_enabled === false && D2.settings.referral_commission === undefined && D2.invites.some((r) => r.flags.includes("second_account")),
+    "…the demo starts with the invite code off and shows a flagged code");
+}
 // Tester 18 Dec: contact details hidden in a tutor's profile texts show as a warning in review
 ok(/Number\(r\.contact_flags\) > 0 \? ` <span class="pill bad"/.test(app) && /Number\(r\.contact_flags\) > 0 \? `<div class="pill bad"/.test(app)
   && (app.match(/contact_warn: "/g) || []).length === 2 && (app.match(/contact_warn_h: "/g) || []).length === 2,

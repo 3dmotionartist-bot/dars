@@ -27,4 +27,4 @@ through everything; changes are kept until you reload.
 | Reports | Complaints about lessons and chats — refund/release or resolve/dismiss with a note |
 | Help requests | Leads from the website's "find me a tutor" form — copy the WhatsApp number, track status |
 | Subjects & levels | Rename subjects, hide/show them in the app, see level price factors |
-| Settings | Commission, VAT, live-help timing, payment window, referral commission, support WhatsApp, first-hour guarantee |
+| Settings | Commission, VAT, live-help timing, payment window, invite code (on/off, discount %, maximum in pounds, monthly cap), support WhatsApp, first-hour guarantee |

@@ -49,6 +49,7 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/session2.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/build83.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/build83_admin.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/tester18dec.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/invite_weekly.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/open_items.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/chat_broadcast.sql"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000032_launch1c.sql" >/dev/null && echo "ok   launch fixes migration runs twice without error"
@@ -82,6 +83,9 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261209000029
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000031_batch3fix2.sql" >/dev/null && echo "ok   batch 3-fix2 migration runs twice without error"
 # Round I1c: the migration is safe to run a second time
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261203000027_round_i1c.sql" >/dev/null && echo "ok   round I1c migration runs twice without error"
+# 20 Dec: invite code + weekly parent report migration runs twice without error
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261220000051_invite_weekly.sql" >/dev/null 2>&1 || { echo "FAIL: invite + weekly report migration does not run twice"; exit 1; }
+echo "ok   invite + weekly report migration runs twice without error"
 # Edge functions turn-credentials and push-notifications (fakes for Cloudflare / Firebase / Supabase; Node 22+)
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then
   node --experimental-strip-types --no-warnings "$HERE/tests/turn_credentials.test.mjs" \
