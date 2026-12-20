@@ -16,6 +16,7 @@ import '../../data/backend.dart';
 import '../../data/models.dart' show UserRole;
 import '../../l10n.dart';
 import '../../room/participation.dart' show AudioLevelReader;
+import '../../services/crash_report.dart';
 import '../../services/media_choice.dart';
 import '../../services/board_sync.dart';
 import '../../services/call_logic.dart';
@@ -939,6 +940,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   Future<void> _saveFailure() async {
     try {
       final kind = failureKind(relayConfigured: _hasRelay, relayGathered: _diag.relayGathered);
+      // 20 Dec (4): counted in Admin → Today as a failed call (no names or numbers, only the routes found).
+      CrashReport.reportCall('call failed (${kind.name}, ${_video ? 'video' : 'voice'}): ${_diag.summary()}');
       final p = await SharedPreferences.getInstance();
       await p.setString('dars.last_call_failure', jsonEncode({
         'at': DateTime.now().toUtc().toIso8601String(),

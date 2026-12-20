@@ -390,19 +390,21 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
 
   void _setTab(RoomTab t) {
     setState(() => _tab = t);
-    if (_leader)
+    if (_leader) {
       _send([
         {'o': 'tab', 't': t.name}
       ]);
+    }
   }
 
   void _setBoardPage(String id) {
     _boardView.value = Matrix4.identity();
     setState(() => _boardPage = id);
-    if (_leader)
+    if (_leader) {
       _send([
         {'o': 'bpage', 'p': id}
       ]);
+    }
   }
 
   void _setFile(String id, int page) {
@@ -411,10 +413,11 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
       _fileId = id;
       _filePage = page;
     });
-    if (_leader)
+    if (_leader) {
       _send([
         {'o': 'file', 'id': id, 'page': page}
       ]);
+    }
   }
 
   void _setTimer(RoomTimer t) {

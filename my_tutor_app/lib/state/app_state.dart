@@ -103,8 +103,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState s) {
-    _foreground = s == AppLifecycleState.resumed;
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
     _presenceTick(); // Round G2: "last seen" only while Dars is open
     // Batch 2 (11.1): the Windows app keeps its 90-second safety reload while it waits in the tray.
     if (!_foreground && !Caps.desktop) {
@@ -3304,10 +3304,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     final c = Conversation(id: live ? '' : 'c${conversations.length + 1}', name: t.name, color: t.color, tutor: t, counterpartId: t.id, messages: [], online: t.available);
     conversations.insert(0, c);
-    if (live) _ensure(c).catchError((Object e) {
-      _error(e);
-      return '';
-    });
+    if (live) {
+      _ensure(c).catchError((Object e) {
+        _error(e);
+        return '';
+      });
+    }
     return c;
   }
 

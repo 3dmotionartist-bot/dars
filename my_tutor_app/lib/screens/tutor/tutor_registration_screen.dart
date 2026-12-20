@@ -110,10 +110,12 @@ class _TutorRegistrationScreenState extends State<TutorRegistrationScreen> {
     if (f == null || !mounted) return;
     setState(() => _photoBusy = true);
     final ok = !app.live || await app.setProfilePhoto(await f.readAsBytes(), f.name, f.mimeType ?? 'image/jpeg');
-    if (mounted) setState(() {
-      _photoBusy = false;
-      _photo = _photo || ok;
-    });
+    if (mounted) {
+      setState(() {
+        _photoBusy = false;
+        _photo = _photo || ok;
+      });
+    }
   }
 
   Future<void> _pickVideo() async {
@@ -122,10 +124,12 @@ class _TutorRegistrationScreenState extends State<TutorRegistrationScreen> {
     if (f == null || !mounted) return;
     setState(() => _videoBusy = true);
     final ok = !app.live || await app.setIntroVideo(await f.readAsBytes(), name: f.name.isEmpty ? 'intro.mp4' : f.name, mime: f.mimeType ?? 'video/mp4');
-    if (mounted) setState(() {
-      _videoBusy = false;
-      _video = _video || ok;
-    });
+    if (mounted) {
+      setState(() {
+        _videoBusy = false;
+        _video = _video || ok;
+      });
+    }
   }
 
   void _finish() {

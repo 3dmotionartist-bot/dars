@@ -75,7 +75,7 @@ class _StudentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.read<AppState>();
     final st = _state(context);
-    final color = AppColors.primary;
+    const color = AppColors.primary;
     return AppCard(
       onTap: () => _details(context),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

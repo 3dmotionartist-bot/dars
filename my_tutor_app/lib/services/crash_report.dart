@@ -25,8 +25,32 @@ class CrashReport {
     };
   }
 
+  /// The last error the app saw in this run (for "Report a problem"), already cleaned by [crashMessage].
+  static String lastError = '';
+
+  /// 20 Dec (4): a call that could not connect, for Admin → Today ("Failed calls"). Sent even though it is a
+  /// network matter (that is the point), once per kind of failure per app start.
+  static void reportCall(String line) {
+    final msg = crashMessage(line);
+    if (msg.isEmpty) return;
+    lastError = msg;
+    if (!_sent.add('call|$msg') || ++_count > 20) return;
+    final f = send;
+    if (f == null) return;
+    try {
+      unawaited(f({
+        'p_message': msg,
+        'p_stack': '',
+        'p_build': build,
+        'p_platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
+        'p_context': 'call',
+      }).catchError((_) {}));
+    } catch (_) {}
+  }
+
   static void report(Object error, StackTrace? stack, {String context = ''}) {
     final msg = crashMessage('$error');
+    if (msg.isNotEmpty) lastError = msg;
     if (msg.isEmpty || isNetworkTrouble(msg)) return;
     if (!_sent.add(msg) || ++_count > 20) return; // once per error, at most 20 per app start
     final f = send;

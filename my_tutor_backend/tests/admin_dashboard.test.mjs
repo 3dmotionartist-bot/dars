@@ -194,4 +194,10 @@ for (const k of ["add_subject", "subject_added", "subject_names_needed", "add_su
   ok((app.match(new RegExp(k + ': "', "g")) || []).length === 2, "…text " + k + " in Arabic and English");
 ok(/\["subjects", "levels"\]/.test(app) && !/factor[^\n]*input/.test(app.slice(app.indexOf("function pageCatalog"), app.indexOf("const SETTINGS"))),
   "…level price factors stay read-only on that page");
+// 20 Dec batch, item 2 (test 10.2): no blinking menu badges after a save
+ok(/function dropAfterAct\(reloadNames\) \{[\s\S]{0,200}filter\(\(n\) => !shown\.includes\(n\)\)[\s\S]{0,80}S\.statsStale = true;/.test(app)
+  && !/reloadNames\.concat\("stats"\)\.forEach\(\(n\) => delete S\.data\[n\]\)/.test(app),
+  "20 Dec (10.2): a save no longer deletes the menu counts; the page's own lists reload in place");
+ok(/\(S\.data\.stats === undefined \|\| S\.statsStale\) && S\.page !== "overview"\) \{ S\.statsStale = false; api\.stats\(\)\.then\(\(s\) => \{ S\.data\.stats = s; render\(\); \}\)/.test(app),
+  "…the counts are fetched again in the background and the old numbers stay until the new ones arrive");
 console.log(`${n} dashboard checks passed`);

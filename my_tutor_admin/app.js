@@ -11,6 +11,7 @@
   const I18N = {
     ar: {
       brand: "درس", console: "لوحة الإدارة", demo: "وضع تجريبي — بيانات نموذجية", live: "متصل بـ Supabase",
+      today: "اليوم", td_hint: "آخر 24 ساعة، للقراءة فقط", td_pay: "مدفوعات تنتظر", td_refused: "حجوزات رفضها المدرس", td_expired: "حجوزات انتهت مهلتها", td_calls_failed: "مكالمات فشلت", td_calls_missed: "مكالمات فائتة", td_crashes: "تقارير أعطال", td_flags: "تنبيهات فلتر أرقام التواصل", td_reports: "بلاغات المستخدمين", td_live: "مساعدة فورية تنتظر", td_invites: "تنبيهات رموز الدعوة", td_open: "فتح", td_now: "الآن", td_new: "جديد", td_nothing: "لا شيء خلال آخر 24 ساعة", td_failed: "فشلت", td_missed: "فائتة", td_refused_k: "رفض", td_expired_k: "انتهت المهلة",
       g_ops: "التشغيل", g_money: "المال", g_quality: "الجودة والنمو", g_setup: "الإعداد",
       overview: "نظرة عامة", tutors: "المدرسون", students: "الطلاب وأولياء الأمور", lessons: "الدروس", live: "المساعدة الفورية",
       payments: "المدفوعات", payouts: "تحويلات المدرسين", reviews: "التقييمات", reports: "البلاغات", leads: "طلبات المساعدة",
@@ -112,6 +113,7 @@
     },
     en: {
       brand: "Dars", console: "Admin console", demo: "Demo mode — sample data", live: "Connected to Supabase",
+      today: "Today", td_hint: "Last 24 hours, read only", td_pay: "Payments waiting", td_refused: "Bookings refused by the tutor", td_expired: "Booking requests expired", td_calls_failed: "Failed calls", td_calls_missed: "Missed calls", td_crashes: "Crash reports", td_flags: "Contact-filter flags", td_reports: "User reports", td_live: "Live help waiting", td_invites: "Invite-code flags", td_open: "Open", td_now: "now", td_new: "new", td_nothing: "Nothing in the last 24 hours", td_failed: "failed", td_missed: "missed", td_refused_k: "refused", td_expired_k: "expired",
       g_ops: "Operations", g_money: "Money", g_quality: "Quality & growth", g_setup: "Setup",
       overview: "Overview", tutors: "Tutors", students: "Students & parents", lessons: "Lessons", live: "Live help",
       payments: "Payments", payouts: "Tutor payouts", reviews: "Reviews", reports: "Reports", leads: "Help requests",
@@ -218,9 +220,9 @@
     get(k) { try { return localStorage.getItem("dars-admin-" + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("dars-admin-" + k, v); } catch (e) { /* ignore */ } },
   };
-  const PAGES = ["overview", "tutors", "students", "lessons", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "catalog", "config"];
+  const PAGES = ["today", "overview", "tutors", "students", "lessons", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "catalog", "config"];
   const S = {
-    lang: store.get("lang") || "ar", page: "overview", mode: "demo", user: null, ready: false,
+    lang: store.get("lang") || "ar", page: "today", mode: "demo", user: null, ready: false,
     data: {}, err: {}, tab: {}, q: {}, drawer: null, dialog: null, toast: null, navOpen: false, busy: false,
     openFlags: 0, alarm: null, thread: null,
   };
@@ -270,6 +272,7 @@
   const match = (row, q, fields) => !q || fields.some((f) => String(row[f] ?? "").toLowerCase().includes(q.toLowerCase()));
   const icon = (name) => {
     const p = {
+      today: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
       overview: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/>',
       tutors: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/><path d="M17 4l2 2 3-3"/>',
       students: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.4 0 4 1.6 4.5 4"/>',
@@ -294,6 +297,22 @@
   // ------------------------------------------------------------------ data layer: demo
   function demoApi() {
     const DB = JSON.parse(JSON.stringify(window.DARS_DEMO));
+    // 20 Dec (4): the Today page from the sample data
+    const demoToday = () => {
+      const pay = DB.payments.filter((p) => p.status === "under_review" || p.status === "pending");
+      const lv = (DB.live_requests || []).filter((r) => r.status === "open");
+      const fl = (DB.flags || []).filter((f) => f.status === "new");
+      const rep = DB.reports.filter((r) => r.status === "open");
+      return {
+        counts: { payments_waiting: pay.length, bookings_refused: 0, bookings_expired: 0, calls_failed: 0, calls_missed: 0, crashes: 0,
+          contact_flags: fl.length, contact_flags_new: fl.length, user_reports: rep.length, user_reports_open: rep.length, live_waiting: lv.length, invite_flags: 0 },
+        payments: pay.slice(0, 5).map((p) => ({ id: p.id, created_at: p.created_at, amount: p.amount, method: p.method, status: p.status, who: p.user_name })),
+        bookings: [], calls: [], crashes: [], invites: [],
+        flags: fl.slice(0, 5).map((f) => ({ id: f.id, at: f.created_at, kind: f.kind, sender: f.sender_name || "", excerpt: f.excerpt || "", status: f.status })),
+        reports: rep.slice(0, 5).map((r) => ({ id: r.id, at: r.created_at, target_type: r.target_type, reason: r.reason, status: r.status, reporter: r.reporter_name || "" })),
+        live: lv.slice(0, 5).map((r) => ({ id: r.id, at: r.created_at, student: r.student_name || "", subject_id: r.subject_id, body: r.body || "" })),
+      };
+    };
     const find = (arr, id, key = "id") => DB[arr].find((x) => x[key] === id);
     const wait = (v) => new Promise((r) => setTimeout(() => r(v), 120));
     const day = (d) => new Date(d).toISOString().slice(0, 10);
@@ -313,6 +332,7 @@
         return wait();
       },
       async load(name) {
+        if (name === "today") return wait(demoToday());
         if (name === "settings") return wait({ ...DB.settings });
         if (name === "settings_changes") return wait(JSON.parse(JSON.stringify(DB.settings_changes || [])));
         if (name === "packages") return wait(JSON.parse(JSON.stringify((DB.packages || []).map((p) => ({ ...p, refund_amount: demoPackageDue(p) })))));
@@ -467,6 +487,7 @@
         if (name === "calls_history") {
           try { return await rpc("admin_setting_history", { p_key: "chat_calls_anytime", p_limit: 1 }); } catch (_) { return []; } // before the Round I1b database step
         }
+        if (name === "today") return rpc("admin_today", { p_hours: 24 }); // 20 Dec (4): read only
         if (name === "settings") {
           const rows = must(await sb.from("app_settings").select("*"));
           return Object.fromEntries(rows.map((r) => [r.key, r.value]));
@@ -529,7 +550,7 @@
 
   // ------------------------------------------------------------------ loading
   const NEEDS = {
-    overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings", "packages"], lessons: ["lessons", "subjects", "settings"],
+    today: ["today", "subjects"], overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings", "packages"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
     library: ["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"],
     leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
@@ -551,15 +572,25 @@
         if (got[i].status === "fulfilled") { S.data[n] = got[i].value; delete S.err[n]; }
         else { S.err[n] = (got[i].reason && got[i].reason.message) || t("error"); console.error("[dars-admin] " + n + ":", got[i].reason); }
       });
-      if (S.data.stats === undefined && S.page !== "overview") api.stats().then((s) => { S.data.stats = s; render(); }).catch(() => {});
+      // 20 Dec (test 10.2): the menu counts are refreshed in the background; the old numbers stay on screen
+      // until the new ones arrive (after a save they used to vanish for a moment).
+      if ((S.data.stats === undefined || S.statsStale) && S.page !== "overview") { S.statsStale = false; api.stats().then((s) => { S.data.stats = s; render(); }).catch(() => {}); }
       S.loadedAt = new Date(); // Launch fixes: "Updated hh:mm" in the top bar
     } catch (e) { toast(e.message || t("error"), true); }
     S.busy = false; render();
   }
+  // 20 Dec (test 10.2): after a save, the lists this page shows are reloaded in place (still on screen meanwhile),
+  // other lists load again when their page opens, and the menu counts (stats) are refreshed in the background, so
+  // the reports / help-request badges no longer vanish for a moment.
+  function dropAfterAct(reloadNames) {
+    const shown = NEEDS[S.page] || [];
+    reloadNames.filter((n) => !shown.includes(n)).forEach((n) => delete S.data[n]);
+    S.statsStale = true;
+  }
   async function act(fn, reloadNames, msg) {
     try {
       await fn();
-      reloadNames.concat("stats").forEach((n) => delete S.data[n]);
+      dropAfterAct(reloadNames);
       if (!S.drawer || S.drawer.type !== "chat") S.drawer = null;
       S.dialog = null;
       toast(msg || t("done"));
@@ -577,6 +608,41 @@
   const table = (head, rows) => rows.length
     ? `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th class="${h.cls || ""}">${esc(h.label)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`
     : `<div class="empty">${esc(t("none"))}</div>`;
+
+  // 20 Dec (4): the first page after sign-in. Numbers of the last 24 hours and short lists, each with a link to the
+  // page where it is handled. Read only: nothing here changes anything.
+  function pageToday() {
+    const d = S.data.today;
+    if (!d) return "";
+    const c = d.counts || {};
+    const tile = (n, label, page, tab, extra) => `<button class="kpi td-tile" data-act="goto" data-page="${page}"${tab ? ` data-tab="${tab}"` : ""}><span>${esc(t(label))}</span><strong class="${Number(n) > 0 ? "hot" : ""}">${Number(n) || 0}</strong><small>${extra || "&nbsp;"}</small></button>`;
+    const box = (title, rows, page, tab, line) => `<section class="panel"><div class="panel-head"><h2>${esc(t(title))}</h2><span style="flex:1"></span>${page ? `<button class="btn" data-act="goto" data-page="${page}"${tab ? ` data-tab="${tab}"` : ""}>${t("td_open")}</button>` : ""}</div>
+      <div class="panel-body">${(rows || []).length ? `<ul class="td-list">${rows.map((r) => `<li>${line(r)}</li>`).join("")}</ul>` : `<div class="empty">${t("td_nothing")}</div>`}</div></section>`;
+    const when = (x) => `<span class="muted small num">${fmtDateTime(x)}</span>`;
+    const lessonLink = (r) => `<button class="link" data-act="goto" data-page="lessons" data-tab="cancelled" data-q="${esc(r.number)}">#${esc(r.number)}</button>`;
+    return `<p class="muted small">${t("td_hint")}</p>
+      <div class="kpis td-kpis">
+        ${tile(c.payments_waiting, "td_pay", "payments", "under_review", t("td_now"))}
+        ${tile(c.bookings_refused, "td_refused", "lessons", "cancelled")}
+        ${tile(c.bookings_expired, "td_expired", "lessons", "cancelled")}
+        ${tile(c.calls_failed, "td_calls_failed", "today", "", `${Number(c.calls_missed) || 0} ${t("td_missed")}`)}
+        ${tile(c.crashes, "td_crashes", "today")}
+        ${tile(c.contact_flags, "td_flags", "alerts", "new", `${Number(c.contact_flags_new) || 0} ${t("td_new")}`)}
+        ${tile(c.user_reports, "td_reports", "reports", "open", `${Number(c.user_reports_open) || 0} ${t("open")}`)}
+        ${tile(c.live_waiting, "td_live", "live", "open", t("td_now"))}
+        ${tile(c.invite_flags, "td_invites", "invites")}
+      </div>
+      <div class="grid-2">
+        ${box("td_pay", d.payments, "payments", "under_review", (r) => `${esc(r.who || "—")} · <b class="num">${money(r.amount)}</b> · ${pill(r.status)} ${when(r.created_at)}`)}
+        ${box("td_refused", d.bookings, "lessons", "cancelled", (r) => `${lessonLink(r)} ${esc(r.student || "")} ← ${esc(r.tutor || "")} · ${t(r.kind === "refused" ? "td_refused_k" : "td_expired_k")}${r.reason ? ` · <span class="muted">${esc(r.reason)}</span>` : ""} ${when(r.at)}`)}
+        ${box("td_calls_failed", d.calls, "", "", (r) => `${esc(r.who || "—")} · ${t(r.kind === "failed" ? "td_failed" : "td_missed")}${r.detail ? ` · <span class="muted small">${esc(r.detail)}</span>` : ""}${r.build ? ` <span class="muted small">(${esc(r.platform || "")} ${esc(r.build)})</span>` : ""} ${when(r.at)}`)}
+        ${box("td_crashes", d.crashes, "", "", (r) => `<span class="small">${esc(r.message)}</span> <span class="muted small">${esc(r.who || "")} ${esc(r.platform || "")} ${esc(r.build || "")}</span> ${when(r.at)}`)}
+        ${box("td_flags", d.flags, "alerts", "new", (r) => `${esc(r.sender || "—")} · ${esc(r.kind)} · <span class="muted">${esc(r.excerpt)}</span> ${pill(r.status)} ${when(r.at)}`)}
+        ${box("td_reports", d.reports, "reports", "open", (r) => `${esc(r.reporter || "—")} · ${esc(r.target_type)} · ${esc(r.reason)} ${pill(r.status)} ${when(r.at)}`)}
+        ${box("td_live", d.live, "live", "open", (r) => `${esc(r.student || "—")} · ${esc(subjName(r.subject_id))} · <span class="muted">${esc(r.body)}</span> ${when(r.at)}`)}
+        ${box("td_invites", d.invites, "invites", "", (r) => `${esc(r.inviter || "—")} → ${esc(r.friend || "—")} · <span class="pill warn">${esc((r.flags || []).join(", ") || t("inv_flags"))}</span> ${when(r.at)}`)}
+      </div>`;
+  }
 
   function pageOverview() {
     const s = S.data.stats;
@@ -1255,7 +1321,7 @@
     render();
   }
 
-  const RENDER = { alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, catalog: pageCatalog, config: pageConfig };
+  const RENDER = { today: pageToday, alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, catalog: pageCatalog, config: pageConfig };
 
   // ------------------------------------------------------------------ shell
   function navCounts() {
@@ -1265,7 +1331,7 @@
   function shell() {
     const c = navCounts();
     const item = (p) => `<button class="nav-item ${S.page === p ? "on" : ""}" data-act="nav" data-page="${p}">${icon(p)}<span>${t(p)}</span>${c[p] ? `<span class="count num">${c[p]}</span>` : ""}</button>`;
-    const groups = [["g_ops", ["overview", "tutors", "students", "lessons", "live"]], ["g_money", ["payments", "payouts"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites"]], ["g_setup", ["catalog", "config"]]];
+    const groups = [["g_ops", ["today", "overview", "tutors", "students", "lessons", "live"]], ["g_money", ["payments", "payouts"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites"]], ["g_setup", ["catalog", "config"]]];
     const body = S.busy && !hasData() ? `<div class="empty">…</div>` : pageErrors() + RENDER[S.page]();
     return `<div class="shell">
       <aside class="side ${S.navOpen ? "open" : ""}" aria-label="${esc(t("menu"))}">
@@ -1340,7 +1406,7 @@
 
   // ------------------------------------------------------------------ events
   function go(page, tab) {
-    if (!PAGES.includes(page)) page = "overview";
+    if (!PAGES.includes(page)) page = "today";
     S.page = page; S.navOpen = false; S.drawer = null;
     if (tab) S.tab[page] = tab;
     if (location.hash.slice(1) !== page) history.replaceState(null, "", "#" + page);
@@ -1375,7 +1441,7 @@
         break;
       }
       case "nav": go(el.dataset.page); break;
-      case "goto": go(el.dataset.page, el.dataset.tab); break;
+      case "goto": if (el.dataset.q) S.q[el.dataset.page] = el.dataset.q; go(el.dataset.page, el.dataset.tab); break;
       case "nav-open": S.navOpen = true; render(); break;
       case "nav-close": S.navOpen = false; render(); break;
       case "tab": S.tab[el.dataset.key] = el.dataset.val; render(); break;
@@ -1601,7 +1667,7 @@
     if (error && !prof) { S.user = null; S.loginError = (error.message || "Network error") + " — retrying…"; render(); setTimeout(() => afterLogin(user), 5000); return; }
     if (!prof || prof.role !== "admin") { await sb.auth.signOut(); S.loginError = t("not_admin"); S.user = null; return render(); }
     S.user = { id: user.id, name: prof.full_name || user.email }; S.loginError = null;
-    go(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview");
+    go(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today"); // 20 Dec (4): Today first
     startMonitor();
   }
   async function boot() {
@@ -1636,7 +1702,7 @@
     S.mode = "demo"; api = demoApi(); S.ready = true;
     api.flagCount().then((n) => { S.openFlags = n; render(); });
     S.user = { id: "demo", name: S.lang === "ar" ? "مدير تجريبي" : "Demo admin" };
-    go(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview");
+    go(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today"); // 20 Dec (4): Today first
   }
   boot();
 })();
