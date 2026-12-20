@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E8F7E">
+<!-- 20 Dec 2026 (item 7): a tutor's public page, from "Share my profile" in the app.
+     https://3dmotionartist-bot.github.io/dars/tutor/?id=<tutor id>
+     On an Android device with Dars installed the link opens the app itself (App Links); everywhere else this page
+     shows the tutor's name, photo, subjects, price and rating, read from public_tutor_card(). No contact details:
+     booking happens in Dars. The preview in WhatsApp / Facebook is the same for every tutor (a static site has
+     one preview per page); the message the tutor shares carries the name and subjects. -->
+<title>احجز مدرّسك على درس | Book a tutor on Dars</title>
+<meta name="description" content="احجز درساً خاصاً مع هذا المدرّس على درس. Book a private lesson with this tutor on Dars.">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="درس Dars">
+<meta property="og:title" content="احجز مدرّسك على درس | Book this tutor on Dars">
+<meta property="og:description" content="دروس خصوصية أونلاين وحضورية. Private lessons, online and in person.">
+<meta property="og:image" content="https://3dmotionartist-bot.github.io/dars/tutor/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://3dmotionartist-bot.github.io/dars/tutor/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --primary:#0E8F7E; --soft:#E4F4F1; --ink:#0F172A; --muted:#5B6475; --line:#E5E8EE; --accent:#F5A524; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: Cairo, system-ui, sans-serif; background: #F6F8FA; color: var(--ink); }
+  header { background: var(--primary); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 10px; }
+  header b { font-size: 20px; }
+  .lang { margin-inline-start: auto; background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 10px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  main { max-width: 560px; margin: 24px auto; padding: 0 16px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 24px; text-align: center; }
+  .photo { width: 120px; height: 120px; border-radius: 36px; margin: 0 auto 14px; object-fit: cover; display: grid; place-items: center;
+           background: linear-gradient(135deg, #13b39e, var(--primary)); color: #fff; font-size: 48px; font-weight: 800; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .verified { color: var(--primary); font-weight: 700; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 16px 0; }
+  .chip { background: var(--soft); color: var(--primary); border-radius: 20px; padding: 4px 12px; font-weight: 700; font-size: 14px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 20px; }
+  .fact { border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px; }
+  .fact b { display: block; font-size: 18px; }
+  .fact span { color: var(--muted); font-size: 12.5px; }
+  .book { display: block; width: 100%; background: var(--primary); color: #fff; text-decoration: none; border-radius: 14px; padding: 14px; font-weight: 800; font-size: 18px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 12px; line-height: 1.6; }
+  .msg { text-align: center; color: var(--muted); padding: 40px 0; }
+</style>
+</head>
+<body>
+<header><b>درس</b><span id="brand-en" style="opacity:.85">Dars</span><button class="lang" id="lang" type="button">English</button></header>
+<main>
+  <div class="msg" id="msg">…</div>
+  <section class="card" id="card" hidden>
+    <img class="photo" id="photo" alt="" hidden>
+    <div class="photo" id="initial" hidden></div>
+    <h1 id="name"></h1>
+    <div class="verified" id="verified"></div>
+    <div class="chips" id="subjects"></div>
+    <div class="facts">
+      <div class="fact"><b id="price"></b><span id="price-l"></span></div>
+      <div class="fact"><b id="rating"></b><span id="rating-l"></span></div>
+      <div class="fact"><b id="hours"></b><span id="hours-l"></span></div>
+    </div>
+    <a class="book" id="book" href="../app/">Book in Dars</a>
+    <div class="note" id="note"></div>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  const SUPABASE_URL = "https://upfaylwpfnqplmqqngoj.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_e4P1x5mV9AWkdWJGJKfvXg_W5_6ex2h"; // public key, every rule is on the server
+  const T = {
+    ar: { book: "احجز في درس", from: "تبدأ من / ساعة", rating: "التقييم", reviews: "تقييم", hours: "ساعة تدريس", verified: "✓ مدرّس موثّق في درس",
+          note: "الحجز والدفع والتواصل داخل تطبيق درس فقط.", none: "هذا المدرّس غير متاح الآن.", bad: "الرابط غير صحيح.", err: "تعذّر التحميل. تحقق من الإنترنت وحاول مجدداً.", lang: "English", new: "جديد" },
+    en: { book: "Book in Dars", from: "from / hour", rating: "Rating", reviews: "reviews", hours: "hours taught", verified: "✓ Verified Dars tutor",
+          note: "Booking, payment and messages happen inside the Dars app only.", none: "This tutor is not available right now.", bad: "This link is not right.", err: "Could not load. Check your internet and try again.", lang: "العربية", new: "New" },
+  };
+  let lang = (navigator.language || "ar").toLowerCase().startsWith("ar") ? "ar" : "en";
+  let card = null;
+  const $ = (id) => document.getElementById(id);
+  const id = (new URLSearchParams(location.search).get("id") || "").trim().toLowerCase();
+  const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
+  const android = /Android/i.test(navigator.userAgent);
+  const webApp = "../app/?tutor=" + encodeURIComponent(id);
+
+  function money(usd, rate) {
+    const n = Number(usd) || 0;
+    const d = "$" + (n % 1 === 0 ? n : n.toFixed(2));
+    if (rate > 0) {
+      const syp = Math.round(n * rate).toLocaleString("en-US");
+      return syp + (lang === "ar" ? " ل.س" : " SYP") + " (≈ " + d + ")";
+    }
+    return d;
+  }
+
+  function render() {
+    const t = T[lang];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    $("lang").textContent = t.lang;
+    $("book").textContent = t.book;
+    $("note").textContent = t.note;
+    if (!card) return;
+    $("msg").hidden = true;
+    $("card").hidden = false;
+    $("name").textContent = card.name || "";
+    document.title = (card.name || "") + (lang === "ar" ? " | درس" : " | Dars");
+    $("verified").textContent = t.verified;
+    const photo = String(card.photo || "");
+    if (photo.startsWith(SUPABASE_URL + "/storage/v1/object/public/")) { $("photo").src = photo; $("photo").hidden = false; $("initial").hidden = true; }
+    else { $("initial").textContent = (card.name || "د").trim().charAt(0); $("initial").hidden = false; $("photo").hidden = true; }
+    const box = $("subjects"); box.textContent = "";
+    for (const s of card.subjects || []) { const c = document.createElement("span"); c.className = "chip"; c.textContent = lang === "ar" ? s.ar : s.en; box.appendChild(c); }
+    $("price").textContent = card.price_usd != null ? money(card.price_usd, Number(card.usd_to_syp) || 0) : "—";
+    $("price-l").textContent = t.from;
+    const r = Number(card.rating) || 0, n = Number(card.reviews) || 0;
+    $("rating").textContent = n > 0 ? "★ " + r.toFixed(1) : t.new;
+    $("rating-l").textContent = n > 0 ? n + " " + t.reviews : t.rating;
+    $("hours").textContent = String(Number(card.hours) || 0);
+    $("hours-l").textContent = t.hours;
+    // Android with Dars installed: open the tutor in the app; otherwise (or without the app) the web app.
+    $("book").href = android
+      ? "intent://tutor?id=" + encodeURIComponent(card.id) + "#Intent;scheme=dars;package=com.dars.my_tutor_app;S.browser_fallback_url=" +
+        encodeURIComponent(new URL(webApp, location.href).href) + ";end"
+      : webApp;
+  }
+
+  $("lang").addEventListener("click", () => { lang = lang === "ar" ? "en" : "ar"; render(); });
+  render();
+  if (!isId) { $("msg").textContent = T[lang].bad; return; }
+  fetch(SUPABASE_URL + "/rest/v1/rpc/public_tutor_card", {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_tutor: id }),
+  }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+    .then((c) => { if (!c) { $("msg").textContent = T[lang].none; return; } card = c; render(); })
+    .catch(() => { $("msg").textContent = T[lang].err; });
+})();
+</script>
+</body>
+</html>

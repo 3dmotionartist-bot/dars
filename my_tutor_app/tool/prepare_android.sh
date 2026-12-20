@@ -60,6 +60,12 @@ grep -q 'android:scheme="dars"' "$M" || \
 # Android checks https://3dmotionartist-bot.github.io/.well-known/assetlinks.json against the signing key.
 grep -q 'android:autoVerify' "$M" || \
   sed -i 's#</activity>#    <intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW"/>\n                <category android:name="android.intent.category.DEFAULT"/>\n                <category android:name="android.intent.category.BROWSABLE"/>\n                <data android:scheme="https" android:host="3dmotionartist-bot.github.io" android:pathPrefix="/dars/call"/>\n            </intent-filter>\n        </activity>#' "$M"
+# 20 Dec: a tutor's shared profile link (https://3dmotionartist-bot.github.io/dars/tutor/?id=...) and the
+# "Book in Dars" button of that page (dars://tutor?id=...) open the app too.
+grep -q 'android:pathPrefix="/dars/tutor"' "$M" || \
+  sed -i 's#</activity>#    <intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW"/>\n                <category android:name="android.intent.category.DEFAULT"/>\n                <category android:name="android.intent.category.BROWSABLE"/>\n                <data android:scheme="https" android:host="3dmotionartist-bot.github.io" android:pathPrefix="/dars/tutor"/>\n            </intent-filter>\n        </activity>#' "$M"
+grep -q 'android:host="tutor"' "$M" || \
+  sed -i 's#</activity>#    <intent-filter>\n                <action android:name="android.intent.action.VIEW"/>\n                <category android:name="android.intent.category.DEFAULT"/>\n                <category android:name="android.intent.category.BROWSABLE"/>\n                <data android:scheme="dars" android:host="tutor"/>\n            </intent-filter>\n        </activity>#' "$M"
 printf -- '-keep class org.webrtc.** { *; }\n-dontwarn org.webrtc.**\n-keep class com.cloudwebrtc.webrtc.** { *; }\n' > android/app/proguard-rules.pro
 
 # Push notifications (Round D): Firebase Cloud Messaging, used directly by DarsMessagingService.kt.

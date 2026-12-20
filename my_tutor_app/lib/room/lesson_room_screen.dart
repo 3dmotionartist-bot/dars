@@ -23,6 +23,9 @@ import '../services/call_window.dart';
 import '../services/contact_mask.dart';
 import '../services/platform_caps.dart';
 import '../services/safe_picker.dart';
+import '../services/data_saver.dart';
+import '../screens/shared/report_problem_sheet.dart';
+import '../widgets/data_saver_ui.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart' show toast;
@@ -199,9 +202,20 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         mobileBrowser: kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS),
       );
 
+  /// 20 Dec (9): the data-saver choice, applied to the call at once and kept for the next lessons on this device.
+  Future<void> _dataSaver() async {
+    final m = await showDataSaverSheet(context);
+    if (m == null || !mounted) return;
+    LiveCallScreen.setDataSaver(_callKey, m);
+    setState(() => _weak = m == DataSaverMode.voice); // the shared video waits too in voice + board only
+  }
+
   @override
   void initState() {
     super.initState();
+    DataSaver.load().then((m) {
+      if (mounted && m == DataSaverMode.voice) setState(() => _weak = true);
+    });
     if (widget.iAmTutor && !widget.practice) _meter = ParticipationMeter();
     _call = widget.callBuilder?.call(_callKey) ??
         LiveCallScreen(
@@ -1254,12 +1268,21 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
             onSelected: _react,
             itemBuilder: (_) => [for (final e in roomReactions) PopupMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 26)))],
           ),
+          // 20 Dec (9, 10): data saver (this device: lower video, or voice + board only) and "Report a problem"
           IconButton(
             key: const Key('room-weak'),
-            tooltip: ar ? 'إنترنت ضعيف' : 'Weak internet',
-            onPressed: () => setState(() => _weak = !_weak),
-            icon: Icon(Icons.network_check_rounded, color: _weak ? AppColors.accent : Colors.white),
+            tooltip: ar ? 'توفير البيانات' : 'Data saver',
+            onPressed: _dataSaver,
+            icon: Icon(Icons.network_check_rounded, color: _weak || DataSaver.on ? AppColors.accent : Colors.white),
           ),
+          if (!widget.practice)
+            IconButton(
+              key: const Key('room-report-problem'),
+              tooltip: ar ? 'الإبلاغ عن مشكلة' : 'Report a problem',
+              onPressed: () => showReportProblem(context,
+                  place: 'lesson_room', lessonId: widget.room.startsWith('lesson-') ? widget.room.substring(7) : null),
+              icon: const Icon(Icons.bug_report_outlined, color: Colors.white),
+            ),
           if (!wide && !widget.practice)
             IconButton(
                 key: const Key('room-chat'),

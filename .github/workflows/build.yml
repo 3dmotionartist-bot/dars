@@ -175,7 +175,7 @@ jobs:
   pages:
     name: Publish to GitHub Pages
     needs: [app, site]
-    # Website: /  ·  Web app: /app/  ·  Dashboard: /admin/  ·  Call page: /call/  (APKs: GitHub releases)
+    # Website: /  ·  Web app: /app/  ·  Dashboard: /admin/  ·  Call page: /call/  ·  Tutor page: /tutor/  (APKs: GitHub releases)
     # (Free GitHub Pages needs a public repo; on a private repo this job is skipped.)
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
@@ -199,7 +199,9 @@ jobs:
           sparse-checkout: |
             my_tutor_admin
             my_tutor_call
-      - run: cp -r src/my_tutor_admin _site/admin && cp -r src/my_tutor_call _site/call && rm -rf src
+            my_tutor_tutor
+      # 20 Dec (7): a tutor's public page /tutor/?id=... ("Share my profile")
+      - run: cp -r src/my_tutor_admin _site/admin && cp -r src/my_tutor_call _site/call && cp -r src/my_tutor_tutor _site/tutor && rm -rf src
       - run: touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

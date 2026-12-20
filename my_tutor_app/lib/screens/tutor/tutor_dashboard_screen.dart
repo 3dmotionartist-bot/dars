@@ -21,6 +21,7 @@ import '../../services/duty_hours.dart' as duty;
 import '../../teach/teach_screens.dart' show TeachingToolsScreen;
 import 'tutor_documents_screen.dart';
 import 'tutor_shell.dart';
+import '../../widgets/tutor_start.dart';
 
 class TutorDashboardScreen extends StatelessWidget {
   const TutorDashboardScreen({super.key});
@@ -79,6 +80,8 @@ class TutorDashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
               ],
+              // 20 Dec (8): the start checklist (hidden once everything is done)
+              if (app.live) const TutorChecklistCard(),
               if (!app.callSetup.done) ...[
                 AppCard(
                   key: const Key('call-setup-card'),
@@ -102,7 +105,10 @@ class TutorDashboardScreen extends StatelessWidget {
               // Batch 9 (13.7): «جرّب الغرفة» — try the lesson room alone before a real lesson
               AppCard(
                 key: const Key('practice-room'),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => LessonRoomScreen.practiceRoom(ar: c.isAr))),
+                onTap: () {
+                  app.markRoomTried(); // 20 Dec (8): ticks "Try the room" on the start checklist
+                  Navigator.push(context, MaterialPageRoute(builder: (c) => LessonRoomScreen.practiceRoom(ar: c.isAr)));
+                },
                 child: Row(children: [
                   const Icon(Icons.draw_rounded, color: AppColors.primary),
                   const SizedBox(width: 10),
@@ -121,6 +127,28 @@ class TutorDashboardScreen extends StatelessWidget {
                 ]),
               ),
               const SizedBox(height: 12),
+              // 20 Dec (7): "Share my profile" — the public link (approved tutors only: the page shows nobody else)
+              if (!app.live || app.tutorVerification == 'approved') ...[
+                AppCard(
+                  key: const Key('share-profile'),
+                  onTap: () => showShareProfileSheet(context),
+                  child: Row(children: [
+                    const Icon(Icons.share_rounded, color: AppColors.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(context.isAr ? 'شارك ملفك' : 'Share my profile', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(
+                          context.isAr ? 'رابط لملفك على واتساب أو فيسبوك، والحجز يتم في درس.' : 'A link to your profile for WhatsApp or Facebook; booking happens in Dars.',
+                          style: const TextStyle(color: AppColors.text2, fontSize: 12.5),
+                        ),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+              ],
               // Batch 11 (14.8–14.10): games and tests, lesson plans, materials and the library
               AppCard(
                 key: const Key('teaching-tools'),

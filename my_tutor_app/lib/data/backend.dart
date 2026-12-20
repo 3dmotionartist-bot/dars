@@ -1005,6 +1005,26 @@ class Backend {
   /// Round H2: an app error for the admins (also before sign-in).
   Future<void> reportError(Map<String, dynamic> params) => db.rpc('report_app_error', params: params);
 
+  // ---- 20 Dec batch (items 8 and 10) ----
+  /// The tutor's start checklist (photo, bio, subjects and price, documents, working hours, try the room, pct).
+  Future<Map<String, dynamic>?> myTutorChecklist() async {
+    final r = await db.rpc('my_tutor_checklist');
+    return r == null ? null : Map<String, dynamic>.from(r as Map);
+  }
+
+  /// The tutor opened the practice room (the checklist's last step).
+  Future<void> markRoomTried() => db.rpc('mark_room_tried');
+
+  /// A screenshot for a problem report, in the private bucket "problem-shots" (only admins can open it).
+  /// Returns the path inside the bucket ("<my id>/<file>.png").
+  Future<String> uploadProblemShot(Uint8List png) async {
+    final path = '$uid/problem-${DateTime.now().millisecondsSinceEpoch}.png';
+    await db.storage.from('problem-shots').uploadBinary(path, png, fileOptions: const FileOptions(contentType: 'image/png'));
+    return path;
+  }
+
+  Future<void> reportProblem(Map<String, dynamic> params) => db.rpc('report_problem', params: params);
+
   /// Round G2: "I have Dars open" (the server writes it at most once a minute).
   Future<void> touchPresence() => db.rpc('touch_presence');
 
