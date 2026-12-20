@@ -19,6 +19,7 @@ import 'my_students_screen.dart';
 import '../../room/lesson_room_screen.dart';
 import '../../services/duty_hours.dart' as duty;
 import '../../teach/teach_screens.dart' show TeachingToolsScreen;
+import '../../group/group_screens.dart' show TutorGroupLessonsScreen;
 import 'tutor_documents_screen.dart';
 import 'tutor_shell.dart';
 import '../../widgets/tutor_start.dart';
@@ -362,6 +363,20 @@ class TutorDashboardScreen extends StatelessWidget {
                     ),
                   ),
 
+              // Feature 6 (21 Dec): the tutor's group lessons (when Dars has switched them on)
+              if (app.groupLessonsOn) ...[
+                AppCard(
+                  key: const Key('tutor-group-lessons'),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorGroupLessonsScreen())),
+                  child: Row(children: [
+                    const Icon(Icons.groups_2_rounded, color: AppColors.primary, size: 28),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(context.isAr ? 'دروسي الجماعية' : 'My group lessons', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+                    const Icon(Icons.chevron_right_rounded, color: AppColors.text3),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+              ],
               // My students
               AppCard(
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyStudentsScreen())),

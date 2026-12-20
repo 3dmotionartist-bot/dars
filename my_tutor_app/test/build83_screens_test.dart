@@ -87,7 +87,7 @@ void main() {
 
     test('the student and tutor screens use it', () {
       final student = _src('lib/screens/student/lessons_screen.dart');
-      expect(student, contains('if (b.reschedule) btn(context.tr(\'reschedule\')'));
+      expect(student, contains('if (b.reschedule && l.groupId.isEmpty) btn(context.tr(\'reschedule\')')); // 21 Dec: a group seat is not moved
       expect(student, contains('if (b.cancel) btn(context.tr(\'cancel_lesson\')'));
       expect(student, contains('if (b.join)'));
       final tutor = _src('lib/screens/tutor/tutor_lessons_screen.dart');

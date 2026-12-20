@@ -20,6 +20,7 @@ import '../../data/backend.dart';
 import '../../workspace/workspace_backend.dart';
 import '../../workspace/workspace_logic.dart' show Homework;
 import '../../workspace/workspace_screen.dart';
+import '../../group/group_screens.dart' show GroupLessonScreen;
 
 /// My lessons: Upcoming · Pending payment · Past · Packages — with Join / Reschedule / Cancel / Review / Report.
 class LessonsScreen extends StatelessWidget {
@@ -270,6 +271,8 @@ class LessonCard extends StatelessWidget {
                 Pill(l.online ? context.tr('online') : context.tr('in_person'), bg: AppColors.surface, fg: AppColors.text2, icon: l.online ? Icons.videocam_outlined : Icons.home_outlined),
                 if (l.childName.isNotEmpty) Pill('${context.tr('for_child')} ${l.childName}', bg: AppColors.accentSoft, fg: AppColors.accent, icon: Icons.child_care_rounded),
                 if (l.isTrial) Pill(context.isAr ? 'درس تجريبي' : 'Trial', bg: AppColors.accentSoft, fg: AppColors.accent, icon: Icons.emoji_objects_rounded),
+                // Feature 6 (21 Dec): a seat in a group lesson
+                if (l.groupId.isNotEmpty) Pill(context.isAr ? 'درس جماعي' : 'Group lesson', bg: AppColors.primarySoft, fg: AppColors.primary, icon: Icons.groups_rounded),
               ]),
               // Round H5: the tutor's short summary of the lesson.
               if (l.summary.isNotEmpty)
@@ -386,6 +389,8 @@ class LessonCard extends StatelessWidget {
         if (tutorView) {
           // Batch 9 (14.4): a task for the student to do before this lesson (one per lesson; giving it again changes it)
           return [
+            // Feature 6: the group lesson's page (students, cancel, summary, the room)
+            if (l.groupId.isNotEmpty) btn(context.isAr ? 'الدرس الجماعي' : 'Group lesson', Icons.groups_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => GroupLessonScreen(groupId: l.groupId))), primary: true),
             if (b.reschedule)
             btn(context.isAr ? 'مهمة قبل الدرس' : 'Task before the lesson', Icons.event_note_rounded, () async {
               if (!app.live) {
@@ -406,7 +411,9 @@ class LessonCard extends StatelessWidget {
           btn(context.tr('message_tutor'), Icons.chat_bubble_outline_rounded, chat),
           // Round I1 (1.4): another day AND time, from the tutor's free times (it used to keep the old hour).
           // Build 83: only before the lesson starts.
-          if (b.reschedule) btn(context.tr('reschedule'), Icons.edit_calendar_rounded, () => showRescheduleSheet(context, l)),
+          // Feature 6: a group lesson keeps the group's time (the seat can be cancelled, not moved).
+          if (b.reschedule && l.groupId.isEmpty) btn(context.tr('reschedule'), Icons.edit_calendar_rounded, () => showRescheduleSheet(context, l)),
+          if (l.groupId.isNotEmpty) btn(context.isAr ? 'الدرس الجماعي' : 'Group lesson', Icons.groups_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => GroupLessonScreen(groupId: l.groupId)))),
           if (b.cancel) btn(context.tr('cancel_lesson'), Icons.close_rounded, () => _confirmCancel(context, app), color: AppColors.danger),
         ];
       case LessonStatus.pending:

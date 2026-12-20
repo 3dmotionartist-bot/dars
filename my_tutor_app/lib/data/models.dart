@@ -151,6 +151,8 @@ class Lesson {
   final DateTime? approvalDeadline;
   /// Build 83: why the tutor declined or cancelled it ('' = no reason given), shown to the student.
   final String cancelReason;
+  /// Feature 6 (21 Dec): a seat in this group lesson ('' = a one-to-one lesson). Joining opens the group room.
+  final String groupId;
 
   Lesson({
     required this.id,
@@ -177,6 +179,7 @@ class Lesson {
     this.awaitingTutor = false,
     this.approvalDeadline,
     this.cancelReason = '',
+    this.groupId = '',
   });
 }
 

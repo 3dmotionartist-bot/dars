@@ -12,6 +12,7 @@ import '../shared/account_screen.dart';
 import '../shared/family_screen.dart';
 import '../shared/notifications_screen.dart';
 import '../../teach/teach_screens.dart' show LevelTestsScreen, LibraryScreen;
+import '../../group/group_screens.dart' show GroupLessonsScreen;
 import 'help_me_find_screen.dart';
 import 'student_shell.dart';
 import 'tutor_profile_screen.dart';
@@ -188,6 +189,26 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ]),
+              // Feature 6 (21 Dec): group lessons (when Dars has switched them on)
+              if (app.groupLessonsOn) ...[
+                const SizedBox(height: 10),
+                AppCard(
+                  key: const Key('home-group-lessons'),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroupLessonsScreen())),
+                  child: Row(children: [
+                    const Icon(Icons.groups_rounded, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(context.isAr ? 'الدروس الجماعية' : 'Group lessons', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(context.isAr ? 'درس مع معلّم لـ2 إلى 6 طلاب، بسعر أقل' : 'One tutor, 2 to 6 students, a lower price',
+                            style: const TextStyle(color: AppColors.text2, fontSize: 12.5)),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: AppColors.text3),
+                  ]),
+                ),
+              ],
 
               // ---------- subjects ----------
               SectionTitle(context.tr('explore_subjects'), action: context.tr('see_all'), onAction: () => shell?.go(1)),
