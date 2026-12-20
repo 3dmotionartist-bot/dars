@@ -84,6 +84,7 @@ class _BookingScreenState extends State<BookingScreen> {
         });
       });
     }
+    app.loadInvite(); // Feature 4 (20 Dec): a friend's invite discount on the first lesson
     app.priceQuote(widget.tutor).then((q) {
       if (mounted && q != null) setState(() => _quote = q);
     });
@@ -145,7 +146,9 @@ class _BookingScreenState extends State<BookingScreen> {
     }
     final discount = _package ? _discount(app, _hours) : 0;
     final original = _package ? _r2(_hourly * _hours) : _lessonPrice(_minutes);
-    final subtotal = _package ? _r2(_hourly * _hours * (100 - discount) / 100) : original;
+    // Feature 4 (20 Dec): the invite discount on the first single lesson (the server takes off the same amount).
+    final inviteOff = _package ? 0.0 : app.inviteDiscountFor(original);
+    final subtotal = _package ? _r2(_hourly * _hours * (100 - discount) / 100) : original - inviteOff;
     final balanceUsed = _useBalance ? (app.walletBalance < subtotal ? app.walletBalance : subtotal) : 0.0;
     final total = subtotal - balanceUsed;
 
@@ -375,6 +378,9 @@ class _BookingScreenState extends State<BookingScreen> {
                 _line(context.tr('duration'), '$_minutes ${context.tr('min')}'),
                 _line(context.tr('lesson_mode'), _online ? context.tr('online') : context.tr('in_person')),
                 _line(context.tr('lesson_price'), money(original)),
+                if (inviteOff > 0)
+                  _line(context.isAr ? 'خصم الدعوة (الدرس الأول)' : 'Invite discount (first lesson)', '-${moneyApprox(inviteOff)}',
+                      color: AppColors.success),
               ],
               const Divider(height: 24),
               Row(children: [

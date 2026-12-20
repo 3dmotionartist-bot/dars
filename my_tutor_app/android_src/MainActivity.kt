@@ -205,6 +205,12 @@ class MainActivity : FlutterActivity() {
                             } catch (e: Throwable) { false },
                         )
                     }
+                    "deviceId" -> {
+                        // 20 Dec (invite code): Android's id for this app on this phone (stays after a reinstall
+                        // with the same signing key). The server keeps only a hash of it.
+                        @Suppress("HardwareIds")
+                        result.success(android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "")
+                    }
                     "abis" -> {
                         // Which app file fits this phone (arm64 / arm32 / other), for the update download.
                         result.success(Build.SUPPORTED_ABIS.toList())

@@ -15,7 +15,7 @@ PushOpenTarget pushOpenTarget(Map<String, String> o, String? Function(String not
 }
 
 /// Session 2 (P.3, Q.4): where a notice in the bell opens, before the older tab rules.
-enum NoticeOpen { teachingTools, homework, lesson, other }
+enum NoticeOpen { teachingTools, homework, lesson, weeklyReport, other }
 
 /// [d] is the notice's saved data. A library answer opens the tutor's teaching tools (where the item and its
 /// reason are); a notice about one lesson opens that lesson.
@@ -24,6 +24,8 @@ NoticeOpen noticeOpens(Map<String, dynamic> d, {required bool tutor}) {
   // Session 2 leftovers (13): a homework notice (new, answered, reviewed, a task before a lesson) carries only
   // the homework's id; it opens that homework in the workspace (it used to open nothing).
   if ('${d['homework_id'] ?? ''}'.isNotEmpty) return NoticeOpen.homework;
+  // Feature 5 (20 Dec): the Friday report for parents opens the report itself.
+  if (d['type'] == 'weekly_report' && '${d['report_id'] ?? ''}'.isNotEmpty) return NoticeOpen.weeklyReport;
   if ('${d['lesson_id'] ?? ''}'.isNotEmpty) return NoticeOpen.lesson;
   return NoticeOpen.other;
 }

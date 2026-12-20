@@ -297,8 +297,6 @@ const Map<String, List<String>> _strings = {
   'call_all': ['السماح لكل المدرسين', 'Allow all tutors'],
   'call_mine': ['مدرسيّ فقط', 'Only my tutors'],
   'call_ask': ['اطلب إذني أولاً', 'Ask me first'],
-  'referral': ['ادعُ صديقاً واكسب', 'Invite & earn'],
-  'referral_b': ['شارك رابطك واحصل على 10% من حجوزات من تدعوهم', 'Share your link and earn 10% of their bookings'],
   'copy_link': ['نسخ الرابط', 'Copy link'],
   'copied': ['تم النسخ', 'Copied'],
   'support': ['المساعدة والدعم', 'Help & support'],

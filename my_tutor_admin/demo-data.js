@@ -137,7 +137,8 @@
     { full_name: "أبو خالد", whatsapp: "+962 79 000 0104", city: "عمّان", who: "parent", level_id: "middle", subject_id: "math", reason: "Better grades", mode: "both", notes: null, status: "converted", hrs: 80 },
   ].map((l, i) => ({ id: id("ld", i + 1), ...l, created_at: iso(now - l.hrs * H) }));
 
-  const settings = { commission_rate: 0.15, vat_rate: 0, live_request_seconds: 90, live_max_tutors: 5, unpaid_hold_hours: 6, pending_payment_hours: 48, first_hour_guarantee: true, referral_commission: 0.1, support_whatsapp: "+963000000000" };
+  const settings = { commission_rate: 0.15, vat_rate: 0, live_request_seconds: 90, live_max_tutors: 5, unpaid_hold_hours: 6, pending_payment_hours: 48, first_hour_guarantee: true, support_whatsapp: "+963000000000",
+    invite_enabled: false, invite_discount_pct: 0.2, invite_max_syp: 25000, invite_monthly_cap: 5 };
   // Build 83 (10.2): the last change of each setting (admin_settings_last_changes)
   const settings_changes = [
     { key: "commission_rate", changed_at: iso(now - 9 * D), changed_by: "مدير تجريبي", value: 0.15 },
@@ -191,5 +192,12 @@
     .map(([id, name_ar, name_en], i) => ({ id, name_ar, name_en, sort: i + 1 }));
   settings.app_font = "tajawal";
   settings.hidden_curricula = ["saudi", "uae", "egyptian", "jordanian", "american"];
-  window.DARS_DEMO = { packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
+  // Feature 4 (20 Dec): invite codes used (admin_invite_redemptions)
+  const invites = [
+    { id: "inv-1", created_at: new Date(Date.now() - 3 * 864e5).toISOString(), code: "K7MP2Q", status: "rewarded", flags: [], discount: 2, reward: 2,
+      inviter_name: "ليان", inviter_phone: "+963900000001", friend_name: "سامي", friend_phone: "+963900000011", lesson_number: 1042, same_phone_accounts: 0 },
+    { id: "inv-2", created_at: new Date(Date.now() - 864e5).toISOString(), code: "K7MP2Q", status: "no_discount", flags: ["second_account"], discount: null, reward: null,
+      inviter_name: "ليان", inviter_phone: "+963900000001", friend_name: "رامي", friend_phone: "+963900000012", lesson_number: null, same_phone_accounts: 1 },
+  ];
+  window.DARS_DEMO = { invites, packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
 })();

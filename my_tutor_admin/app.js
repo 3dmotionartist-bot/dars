@@ -54,7 +54,16 @@
       s_live_seconds: "مدة البحث في الطلب الفوري (ثانية)", s_live_seconds_h: "بعدها ينتهي الطلب تلقائياً",
       s_live_max: "أقصى عدد مدرسين لكل طلب فوري", s_live_max_h: "",
       s_pending: "مهلة إيصال شحن الرصيد (ساعة)", s_pending_h: "طلب شحن الرصيد الذي لم يُرفع له إيصال يُغلق بعد هذه المدة. لا يؤثر على الحجوزات (انظر «مهلة دفع الحجز»)",
-      s_referral: "عمولة الإحالة %", s_referral_h: "للمسوّقين",
+      // Feature 4 (20 Dec): invite code
+      s_invite_on: "رمز الدعوة", s_invite_on_h: "خصم على الدرس الأول لمن يكتب رمز صديق، ومكافأة للصديق الداعي. يبدأ متوقفاً.",
+      s_invite_pct: "خصم الدعوة %", s_invite_pct_h: "من سعر الدرس الأول للصديق؛ يدفعه درس من عمولته ولا تنقص أرباح المدرس",
+      s_invite_max: "أقصى خصم دعوة (ل.س)", s_invite_max_h: "الحد الأعلى للخصم والمكافأة بالليرة. يحتاج سعر الدولار مضبوطاً، وإلا فلا خصم.",
+      s_invite_cap: "مكافآت الدعوة في الشهر", s_invite_cap_h: "أقصى عدد أصدقاء مكافأين لكل داعٍ في الشهر (بتوقيت دمشق)",
+      invites: "رموز الدعوة", inv_inviter: "الداعي", inv_friend: "الصديق", inv_code: "الرمز", inv_flags: "تنبيهات", inv_discount: "الخصم", inv_reward: "المكافأة",
+      inv_lesson: "الدرس", inv_same_phone: "حسابات أخرى على نفس الهاتف", inv_off: "رمز الدعوة متوقف الآن (الإعدادات ← رمز الدعوة).",
+      inv_waiting: "بانتظار الدرس الأول", inv_discounted: "خصم على درس", inv_rewarded: "تمت المكافأة", inv_no_reward: "بلا مكافأة", inv_reversed: "أُعيدت المكافأة", inv_no_discount: "بلا خصم",
+      flag_inviter_phone: "هاتف الداعي نفسه", flag_second_account: "حساب ثانٍ على نفس الهاتف", flag_no_phone_id: "بلا رقم جهاز", flag_shared_phone: "هاتف مشترك",
+      flag_shared_receipt: "إيصال مشترك", flag_monthly_cap: "تجاوز الحد الشهري", flag_not_paid: "غير مدفوع", flag_inviter_inactive: "حساب الداعي غير نشط", flag_cancelled_late: "أُلغي متأخراً",
       s_support: "واتساب الدعم", s_support_h: "يظهر في التطبيق والموقع",
       s_turn_urls: "خادم ترحيل المكالمات (TURN) — الروابط", s_turn_urls_h: "يجعل مكالمات الفيديو تعمل على بيانات الجوال. مثال: turn:global.relay.metered.ca:80, turns:global.relay.metered.ca:443?transport=tcp",
       s_turn_user: "TURN — اسم المستخدم", s_turn_user_h: "من حسابك المجاني في Metered أو Cloudflare",
@@ -146,7 +155,16 @@
       s_live_seconds: "Live request search time (seconds)", s_live_seconds_h: "The request expires after this",
       s_live_max: "Max tutors per live request", s_live_max_h: "",
       s_pending: "Top-up receipt window (hours)", s_pending_h: "A credit top-up with no receipt is closed after this many hours. Does not affect bookings (see \"Booking payment deadline\")",
-      s_referral: "Referral commission %", s_referral_h: "For marketers",
+      // Feature 4 (20 Dec): invite code
+      s_invite_on: "Invite code", s_invite_on_h: "A discount on the first lesson for whoever types a friend's code, and a reward for the friend who invited. Starts off.",
+      s_invite_pct: "Invite discount %", s_invite_pct_h: "Off the friend's first lesson price; Dars pays it from its commission, the tutor's earning stays the same",
+      s_invite_max: "Largest invite discount (SYP)", s_invite_max_h: "The most the discount and the reward can be, in pounds. Needs the dollar rate set, or there is no discount.",
+      s_invite_cap: "Invite rewards a month", s_invite_cap_h: "The most rewarded friends per inviter per month (Damascus time)",
+      invites: "Invite codes", inv_inviter: "Inviter", inv_friend: "Friend", inv_code: "Code", inv_flags: "Flags", inv_discount: "Discount", inv_reward: "Reward",
+      inv_lesson: "Lesson", inv_same_phone: "other accounts on the same phone", inv_off: "The invite code is switched off now (Settings → Invite code).",
+      inv_waiting: "Waiting for the first lesson", inv_discounted: "Discount on a lesson", inv_rewarded: "Rewarded", inv_no_reward: "No reward", inv_reversed: "Reward taken back", inv_no_discount: "No discount",
+      flag_inviter_phone: "Inviter's own phone", flag_second_account: "Second account on one phone", flag_no_phone_id: "No phone id", flag_shared_phone: "Shared phone",
+      flag_shared_receipt: "Shared receipt", flag_monthly_cap: "Monthly cap reached", flag_not_paid: "Not paid", flag_inviter_inactive: "Inviter not active", flag_cancelled_late: "Cancelled late",
       s_support: "Support WhatsApp", s_support_h: "Shown in the app and website",
       s_turn_urls: "Call relay (TURN) server URLs", s_turn_urls_h: "Makes video calls work on mobile data. Example: turn:global.relay.metered.ca:80, turns:global.relay.metered.ca:443?transport=tcp",
       s_turn_user: "TURN username", s_turn_user_h: "From your free Metered or Cloudflare account",
@@ -200,7 +218,7 @@
     get(k) { try { return localStorage.getItem("dars-admin-" + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("dars-admin-" + k, v); } catch (e) { /* ignore */ } },
   };
-  const PAGES = ["overview", "tutors", "students", "lessons", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "catalog", "config"];
+  const PAGES = ["overview", "tutors", "students", "lessons", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "catalog", "config"];
   const S = {
     lang: store.get("lang") || "ar", page: "overview", mode: "demo", user: null, ready: false,
     data: {}, err: {}, tab: {}, q: {}, drawer: null, dialog: null, toast: null, navOpen: false, busy: false,
@@ -262,6 +280,7 @@
       reviews: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
       reports: '<path d="M5 21V4h11l-1.5 4L16 12H5"/>',
       leads: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
+      invites: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6-.5 6-3S14 4 12 8z"/>',
       library: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16 5l3.5-1 3 15.5-3.5 1z"/>',
       catalog: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19a2 2 0 012-2h13"/>',
       config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
@@ -402,6 +421,7 @@
       curricula: () => sb.from("curricula").select("*").order("sort"),
       agechanges: () => sb.from("admin_age_changes").select("*").eq("status", "waiting").order("created_at"),
       packages: () => sb.rpc("admin_packages", {}), // Build 83 (3a)
+      invites: () => sb.rpc("admin_invite_redemptions", {}), // Feature 4 (20 Dec)
     };
     return {
       async load(name) {
@@ -504,7 +524,7 @@
     overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings", "packages"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
     library: ["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"],
-    leads: ["leads", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
+    leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
   // Batch 3-fix (E.7): requests other people send while the dashboard is open (year-of-birth changes, account
@@ -911,6 +931,31 @@
         </tr>`))}</section>`;
   }
 
+  // Feature 4 (20 Dec): every invite code used — what happened (discount, reward) and the abuse flags.
+  const INV_TONE = { waiting: "", discounted: "info", rewarded: "good", no_reward: "warn", reversed: "", no_discount: "bad" };
+  function pageInvites() {
+    const rows = S.data.invites || [];
+    const keys = ["waiting", "discounted", "rewarded", "no_reward", "no_discount", "reversed"];
+    const tab = S.tab.invites ?? "all", q = S.q.invites || "";
+    const list = rows.filter((r) => (tab === "all" || r.status === tab) && match(r, q, ["inviter_name", "friend_name", "inviter_phone", "friend_phone", "code"]));
+    const on = (S.data.settings || {}).invite_enabled;
+    const tabs = `<div class="tabs" role="tablist">${["all", ...keys].map((k) => `<button class="tab ${tab === k ? "on" : ""}" role="tab" data-act="tab" data-key="invites" data-val="${k}">${esc(k === "all" ? t("all") : t("inv_" + k))}<span class="n num">${k === "all" ? rows.length : rows.filter((r) => r.status === k).length}</span></button>`).join("")}</div>`;
+    return `${on === true || on === "true" ? "" : `<div class="panel"><div class="panel-body muted">${esc(t("inv_off"))}</div></div>`}
+      <section class="panel"><div class="panel-head">${tabs}<span style="flex:1"></span>${searchBox("invites")}</div>
+      ${S.err.invites ? loadErr("invites") : table([{ label: t("time") }, { label: t("inv_inviter") }, { label: t("inv_friend") }, { label: t("inv_code"), cls: "hide-sm" }, { label: t("status") }, { label: t("inv_flags") }, { label: t("inv_discount"), cls: "hide-sm" }, { label: t("inv_reward") }, { label: t("inv_lesson"), cls: "hide-sm" }],
+        list.map((r) => `<tr>
+          <td>${fmtDate(r.created_at)}</td>
+          <td>${person(r.inviter_name || "—", r.inviter_phone || "")}</td>
+          <td>${person(r.friend_name || "—", r.friend_phone || "")}${Number(r.same_phone_accounts) > 0 ? `<small class="muted">${Number(r.same_phone_accounts)} ${esc(t("inv_same_phone"))}</small>` : ""}</td>
+          <td class="hide-sm num">${esc(r.code)}</td>
+          <td><span class="pill ${INV_TONE[r.status] || ""}">${esc(t("inv_" + r.status))}</span></td>
+          <td>${(r.flags || []).map((f) => `<span class="pill bad">${esc(t("flag_" + f))}</span>`).join(" ") || "—"}</td>
+          <td class="hide-sm num">${r.discount != null ? money(r.discount) : "—"}</td>
+          <td class="num">${r.reward != null ? money(r.reward) : "—"}</td>
+          <td class="hide-sm num">${r.lesson_number ? "#" + esc(r.lesson_number) : "—"}</td>
+        </tr>`))}</section>`;
+  }
+
   function pageCatalog() {
     const subs = S.data.subjects || [], lv = S.data.levels || [];
     return `<section class="panel"><div class="panel-head"><h2>${t("subjects")}</h2></div>
@@ -932,7 +977,10 @@
     ["commission_rate", "s_commission", "pct"], ["vat_rate", "s_vat", "pct"], ["live_request_seconds", "s_live_seconds", "int"],
     ["live_max_tutors", "s_live_max", "int"],
     // Build 83 (3.5): bookings are released after unpaid_hold_hours; pending_payment_hours only closes top-ups with no receipt
-    ["unpaid_hold_hours", "s_unpaid_hold", "int", "s_unpaid_hold_h"], ["pending_payment_hours", "s_pending", "int"], ["referral_commission", "s_referral", "pct"],
+    ["unpaid_hold_hours", "s_unpaid_hold", "int", "s_unpaid_hold_h"], ["pending_payment_hours", "s_pending", "int"],
+    // Feature 4 (20 Dec): the invite code (replaces the unused referral commission)
+    ["invite_enabled", "s_invite_on", "bool", "s_invite_on_h"], ["invite_discount_pct", "s_invite_pct", "pct", "s_invite_pct_h"],
+    ["invite_max_syp", "s_invite_max", "num", "s_invite_max_h"], ["invite_monthly_cap", "s_invite_cap", "int", "s_invite_cap_h"],
     ["support_whatsapp", "s_support", "text"], ["first_hour_guarantee", "s_guarantee", "bool"],
     ["turn_urls", "s_turn_urls", "text"], ["turn_username", "s_turn_user", "text"], ["turn_credential", "s_turn_pass", "secret"],
     ["top_up_min", "s_top_up_min", "num"], ["top_up_max", "s_top_up_max", "num"],
@@ -1194,7 +1242,7 @@
     render();
   }
 
-  const RENDER = { alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, catalog: pageCatalog, config: pageConfig };
+  const RENDER = { alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, catalog: pageCatalog, config: pageConfig };
 
   // ------------------------------------------------------------------ shell
   function navCounts() {
@@ -1204,7 +1252,7 @@
   function shell() {
     const c = navCounts();
     const item = (p) => `<button class="nav-item ${S.page === p ? "on" : ""}" data-act="nav" data-page="${p}">${icon(p)}<span>${t(p)}</span>${c[p] ? `<span class="count num">${c[p]}</span>` : ""}</button>`;
-    const groups = [["g_ops", ["overview", "tutors", "students", "lessons", "live"]], ["g_money", ["payments", "payouts"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads"]], ["g_setup", ["catalog", "config"]]];
+    const groups = [["g_ops", ["overview", "tutors", "students", "lessons", "live"]], ["g_money", ["payments", "payouts"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites"]], ["g_setup", ["catalog", "config"]]];
     const body = S.busy && !hasData() ? `<div class="empty">…</div>` : pageErrors() + RENDER[S.page]();
     return `<div class="shell">
       <aside class="side ${S.navOpen ? "open" : ""}" aria-label="${esc(t("menu"))}">

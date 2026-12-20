@@ -46,6 +46,10 @@ import '../services/pay_from_balance.dart';
 import '../services/call_window.dart';
 import '../services/app_font.dart';
 import '../services/push_open.dart';
+import '../services/invite_rules.dart';
+import '../services/invite_weekly_backend.dart';
+import '../services/device_id.dart';
+import '../screens/shared/weekly_report_screen.dart';
 import '../services/debounce.dart';
 import '../services/batch10_backend.dart';
 import '../services/ai_draft.dart';
@@ -694,6 +698,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       // others nor turns into "nothing here": its screen says it could not load, keeping the list it had.
       await Future.wait([_loadPart('tutors', _loadTutors), _loadPart('wallet', _loadWallet), _loadPart('notifications', _loadNotifications)]);
       unawaited(loadAgeChanges()); // Batch 3 (3.3)
+      if (role != UserRole.tutor) unawaited(loadInvite()); // Feature 4 (20 Dec)
       await _loadPart('lessons', _loadLessons);
       if (_lastLoadError != null) {
         final e = _lastLoadError!;
@@ -2671,6 +2676,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     // Session 2 (P.3): a library answer opens the teaching tools, where the item and the reason are.
     final opens = noticeOpens(d, tutor: tutor);
+    // Feature 5 (20 Dec): the weekly parent report.
+    if (opens == NoticeOpen.weeklyReport) {
+      nav.push(MaterialPageRoute(builder: (_) => WeeklyReportScreen(reportId: '${d['report_id']}')));
+      return;
+    }
     if (opens == NoticeOpen.teachingTools) {
       nav.push(MaterialPageRoute(builder: (_) => const TeachingToolsScreen()));
       return;
@@ -4096,6 +4106,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (_ringing?.room == room) _answer(false, tellCaller: false);
     };
     CallNative.listen();
+    if (live && _b.uid != null) unawaited(_noteDevice()); // Feature 4 (20 Dec): every sign-in, web too
     if (!live || kIsWeb || _b.uid == null) return;
     _syncPushAccount();
     loadNotificationPrefs(); // the "Calls" switch also applies to calls the app hears itself
@@ -4162,7 +4173,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         for (final n in notifications) {
           if (nid.isNotEmpty && '${n.remoteId}' == nid) {
             final opens = noticeOpens(n.data, tutor: role == UserRole.tutor);
-            if (opens == NoticeOpen.homework || opens == NoticeOpen.lesson) {
+            if (opens == NoticeOpen.homework || opens == NoticeOpen.lesson || opens == NoticeOpen.weeklyReport) {
               await openNotification(n);
               return;
             }
@@ -4244,6 +4255,87 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       notifyReminders = p.reminders;
       notifyListeners();
     } catch (_) {}
+  }
+
+  // ---- Feature 4 (20 Dec 2026): invite code ----
+  /// my_invite(): {enabled, pct, max_syp, cap_usd, monthly_cap, code?, invited?, rewarded_this_month?,
+  /// rewards_total?, my_discount?}. Null until loaded (and in demo mode).
+  Map<String, dynamic>? invite;
+  bool get inviteOn => invite?['enabled'] == true;
+  String get inviteCode => '${invite?['code'] ?? ''}';
+
+  /// The discount waiting for this account's first single lesson of [price] (0 when none). The server takes off
+  /// the same amount when the lesson is booked.
+  double inviteDiscountFor(double price) {
+    final d = invite?['my_discount'];
+    if (d is! Map) return 0;
+    return inviteDiscount(price: price, pct: ((d['pct'] as num?) ?? 0).toDouble(), capUsd: ((d['cap_usd'] as num?) ?? 0).toDouble());
+  }
+
+  Future<void> loadInvite() async {
+    if (!live || _b.uid == null) return;
+    try {
+      invite = await _b.myInvite();
+      notifyListeners();
+    } catch (_) {/* switched off or offline: the box stays hidden */}
+  }
+
+  /// Saves this phone's id for the account (a hash on the server), at each sign-in.
+  Future<void> _noteDevice() async {
+    try {
+      final id = await DeviceId.get();
+      if (id != null) await _b.noteDevice(id);
+    } catch (_) {}
+    if (role != UserRole.tutor) unawaited(loadInvite());
+  }
+
+  /// The friend's code at sign-up. Returns the server's answer ({discount, …}) or null when it was refused
+  /// (the reason is shown).
+  Future<Map<String, dynamic>?> redeemInviteCode(String typed) async {
+    final code = normalizeInviteCode(typed);
+    if (!live) return {'ok': true, 'discount': true, 'pct': 0.2};
+    try {
+      final r = await _b.redeemInviteCode(code, await DeviceId.get());
+      unawaited(loadInvite());
+      return r;
+    } catch (e) {
+      say(Backend.errorText(e), bad: true);
+      return null;
+    }
+  }
+
+  // ---- Feature 5 (20 Dec 2026): weekly parent report ----
+  bool notifyWeeklyReport = true;
+
+  Future<void> loadWeeklyReportPref() async {
+    if (!live || _b.uid == null || role != UserRole.parent) return;
+    try {
+      notifyWeeklyReport = await _b.weeklyReportPref();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> setWeeklyReportPref(bool on) async {
+    notifyWeeklyReport = on;
+    notifyListeners();
+    if (!live) return;
+    try {
+      await _b.setWeeklyReportPref(on);
+    } catch (e) {
+      say(Backend.errorText(e));
+      await loadWeeklyReportPref();
+    }
+  }
+
+  /// The parent's reports, newest first (demo mode: one sample report).
+  Future<List<Map<String, dynamic>>> weeklyReports() async {
+    if (!live) return [{'id': 'demo', 'week_end': DateTime.now().toIso8601String().substring(0, 10), 'read': false, 'children': ['—']}];
+    return _b.myWeeklyReports();
+  }
+
+  Future<Map<String, dynamic>> weeklyReport(String id) async {
+    if (!live) return {'id': id, 'children': const []};
+    return _b.weeklyReport(id);
   }
 
   Future<void> setNotificationPref({bool? messages, bool? calls, bool? reminders}) async {

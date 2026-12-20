@@ -32,7 +32,7 @@ flutter build ipa                    # App Store (needs a Mac)
 |---|---|
 | Onboarding | Welcome + language + role (student / parent / tutor), WhatsApp login, OTP, PIN, first-install wizard (level → curriculum → subjects) |
 | Student | Home, tutor search (AI sort, filters), tutor profile (fees per level, packages, availability, reviews, policies), booking wizard (single / package → time → summary → payment → success), **Live help** (text/voice/photo → radar search → accepted tutors → chat/call), My lessons (upcoming / pending / past / packages, join, reschedule, cancel, review, report), Help-me-find-a-tutor wizard |
-| Shared | Messages, chat (voice notes, files, contact-info filter, safety banner), voice call, **built-in classroom with whiteboard**, notifications, wallet, account & settings, referral |
+| Shared | Messages, chat (voice notes, files, contact-info filter, safety banner), voice call, **built-in classroom with whiteboard**, notifications, wallet, account & settings, invite code (students), weekly report (parents) |
 | Tutor | Registration (5 steps + ethical pledge), dashboard (available-now switch, DND, stats), incoming live requests (countdown, accept/decline), lessons (link, mark delivered, no-show), availability & booking mode, packages & discounts, earnings & payout |
 
 Phone ⇢ bottom navigation. Width ≥ 900 px (web/tablet) ⇢ side rail + top bar (`lib/widgets/adaptive_shell.dart`).

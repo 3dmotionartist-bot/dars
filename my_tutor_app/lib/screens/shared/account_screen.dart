@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../config.dart';
 import '../../data/mock_data.dart';
 import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../services/ai_draft.dart' show aiReportSwitchText;
+import '../../services/invite_rules.dart';
 import '../../services/platform_caps.dart';
 import '../../services/ringer.dart';
 import '../../state/app_state.dart';
@@ -23,6 +26,7 @@ import 'legal_screens.dart';
 import 'notifications_screen.dart';
 import 'reminder_settings_screen.dart';
 import 'wallet_screen.dart';
+import 'weekly_report_screen.dart';
 
 class AccountScreen extends StatelessWidget {
   final bool embedded;
@@ -107,6 +111,23 @@ class AccountScreen extends StatelessWidget {
               trailing: '${app.favorites.length}',
               onTap: () => _favorites(context, app),
             ),
+            // Feature 4 (20 Dec): the student's personal invite code (only while Admin has it switched on).
+            if (app.role == UserRole.student && app.inviteOn && app.inviteCode.isNotEmpty)
+              MenuRow(
+                key: const Key('invite-friends'),
+                icon: Icons.redeem_rounded,
+                title: context.isAr ? 'ادعُ صديقاً' : 'Invite a friend',
+                trailing: app.inviteCode,
+                onTap: () => showInviteSheet(context),
+              ),
+            // Feature 5 (20 Dec): the Friday reports about the children.
+            if (app.role == UserRole.parent)
+              MenuRow(
+                key: const Key('weekly-reports'),
+                icon: Icons.summarize_outlined,
+                title: context.isAr ? 'التقارير الأسبوعية' : 'Weekly reports',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WeeklyReportsScreen())),
+              ),
           ],
           MenuRow(
             icon: Icons.notifications_none_rounded,
@@ -139,8 +160,8 @@ class AccountScreen extends StatelessWidget {
               onTap: () => showModalBottomSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => const AgeApprovalsSheet()),
             ),
         ]),
-        // Build 83: the "Invite & earn" box showed the same made-up invite link to everyone. The
-        // server has no per-person invite code yet, so the box is hidden until it has one.
+        // Feature 4 (20 Dec): the old "Invite & earn 10%" box is gone; "Invite a friend" (above) shows each
+        // student's own code.
         const SizedBox(height: 12),
         _group([
           if (!app.live)
@@ -244,6 +265,7 @@ class AccountScreen extends StatelessWidget {
   /// Round D: which push notifications this account gets (all on by default).
   void _notificationSettings(BuildContext context, AppState app) {
     app.loadNotificationPrefs();
+    app.loadWeeklyReportPref();
     app.checkFullScreen();
     app.loadAiReport();
     showModalBottomSheet<void>(
@@ -298,6 +320,17 @@ class AccountScreen extends StatelessWidget {
                 title: Text(ar ? 'تذكير بالدروس' : 'Lesson reminders'),
                 subtitle: Text(ar ? 'قبل الدرس بيوم وبساعة وبعشر دقائق' : '1 day, 1 hour and 10 minutes before'),
               ),
+              // Feature 5 (20 Dec): parents only.
+              if (a.role == UserRole.parent)
+                SwitchListTile(
+                  key: const Key('notify-weekly-report'),
+                  value: a.notifyWeeklyReport,
+                  onChanged: (v) => a.setWeeklyReportPref(v),
+                  title: Text(ar ? 'التقرير الأسبوعي' : 'Weekly report'),
+                  subtitle: Text(ar
+                      ? 'كل جمعة 6 مساءً: دروس الأسبوع والحضور والواجبات وملاحظة المعلّم'
+                      : 'Fridays 6 PM: the week\'s lessons, attendance, homework and the tutor\'s note'),
+                ),
               // Batch 4 (6.2, 04, 12.5)
               ListTile(
                 key: const Key('reminder-settings'),
@@ -404,4 +437,85 @@ class AccountScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Feature 4 (20 Dec 2026): the student's invite code, what the friend and the student get, copy and share.
+Future<void> showInviteSheet(BuildContext context) {
+  final app = context.read<AppState>();
+  app.loadInvite();
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => Consumer<AppState>(builder: (ctx, a, _) {
+      final ar = ctx.isAr;
+      final inv = a.invite ?? const {};
+      final pct = (inv['pct'] as num?) ?? 0.2;
+      final cap = ((inv['cap_usd'] as num?) ?? 0).toDouble();
+      final monthly = (inv['monthly_cap'] as num?)?.toInt() ?? 5;
+      final code = a.inviteCode;
+      final share = inviteShareText(code: code, ar: ar, pct: pct, link: DarsConfig.webAppUrl);
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(ar ? 'ادعُ صديقاً' : 'Invite a friend', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(16)),
+              child: SelectableText(code, key: const Key('invite-code'), textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 30, letterSpacing: 6, fontWeight: FontWeight.w800, color: AppColors.primary)),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              ar
+                  ? 'يكتب صديقك الرمز عند إنشاء حسابه، فيحصل على خصم ${pctText(pct)} على درسه الأول${cap > 0 ? ' (حتى ${moneyApprox(cap)})' : ''}. '
+                      'وتحصل أنت على المبلغ نفسه في رصيدك بعد أن يُعطى درسه الأول ويُدفع. حتى $monthly أصدقاء مكافأين في الشهر.'
+                  : 'Your friend types the code when creating their account and gets ${pctText(pct)} off their first lesson${cap > 0 ? ' (up to ${moneyApprox(cap)})' : ''}. '
+                      'You get the same amount in your balance once their first lesson is delivered and paid. Up to $monthly rewarded friends a month.',
+              style: const TextStyle(color: AppColors.text2, height: 1.6),
+            ),
+            if (inv['invited'] != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                ar
+                    ? 'أصدقاء استخدموا رمزك: ${inv['invited']} · مكافآت هذا الشهر: ${inv['rewarded_this_month'] ?? 0} من $monthly'
+                    : 'Friends who used your code: ${inv['invited']} · rewarded this month: ${inv['rewarded_this_month'] ?? 0} of $monthly',
+                key: const Key('invite-counts'),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('invite-copy'),
+                  onPressed: code.isEmpty
+                      ? null
+                      : () async {
+                          await Clipboard.setData(ClipboardData(text: share));
+                          if (ctx.mounted) toast(ctx, ar ? 'تم نسخ الدعوة' : 'Invite copied');
+                        },
+                  icon: const Icon(Icons.copy_rounded),
+                  label: Text(ar ? 'نسخ' : 'Copy'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('invite-share'),
+                  onPressed: code.isEmpty
+                      ? null
+                      : () => launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(share)}'), mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.share_rounded),
+                  label: Text(ar ? 'مشاركة' : 'Share'),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      );
+    }),
+  );
 }
