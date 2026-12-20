@@ -445,6 +445,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         notifyListeners();
       }
     } catch (_) {}
+    // Subjects (20 Dec): the list in Admin → Subjects & levels (subjects the admin added, hidden ones only for
+    // names). On a failed read the last list stays (the built-in 12 at first).
+    try {
+      final rows = await _b.subjectRows();
+      final r = MockData.subjectsFromRows(rows);
+      MockData.allSubjects = r.all;
+      MockData.subjects = r.shown;
+      notifyListeners();
+    } catch (_) {}
   }
 
   // ---- Batch 3 (3.2): password reset link (web app) ----

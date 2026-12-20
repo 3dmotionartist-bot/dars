@@ -172,7 +172,7 @@ class _StudentWizardScreenState extends State<StudentWizardScreen> {
         crossAxisSpacing: 12,
         childAspectRatio: 0.95,
         children: [
-          for (final s in MockData.subjects)
+          for (final s in MockData.subjectsWith(_subjects))
             InkWell(
               onTap: () => setState(() => _subjects.contains(s.id) ? _subjects.remove(s.id) : _subjects.add(s.id)),
               borderRadius: BorderRadius.circular(18),

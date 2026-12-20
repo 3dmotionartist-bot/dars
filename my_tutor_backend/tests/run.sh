@@ -52,6 +52,7 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/tester18dec.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/invite_weekly.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/open_items.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/chat_broadcast.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/subjects_admin.sql"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000032_launch1c.sql" >/dev/null && echo "ok   launch fixes migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261214000033_batch6.sql" >/dev/null 2>&1 && echo "ok   batch 6 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261215000034_batch7.sql" >/dev/null 2>&1 && echo "ok   batch 7 migration runs twice without error"
@@ -78,6 +79,8 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261218000048
 echo "ok   open items 18 Dec migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261219000049_chat_broadcast.sql" >/dev/null 2>&1 || { echo "FAIL: chat broadcast migration does not run twice"; exit 1; }
 echo "ok   chat broadcast migration runs twice without error"
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261220000050_subjects_admin.sql" >/dev/null 2>&1 || { echo "FAIL: subjects migration does not run twice"; exit 1; }
+echo "ok   subjects migration runs twice without error"
 # Batch 3: the migration is safe to run a second time
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261209000029_batch3.sql" >/dev/null && echo "ok   batch 3 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000031_batch3fix2.sql" >/dev/null && echo "ok   batch 3-fix2 migration runs twice without error"

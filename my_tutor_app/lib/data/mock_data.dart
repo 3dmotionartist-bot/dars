@@ -4,7 +4,55 @@ import 'models.dart';
 
 /// Demo content. Replace with API calls (see README → "Connecting a backend").
 class MockData {
-  static const subjects = <Subject>[
+  /// Subjects (20 Dec): the app follows Admin → Subjects & levels. These built-in 12 are used until the server's
+  /// list arrives (and give the known subjects their icons); [subjects] is the list offered in pickers (only
+  /// subjects visible in the admin list), [allSubjects] also keeps hidden ones so old bookings and profiles still
+  /// show their subject's name.
+  static List<Subject> subjects = builtInSubjects;
+  static List<Subject> allSubjects = builtInSubjects;
+
+  /// The offered list plus the [keep] ids that are hidden now (a tutor's or student's earlier choice).
+  static List<Subject> subjectsWith(Iterable<String> keep) {
+    final k = keep.toSet();
+    final shown = subjects.map((x) => x.id).toSet();
+    return [for (final x in allSubjects) if (shown.contains(x.id) || k.contains(x.id)) x];
+  }
+
+  /// Builds (all, shown) from the server's `subjects` rows (id, name_ar, name_en, icon, color, sort, active).
+  /// A subject the admin added gets a book icon and its own colour; an empty or broken list keeps the built-in one.
+  static ({List<Subject> all, List<Subject> shown}) subjectsFromRows(List<Map<String, dynamic>> rows) {
+    final list = [...rows]..sort((a, b) => ((a['sort'] as num?) ?? 0).compareTo((b['sort'] as num?) ?? 0));
+    final all = <Subject>[];
+    final shown = <Subject>[];
+    for (final r in list) {
+      final id = '${r['id'] ?? ''}';
+      if (id.isEmpty) continue;
+      Subject? known;
+      for (final b in builtInSubjects) {
+        if (b.id == id) known = b;
+      }
+      final ar = '${r['name_ar'] ?? ''}'.trim();
+      final en = '${r['name_en'] ?? ''}'.trim();
+      final sub = Subject(
+        id,
+        L(ar.isEmpty ? (known?.name.ar ?? en) : ar, en.isEmpty ? (known?.name.en ?? ar) : en),
+        known?.icon ?? Icons.menu_book_rounded,
+        parseHexColor('${r['color'] ?? ''}') ?? known?.color ?? const Color(0xFF5B6B86),
+      );
+      all.add(sub);
+      if (r['active'] != false) shown.add(sub);
+    }
+    if (all.isEmpty) return (all: builtInSubjects, shown: builtInSubjects);
+    return (all: all, shown: shown);
+  }
+
+  static Color? parseHexColor(String v) {
+    final h = v.trim().replaceFirst('#', '');
+    if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(h)) return null;
+    return Color(0xFF000000 | int.parse(h, radix: 16));
+  }
+
+  static const builtInSubjects = <Subject>[
     Subject('math', L('الرياضيات', 'Math'), Icons.calculate_rounded, Color(0xFF2F6BFF)),
     Subject('english', L('اللغة الإنجليزية', 'English'), Icons.translate_rounded, Color(0xFF7B61FF)),
     Subject('arabic', L('اللغة العربية', 'Arabic'), Icons.menu_book_rounded, Color(0xFF0E8F7E)),
@@ -65,7 +113,16 @@ class MockData {
     L('بايثون', 'Python'),
   ];
 
-  static Subject subject(String id) => subjects.firstWhere((s) => s.id == id, orElse: () => subjects.first);
+  /// A subject by id, hidden ones included. An id the app does not know (yet) shows as itself, never as Math.
+  static Subject subject(String id) {
+    for (final x in allSubjects) {
+      if (x.id == id) return x;
+    }
+    for (final x in builtInSubjects) {
+      if (x.id == id) return x;
+    }
+    return Subject(id, L(id, id), Icons.menu_book_rounded, const Color(0xFF5B6B86));
+  }
 
   static final tutors = <Tutor>[
     Tutor(

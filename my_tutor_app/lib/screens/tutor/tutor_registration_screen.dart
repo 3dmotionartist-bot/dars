@@ -194,7 +194,7 @@ class _TutorRegistrationScreenState extends State<TutorRegistrationScreen> {
           Text(context.tr('treg_subjects_note'), style: const TextStyle(color: AppColors.text2)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final s in MockData.subjects)
+            for (final s in MockData.subjectsWith(_subjects))
               FilterChip(
                 avatar: Icon(s.icon, size: 18, color: _subjects.contains(s.id) ? Colors.white : s.color),
                 label: Text(s.name.of(context)),
