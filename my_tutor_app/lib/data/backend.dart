@@ -678,6 +678,10 @@ class Backend {
   }
 
   /// A setting everyone can read (e.g. min_app_build, top_up_min).
+  /// Subjects (20 Dec): every subject of Admin → Subjects & levels, hidden ones too (active = false), by sort.
+  Future<List<Map<String, dynamic>>> subjectRows() =>
+      db.from('subjects').select('id, name_ar, name_en, icon, color, sort, active').order('sort');
+
   Future<dynamic> setting(String key) async => (await db.from('app_settings').select('value').eq('key', key).maybeSingle())?['value'];
 
   Future<List<Map<String, dynamic>>> myTopUps() =>

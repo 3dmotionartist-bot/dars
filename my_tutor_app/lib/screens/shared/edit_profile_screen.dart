@@ -199,7 +199,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Text(context.tr('subjects_label'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final sub in MockData.subjects)
+              for (final sub in MockData.subjectsWith(_subjects))
                 FilterChip(
                   label: Text(sub.name.of(context)),
                   selected: _subjects.contains(sub.id),

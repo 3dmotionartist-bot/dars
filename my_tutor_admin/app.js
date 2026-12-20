@@ -48,7 +48,7 @@
       reporter: "المُبلِّغ", target: "يخص", reason: "السبب", resolved: "تم الحل", dismissed: "مرفوض", resolve: "حل", dismiss: "رفض البلاغ",
       resolution: "ملاحظة الحل", t_lesson: "درس", t_conversation: "محادثة", t_user: "مستخدم", t_review: "تقييم",
       new: "جديد", contacted: "تم التواصل", converted: "تحول لعميل", closed: "مغلق", who: "من", mode: "الطريقة", notes: "ملاحظات", copy: "نسخ الرقم", copied: "تم النسخ",
-      both: "كلاهما", sort: "الترتيب", color: "اللون", name_ar: "الاسم بالعربية", name_en: "الاسم بالإنجليزية", factor: "معامل السعر", visible_app: "ظاهر في التطبيق",
+      both: "كلاهما", sort: "الترتيب", color: "اللون", name_ar: "الاسم بالعربية", name_en: "الاسم بالإنجليزية", factor: "معامل السعر", visible_app: "ظاهر في التطبيق", add_subject: "إضافة مادة", subject_added: "أُضيفت المادة وتظهر في التطبيق", subject_names_needed: "اكتب اسم المادة بالعربية والإنجليزية", add_subject_h: "تظهر المادة الجديدة في آخر القائمة. لإخفاء مادة من التطبيق أزل علامة «ظاهر في التطبيق»؛ تبقى الحجوزات والملفات القديمة على مادتها.",
       s_commission: "عمولة المنصة %", s_commission_h: "تُخصم من كل درس قبل تحويل أرباح المدرس",
       s_vat: "ضريبة القيمة المضافة %", s_vat_h: "0 لإيقافها",
       s_live_seconds: "مدة البحث في الطلب الفوري (ثانية)", s_live_seconds_h: "بعدها ينتهي الطلب تلقائياً",
@@ -140,7 +140,7 @@
       reporter: "Reported by", target: "About", reason: "Reason", resolved: "Resolved", dismissed: "Dismissed", resolve: "Resolve", dismiss: "Dismiss",
       resolution: "Resolution note", t_lesson: "Lesson", t_conversation: "Chat", t_user: "User", t_review: "Review",
       new: "New", contacted: "Contacted", converted: "Converted", closed: "Closed", who: "Who", mode: "Mode", notes: "Notes", copy: "Copy number", copied: "Copied",
-      both: "Both", sort: "Order", color: "Colour", name_ar: "Arabic name", name_en: "English name", factor: "Price factor", visible_app: "Shown in app",
+      both: "Both", sort: "Order", color: "Colour", name_ar: "Arabic name", name_en: "English name", factor: "Price factor", visible_app: "Shown in app", add_subject: "Add subject", subject_added: "Subject added; it shows in the app", subject_names_needed: "Type the subject's Arabic and English name", add_subject_h: "A new subject goes to the end of the list. To hide a subject from the app, untick «Shown in app»; old bookings and profiles keep their subject.",
       s_commission: "Platform commission %", s_commission_h: "Deducted from each lesson before tutor earnings",
       s_vat: "VAT %", s_vat_h: "0 to turn off",
       s_live_seconds: "Live request search time (seconds)", s_live_seconds_h: "The request expires after this",
@@ -357,6 +357,12 @@
       async resolveReport(id, status, note) { const r = find("reports", id); r.status = status; r.resolution_note = note; return wait(); },
       async updateLead(id, status) { find("leads", id).status = status; return wait(); },
       async saveSubject(row) { Object.assign(find("subjects", row.id), row); return wait(); },
+      async addSubject(nameAr, nameEn) {
+        const base = nameEn.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "subject";
+        let id = base, n = 1; while (DB.subjects.some((x) => x.id === id)) id = base + "-" + (++n);
+        DB.subjects.push({ id, name_ar: nameAr, name_en: nameEn, icon: "menu_book", color: "#5B45D6", sort: Math.max(0, ...DB.subjects.map((x) => x.sort || 0)) + 1, active: true });
+        return wait();
+      },
       async saveSettings(obj) {
         Object.assign(DB.settings, obj);
         const at = new Date().toISOString();
@@ -480,6 +486,8 @@
         return rpc("admin_save_library_item", { p_item: item });
       },
       async saveSubject(row) { const { id, ...rest } = row; must(await sb.from("subjects").update(rest).eq("id", id)); },
+      // 20 Dec: a new subject (the server makes its id, colour and place at the end of the list)
+      async addSubject(nameAr, nameEn) { return rpc("admin_add_subject", { p_name_ar: nameAr, p_name_en: nameEn }); },
       async saveSettings(obj) { for (const [k, v] of Object.entries(obj)) await rpc("admin_set_setting", { p_key: k, p_value: v }); },
       async thread(id) {
         const messages = must(await sb.from("messages").select("*").eq("conversation_id", id).order("created_at").order("id").limit(3000));
@@ -922,7 +930,12 @@
           <td class="hide-sm"><span class="swatch" style="background:${esc(s.color || "#999")}"></span><span class="small muted">${esc(s.color || "")}</span></td>
           <td><input type="checkbox" id="sact-${esc(s.id)}" ${s.active ? "checked" : ""} aria-label="${esc(t("visible_app"))}"></td>
           <td class="actions"><button class="btn" data-act="save-subject" data-id="${esc(s.id)}">${t("save")}</button></td>
-        </tr>`))}</section>
+        </tr>`))}
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:12px 16px">
+        <input class="input" id="new-sar" dir="rtl" maxlength="40" placeholder="${esc(t("name_ar"))}" aria-label="${esc(t("name_ar"))}">
+        <input class="input" id="new-sen" dir="ltr" maxlength="40" placeholder="${esc(t("name_en"))}" aria-label="${esc(t("name_en"))}">
+        <button class="btn primary" data-act="add-subject">${t("add_subject")}</button></div>
+      <p class="small muted" style="margin:0 16px 12px">${esc(t("add_subject_h"))}</p></section>
       <section class="panel"><div class="panel-head"><h2>${t("level")}</h2></div>
       ${table([{ label: t("sort") }, { label: t("name_ar") }, { label: t("name_en") }, { label: t("factor") }],
         lv.map((l) => `<tr><td class="num">${l.sort}</td><td>${esc(l.name_ar)}</td><td>${esc(l.name_en)}</td><td class="num">× ${Number(l.price_factor).toFixed(2)}</td></tr>`))}</section>`;
@@ -1438,6 +1451,11 @@
       case "lib-ok": act(() => api.reviewLibrary(id, true), LIB_LISTS); break;
       case "lib-no": ask({ title: t("reject"), label: t("lib_reject_reason"), confirm: t("reject"), danger: true, required: true, run: (v) => act(() => api.reviewLibrary(id, false, v), LIB_LISTS) }); break;
       case "lib-archive": ask({ title: t("lib_archive"), noText: true, info: `<p>${esc(t("lib_archive_q"))}</p>`, confirm: t("lib_archive"), danger: true, run: () => act(() => api.archiveLibrary(id), LIB_LISTS) }); break;
+      case "add-subject": {
+        const nameAr = document.getElementById("new-sar").value.trim(), nameEn = document.getElementById("new-sen").value.trim();
+        if (!nameAr || !nameEn) { toast(t("subject_names_needed"), true); break; }
+        act(() => api.addSubject(nameAr, nameEn), ["subjects"], t("subject_added")); break;
+      }
       case "save-subject": {
         const row = { id, name_ar: document.getElementById("sar-" + id).value.trim(), name_en: document.getElementById("sen-" + id).value.trim(), active: document.getElementById("sact-" + id).checked };
         act(() => api.saveSubject(row), ["subjects"], t("saved")); break;

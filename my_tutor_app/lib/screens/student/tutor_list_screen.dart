@@ -290,7 +290,7 @@ class _TutorListScreenState extends State<TutorListScreen> {
                       _subject = null;
                       _reload();
                     }),
-                    for (final s in MockData.subjects)
+                    for (final s in MockData.subjectsWith([if (_subject != null) _subject!]))
                       _chip(s.name.of(context), _subject == s.id, () {
                         _subject = s.id;
                         _reload();

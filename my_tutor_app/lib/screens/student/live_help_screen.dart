@@ -234,7 +234,7 @@ class _LiveHelpScreenState extends State<LiveHelpScreen> with SingleTickerProvid
       Text(context.tr('live_subject'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final s in MockData.subjects.where((s) => app.interests.contains(s.id) || ['math', 'physics', 'english', 'chemistry'].contains(s.id)))
+        for (final s in MockData.subjectsWith([_subject]).where((s) => app.interests.contains(s.id) || ['math', 'physics', 'english', 'chemistry'].contains(s.id)))
           ChoiceChip(
             avatar: Icon(s.icon, size: 18, color: _subject == s.id ? Colors.white : s.color),
             label: Text(s.name.of(context)),

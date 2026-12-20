@@ -169,4 +169,12 @@ ok(/Number\(r\.contact_flags\) > 0 \? ` <span class="pill bad"/.test(app) && /Nu
 for (const k of ["profile", "teach_item", "review_card", "homework", "lesson_notes", "lesson_board", "lesson_plan", "lesson_file", "quiz_result", "lesson"])
   ok((app.match(new RegExp("src_" + k + ': "', "g")) || []).length === 2, "…flag source " + k + " has Arabic and English names");
 ok(/sb\.channel\("admin-monitor", \{ config: \{ private: true \} \}\)/.test(app), "Tester 18 Dec: the live alerts channel is private (public access is switched off)");
+// 20 Dec: Subjects & levels → Add subject (Arabic + English name), the server makes the id
+ok(/data-act="add-subject"/.test(app) && /id="new-sar"/.test(app) && /id="new-sen"/.test(app), "20 Dec: Subjects & levels has an Add subject row (Arabic and English name)");
+ok(/rpc\("admin_add_subject", \{ p_name_ar: nameAr, p_name_en: nameEn \}\)/.test(app), "…which calls admin_add_subject on the server");
+ok(/if \(!nameAr \|\| !nameEn\) \{ toast\(t\("subject_names_needed"\), true\); break; \}/.test(app), "…and asks for both names before sending");
+for (const k of ["add_subject", "subject_added", "subject_names_needed", "add_subject_h"])
+  ok((app.match(new RegExp(k + ': "', "g")) || []).length === 2, "…text " + k + " in Arabic and English");
+ok(/\["subjects", "levels"\]/.test(app) && !/factor[^\n]*input/.test(app.slice(app.indexOf("function pageCatalog"), app.indexOf("const SETTINGS"))),
+  "…level price factors stay read-only on that page");
 console.log(`${n} dashboard checks passed`);

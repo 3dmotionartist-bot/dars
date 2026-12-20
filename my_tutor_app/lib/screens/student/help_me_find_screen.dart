@@ -93,7 +93,7 @@ class _HelpMeFindScreenState extends State<HelpMeFindScreen> {
           Padding(padding: const EdgeInsets.only(bottom: 8), child: ChoiceTile(title: l.name.of(context), icon: l.icon, selected: _level == l.id, onTap: () => setState(() => _level = l.id))),
       ]),
       'hm_subject': Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final s in MockData.subjects)
+        for (final s in MockData.subjectsWith([_subject]))
           ChoiceChip(
             avatar: Icon(s.icon, size: 18, color: _subject == s.id ? Colors.white : s.color),
             label: Text(s.name.of(context)),

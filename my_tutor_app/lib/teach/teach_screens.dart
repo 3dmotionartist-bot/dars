@@ -392,7 +392,7 @@ class _SubjectGradeFields extends StatelessWidget {
           decoration: InputDecoration(labelText: ar ? 'المادة' : 'Subject'),
           items: [
             DropdownMenuItem(value: null, child: Text(ar ? '—' : '—')),
-            for (final s in MockData.subjects) DropdownMenuItem(value: s.id, child: Text(s.name.of(context))),
+            for (final s in MockData.subjectsWith([if (subject != null) subject!])) DropdownMenuItem(value: s.id, child: Text(s.name.of(context))),
           ],
           onChanged: onSubject,
         ),
