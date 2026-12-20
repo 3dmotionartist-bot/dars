@@ -633,7 +633,7 @@ declare g group_lessons%rowtype;
 begin
   select * into g from group_lessons where id = p_group;
   if g.id is null or not is_group_member(g.id) then raise exception 'Group lesson not found' using errcode = '42501'; end if;
-  if g.status not in ('open', 'confirmed')
+  if g.status not in ('open', 'confirmed', 'done')
      or now() < g.starts_at - interval '15 minutes' or now() > g.starts_at + make_interval(mins => g.duration_min) + interval '2 hours' then
     raise exception 'The group room is open from 15 minutes before the start';
   end if;
@@ -675,6 +675,26 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function group_call_session_ok(uuid, text) from public, anon;
 grant execute on function group_call_session_ok(uuid, text) to authenticated;
+
+-- The edge function group-call asks these with the caller's own sign-in before it talks to the media server.
+-- Allowed: a member, the group not cancelled, from 15 minutes before the start until 2 hours after the end.
+create or replace function group_call_allowed(p_group uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_group_member(p_group)
+     and exists (select 1 from group_lessons g where g.id = p_group and g.status in ('open', 'confirmed', 'done')
+                   and now() >= g.starts_at - interval '15 minutes'
+                   and now() <= g.starts_at + make_interval(mins => g.duration_min) + interval '2 hours');
+$$;
+revoke execute on function group_call_allowed(uuid) from public, anon;
+grant execute on function group_call_allowed(uuid) to authenticated;
+
+-- The caller's own media-server session in this group (only its owner may add, change or close its tracks).
+create or replace function group_call_owns(p_group uuid, p_session text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from group_call_tracks where group_id = p_group and user_id = auth.uid() and session_id = p_session);
+$$;
+revoke execute on function group_call_owns(uuid, text) from public, anon;
+grant execute on function group_call_owns(uuid, text) to authenticated;
 
 -- The room's private live channels: dars-room-group-<id> and dars-call-group-<id> for members.
 create or replace function realtime_can_join(p_topic text) returns boolean

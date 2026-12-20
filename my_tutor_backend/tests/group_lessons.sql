@@ -236,15 +236,19 @@ update lessons set starts_at = now() + interval '5 minutes' where group_id = :'g
 select set_config('dars.group_op', '', false);
 select t_as(:'tut'); set role authenticated;
 select group_call_publish(:'gc', 'sessTutor0001', '[{"trackName":"tutor-video","kind":"video"}]');
+select t_ok(group_call_owns(:'gc', 'sessTutor0001'), 'the tutor owns their own session');
 reset role;
 select t_as(:'g1'); set role authenticated;
 select t_ok(jsonb_array_length(group_call_peers(:'gc')) = 1 and group_call_session_ok(:'gc', 'sessTutor0001'),
   'a student sees the tutor''s video session and may pull it');
 select t_ok(not group_call_session_ok(:'gc', 'someOtherSession'), 'a session from outside the group can''t be pulled');
+select t_ok(group_call_allowed(:'gc'), 'the group room is open 5 minutes before the start');
+select t_ok(not group_call_owns(:'gc', 'sessTutor0001'), 'a student can''t change the tutor''s session');
 select t_err(format($$select group_call_publish(%L, 'bad id!', '[]')$$, :'gc'), 'Bad session', 'a bad session id is refused');
 reset role;
 select t_as(:'g5'); set role authenticated;
 select t_err(format($$select group_call_peers(%L)$$, :'gc'), 'not found', 'someone outside the group sees no sessions');
+select t_ok(not group_call_allowed(:'gc'), '… and the media server refuses them');
 reset role;
 
 \echo '--- the tutor cancels a group'
