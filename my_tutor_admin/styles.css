@@ -220,3 +220,13 @@ tr.row-alert td { background: color-mix(in srgb, var(--bad-soft) 60%, transparen
 .pw-wrap .input { padding-inline-end: 42px; width: 100%; }
 .pw-eye { position: absolute; top: 50%; transform: translateY(-50%); right: 8px; background: none; border: 0; cursor: pointer; font-size: 18px; opacity: .55; line-height: 1; padding: 4px; }
 .pw-eye.on { opacity: 1; }
+
+/* 20 Dec (4): the Today page */
+.td-kpis { margin-bottom: 16px; }
+.td-tile { text-align: start; cursor: pointer; font: inherit; color: inherit; }
+.td-tile:hover { background: var(--surface-2); }
+.td-tile strong.hot { color: var(--bad, #c0392b); }
+.td-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.td-list li { padding-bottom: 8px; border-bottom: 1px solid var(--line); line-height: 1.5; }
+.td-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+button.link { border: 0; background: none; padding: 0; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }

@@ -119,8 +119,10 @@ class MainActivity : FlutterActivity() {
         // Meeting links: dars://join?room=...&video=1 (from the call page "Open in the Dars app"), or the shared
         // https link itself (https://3dmotionartist-bot.github.io/dars/call/?room=...) tapped in WhatsApp etc.
         val data = i?.data
+        // 20 Dec: a tutor's shared profile link (https://3dmotionartist-bot.github.io/dars/tutor/?id=...) too.
         if (data != null && (data.scheme == "dars" ||
-                (data.scheme == "https" && data.host == "3dmotionartist-bot.github.io" && (data.path ?: "").contains("/call")))) {
+                (data.scheme == "https" && data.host == "3dmotionartist-bot.github.io" &&
+                    ((data.path ?: "").contains("/call") || (data.path ?: "").contains("/tutor"))))) {
             pendingLink = data.toString()
         }
         val isCall = i != null && i.getBooleanExtra("dars_call", false)
@@ -210,6 +212,27 @@ class MainActivity : FlutterActivity() {
                         // with the same signing key). The server keeps only a hash of it.
                         @Suppress("HardwareIds")
                         result.success(android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "")
+                    }
+                    "deviceInfo" -> {
+                        // 20 Dec (Report a problem): the phone model, Android version and network type. No ids.
+                        var net = "none"
+                        try {
+                            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+                            if (caps != null) {
+                                net = when {
+                                    caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                                    caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
+                                    caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+                                    caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
+                                    else -> "other"
+                                }
+                            }
+                        } catch (e: Throwable) { net = "unknown" }
+                        result.success(mapOf(
+                            "device" to "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
+                            "network" to net,
+                        ))
                     }
                     "abis" -> {
                         // Which app file fits this phone (arm64 / arm32 / other), for the update download.

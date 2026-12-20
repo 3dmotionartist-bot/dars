@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'config.dart';
 import 'data/backend.dart';
 import 'data/models.dart';
+import 'screens/shared/report_problem_sheet.dart' show problemShotKey;
 import 'screens/onboarding/welcome_screen.dart';
 import 'screens/shared/legal_screens.dart';
 import 'screens/shared/live_call_screen.dart';
@@ -85,6 +86,8 @@ class DarsApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: home,
+      // 20 Dec (10): "Report a problem" can attach a picture of the screen the person was on.
+      builder: (context, child) => RepaintBoundary(key: problemShotKey, child: child ?? const SizedBox.shrink()),
     ),
     );
   }

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase/supabase.dart' show AuthException, PostgrestException;
@@ -47,6 +47,9 @@ import '../services/call_window.dart';
 import '../services/app_font.dart';
 import '../services/push_open.dart';
 import '../services/invite_rules.dart';
+import '../services/tutor_link.dart';
+import '../services/problem_report.dart';
+import '../screens/student/tutor_profile_screen.dart' show TutorProfileScreen;
 import '../services/invite_weekly_backend.dart';
 import '../services/device_id.dart';
 import '../screens/shared/weekly_report_screen.dart';
@@ -103,8 +106,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState s) {
-    _foreground = s == AppLifecycleState.resumed;
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
     _presenceTick(); // Round G2: "last seen" only while Dars is open
     // Batch 2 (11.1): the Windows app keeps its 90-second safety reload while it waits in the tray.
     if (!_foreground && !Caps.desktop) {
@@ -254,6 +257,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// internet, the phone's VPN reconnecting) a blank placeholder with the account name, and the dashboard says
   /// so (phone test 26 Nov 2026: the sample "م. سامر الحلبي" with 612 students showed instead).
   Tutor get me => _me ?? (live ? Backend.stubTutor(_b.uid ?? 'me', name) : MockData.tutors.first);
+
+  /// 20 Dec (7): my account id (the tutor's id in a shared profile link).
+  String get myId => live ? (_b.uid ?? '') : me.id;
 
   /// Live tutor whose own profile did not load: the dashboard shows "couldn't load" with Try again.
   bool get tutorProfileMissing => live && loggedIn && role == UserRole.tutor && _me == null && !_bootLoading;
@@ -2832,6 +2838,64 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // =====================================================================
   Uri? _pendingJoin;
   String _joinAskedFor = '';
+
+  Future<void> _openTutorFromLink(String id) async {
+    final t = tutorById(id) ?? await tutorDetails(id);
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    if (t == null) {
+      unawaited(showNotice(ctx, title: _t('الملف غير متاح', 'Profile not available'), text: _t('هذا المدرّس غير متاح الآن.', 'This tutor is not available right now.')));
+      return;
+    }
+    await Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => TutorProfileScreen(tutor: t)));
+  }
+
+  // =====================================================================
+  // 20 Dec batch: tutor start checklist (8) and "Report a problem" (10)
+  // =====================================================================
+  /// The tutor's start checklist from the server (null until loaded or on an older server).
+  Map<String, dynamic>? tutorChecklist;
+
+  Future<void> loadTutorChecklist() async {
+    if (!live || role != UserRole.tutor) return;
+    try {
+      tutorChecklist = await _b.myTutorChecklist();
+      notifyListeners();
+    } catch (_) {/* an older server: no card */}
+  }
+
+  /// Opening the practice room ticks the checklist's "try the room".
+  Future<void> markRoomTried() async {
+    if (!live || role != UserRole.tutor) return;
+    try {
+      await _b.markRoomTried();
+      if (tutorChecklist != null) unawaited(loadTutorChecklist());
+    } catch (_) {}
+  }
+
+  /// Sends a problem report: the user's line, the screenshot (optional), build, device, network type and the last
+  /// error. Never a password or a token (blanked here and again on the server). Throws when it could not be sent.
+  Future<void> reportProblem({required String body, required String place, Uint8List? screenshot, String? lessonId}) async {
+    if (!live) return;
+    String? shot;
+    if (screenshot != null) {
+      try {
+        shot = await _b.uploadProblemShot(screenshot);
+      } catch (_) {/* the report goes without the picture */}
+    }
+    final info = await MediaBridge.deviceInfo();
+    await withNetRetry(() => _b.reportProblem(problemParams(
+          body: body,
+          place: place,
+          shotPath: shot,
+          build: DarsConfig.build,
+          platform: kIsWeb ? 'web' : defaultTargetPlatform.name,
+          device: info.device,
+          network: info.network,
+          lastError: CrashReport.lastError,
+          lessonId: lessonId,
+        )));
+  }
   DateTime _joinAskedAt = DateTime(2000);
 
   Future<void> checkLaunchLink() async {
@@ -2843,6 +2907,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void _offerPendingJoin() {
     final u = _pendingJoin;
     if (u == null || !loggedIn) return;
+    // 20 Dec (7): a tutor's shared profile link opens that tutor's page in the app.
+    final tutorId = tutorIdFromLink(u);
+    if (tutorId != null) {
+      if (navigatorKey.currentContext == null) return;
+      _pendingJoin = null;
+      unawaited(_openTutorFromLink(tutorId));
+      return;
+    }
     final room = u.queryParameters['room'] ?? '';
     if (!RegExp(r'^[a-zA-Z0-9-]{8,64}$').hasMatch(room)) {
       _pendingJoin = null;
@@ -3304,10 +3376,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     final c = Conversation(id: live ? '' : 'c${conversations.length + 1}', name: t.name, color: t.color, tutor: t, counterpartId: t.id, messages: [], online: t.available);
     conversations.insert(0, c);
-    if (live) _ensure(c).catchError((Object e) {
-      _error(e);
-      return '';
-    });
+    if (live) {
+      _ensure(c).catchError((Object e) {
+        _error(e);
+        return '';
+      });
+    }
     return c;
   }
 

@@ -17,7 +17,9 @@ import '../../widgets/common.dart';
 import '../student/tutor_profile_screen.dart';
 import '../tutor/my_students_screen.dart';
 import '../tutor/tutor_settings_screen.dart';
+import '../../widgets/data_saver_ui.dart';
 import 'account_security.dart';
+import 'report_problem_sheet.dart';
 import 'call_setup_screen.dart';
 import 'device_check_screen.dart';
 import 'edit_profile_screen.dart';
@@ -143,6 +145,8 @@ class AccountScreen extends StatelessWidget {
             onTap: () => _notificationSettings(context, app),
           ),
           MenuRow(icon: Icons.language_rounded, title: context.tr('language'), trailing: context.isAr ? 'العربية' : 'English', onTap: app.toggleLocale),
+          // 20 Dec (9): data saver for weak internet (this device) and the data the last lesson used
+          const DataSaverRows(),
           // Batch 3 (3.2 / 3.3)
           if (app.live)
             MenuRow(
@@ -170,6 +174,14 @@ class AccountScreen extends StatelessWidget {
               if (Navigator.canPop(context)) Navigator.popUntil(context, (r) => r.isFirst);
             }),
           MenuRow(icon: Icons.support_agent_rounded, title: context.tr('support'), onTap: () => toast(context, 'wa.me/963000000000', icon: Icons.chat_rounded)),
+          // 20 Dec (10): a line + optional screenshot, build, device, network and the last error go to Admin
+          if (app.live)
+            MenuRow(
+              key: const Key('report-problem'),
+              icon: Icons.bug_report_outlined,
+              title: context.isAr ? 'الإبلاغ عن مشكلة' : 'Report a problem',
+              onTap: () => showReportProblem(context),
+            ),
           if (app.live && app.phoneSignIn && !app.phone.startsWith('+'))
             MenuRow(key: const Key('link-phone'), icon: Icons.phone_android_rounded, title: context.tr('link_phone'), onTap: () => _linkPhone(context, app)),
           MenuRow(key: const Key('open-terms'), icon: Icons.policy_outlined, title: context.tr('terms_title'), onTap: () => openLegal(context, 'terms')),

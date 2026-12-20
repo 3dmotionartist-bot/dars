@@ -194,4 +194,34 @@ for (const k of ["add_subject", "subject_added", "subject_names_needed", "add_su
   ok((app.match(new RegExp(k + ': "', "g")) || []).length === 2, "…text " + k + " in Arabic and English");
 ok(/\["subjects", "levels"\]/.test(app) && !/factor[^\n]*input/.test(app.slice(app.indexOf("function pageCatalog"), app.indexOf("const SETTINGS"))),
   "…level price factors stay read-only on that page");
+// 20 Dec batch, item 2 (test 10.2): no blinking menu badges after a save
+ok(/function dropAfterAct\(reloadNames\) \{[\s\S]{0,200}filter\(\(n\) => !shown\.includes\(n\)\)[\s\S]{0,80}S\.statsStale = true;/.test(app)
+  && !/reloadNames\.concat\("stats"\)\.forEach\(\(n\) => delete S\.data\[n\]\)/.test(app),
+  "20 Dec (10.2): a save no longer deletes the menu counts; the page's own lists reload in place");
+ok(/\(S\.data\.stats === undefined \|\| S\.statsStale\) && S\.page !== "overview"\) \{ S\.statsStale = false; api\.stats\(\)\.then\(\(s\) => \{ S\.data\.stats = s; render\(\); \}\)/.test(app),
+  "…the counts are fetched again in the background and the old numbers stay until the new ones arrive");
+// 20 Dec batch, item 4: the Today page
+ok(/const PAGES = \["today",/.test(app) && /page: "today", mode:/.test(app) && /: "today"\); \/\/ 20 Dec \(4\): Today first/.test(app),
+  "20 Dec (4): Today is the first page after sign-in");
+ok(/if \(name === "today"\) return rpc\("admin_today", \{ p_hours: 24 \}\)/.test(app) && /function pageToday\(\)/.test(app),
+  "…it reads admin_today (last 24 hours)");
+for (const k of ["td_pay", "td_refused", "td_expired", "td_calls_failed", "td_crashes", "td_flags", "td_reports", "td_live", "td_invites", "td_problems"])
+  ok((app.match(new RegExp(k + ': "', "g")) || []).length === 2, "…" + k + " in Arabic and English");
+ok(!/function pageToday\(\)[\s\S]{0,6000}data-act="(approve|reject|refund|flag|problem-status)"/.test(app.slice(app.indexOf("function pageToday()"), app.indexOf("function pageOverview()"))),
+  "…read only: no buttons that change anything, only links");
+// items 8, 10, 11
+ok(/rpc\("admin_tutor_checklists"\)/.test(app) && /label: t\("start_pct"\)/.test(app), "20 Dec (8): Admin -> Tutors shows each tutor's start %");
+ok(/rpc\("admin_problem_reports", \{ p_limit: 300 \}\)/.test(app) && /function pageProblems\(\)/.test(app) && /createSignedUrl\(path, 300\)/.test(app),
+  "20 Dec (10): Admin -> Problems lists the reports; screenshots open with a 5-minute private link");
+ok(/rpc\("admin_export_month", \{ p_kind: kind, p_month: month \}\)/.test(app) && /function pageExport\(\)/.test(app)
+  && /\["bookings", "payments", "earnings", "refunds"\]/.test(app), "20 Dec (11): Export page: bookings, payments, tutor earnings and refunds of a month");
+ok(html.indexOf('src="csv.js"') > 0 && html.indexOf('src="csv.js"') < html.indexOf('src="app.js"'), "…csv.js loads before app.js");
+const C = require(new URL("csv.js", here).pathname);
+const csv = C.toCsv([{ lesson: 12, student: "سارة, \"S\"", price_usd: 20 }, { lesson: 13, student: "=HYPERLINK(\"x\")", price_usd: 10.5, extra: "a\nb" }], 150);
+const lines = csv.slice(1).split("\r\n");
+ok(csv.charCodeAt(0) === 0xfeff, "…the CSV starts with a BOM so Excel reads Arabic");
+ok(lines[0] === "lesson,student,price_usd,price_syp,extra,usd_to_syp", "…dollar columns get a pounds twin at the rate used, and the rate column");
+ok(lines[1] === '12,"سارة, ""S""",20,3000,,150', "…commas and quotes are quoted");
+ok(lines[2].startsWith("13,\"'=HYPERLINK(\"\"x\"\")\",10.5,1575,\"a"), "…a cell that could run as a formula in Excel is made plain text");
+ok(C.toCsv([{ a_usd: 1 }], 0).slice(1).split("\r\n")[0] === "a_usd" && C.fileName("payments", "2026-12") === "dars-payments-2026-12.csv", "…no rate: dollars only; file name has the month");
 console.log(`${n} dashboard checks passed`);

@@ -70,18 +70,30 @@ class _TutorListScreenState extends State<TutorListScreen> {
   int _request = 0; // answers to an older search are ignored
   Timer? _typing;
 
+  /// The student's level the shown prices were fetched for; when the profile brings another one, search again.
+  String _pricedAt = '';
+
   @override
   void initState() {
     super.initState();
     _subject = widget.initialSubject;
-    // Batch 3 (8.4): a student starts on his own level and curriculum (he can change them in the filters).
-    final app = context.read<AppState>();
-    if (app.live && app.role == UserRole.student) {
-      _f.level = app.levelId;
-      _f.curriculum = app.curriculumId;
-    }
+    // 20 Dec (test 3.1): no filter is switched on by itself. This screen is built at app start (before the
+    // profile arrives), so the level and curriculum it used to copy here were often not the student's, and the
+    // Tutors tab opened with 2 filters on and 0 results. Prices still follow the student's level: with no level
+    // chosen, the server prices (and filters / sorts by price) at the level saved on the student's profile.
+    _pricedAt = context.read<AppState>().levelId;
     _scroll.addListener(_onScroll);
     if (_server) WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lv = context.watch<AppState>().levelId;
+    if (lv != _pricedAt) {
+      _pricedAt = lv;
+      if (_server && _f.level == 'all') WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _reload() : null);
+    }
   }
 
   @override
@@ -191,10 +203,12 @@ class _TutorListScreenState extends State<TutorListScreen> {
   Future<void> _openFilters() async {
     final result = await showModalBottomSheet<TutorFilters>(
       context: context,
+      // 20 Dec (test 3.1): above the whole app (the tabs are kept alive in an IndexedStack), like the other sheets.
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (_) => _FilterSheet(initial: _f.copy()),
+      builder: (_) => TutorFilterSheet(initial: _f.copy()),
     );
     if (result != null) {
       _f = result;
@@ -274,12 +288,12 @@ class _TutorListScreenState extends State<TutorListScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  _SquareButton(icon: Icons.swap_vert_rounded, onTap: _openSort),
+                  _SquareButton(key: const Key('tutors-sort'), icon: Icons.swap_vert_rounded, onTap: _openSort, label: context.tr('sort')),
                   const SizedBox(width: 8),
                   Badge(
                     isLabelVisible: _f.activeCount > 0,
                     label: Text('${_f.activeCount}'),
-                    child: _SquareButton(icon: Icons.tune_rounded, onTap: _openFilters, active: _f.activeCount > 0),
+                    child: _SquareButton(key: const Key('tutors-filter'), icon: Icons.tune_rounded, onTap: _openFilters, active: _f.activeCount > 0, label: context.tr('filters')),
                   ),
                 ]),
                 const SizedBox(height: 12),
@@ -387,32 +401,35 @@ class _SquareButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final bool active;
-  const _SquareButton({required this.icon, required this.onTap, this.active = false});
+  final String label;
+  const _SquareButton({super.key, required this.icon, required this.onTap, this.active = false, this.label = ''});
   @override
   Widget build(BuildContext context) => Material(
         color: active ? AppColors.primary : Colors.white,
         borderRadius: BorderRadius.circular(14),
+        // 20 Dec (test 3.1): a name for screen readers and browsers (the web app draws the page itself).
         child: InkWell(
           onTap: onTap,
+          mouseCursor: SystemMouseCursors.click,
           borderRadius: BorderRadius.circular(14),
           child: Container(
             width: 52,
             height: 52,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: active ? AppColors.primary : AppColors.line)),
-            child: Icon(icon, color: active ? Colors.white : AppColors.ink),
+            child: Tooltip(message: label, child: Semantics(button: true, label: label, child: Icon(icon, color: active ? Colors.white : AppColors.ink))),
           ),
         ),
       );
 }
 
-class _FilterSheet extends StatefulWidget {
+class TutorFilterSheet extends StatefulWidget {
   final TutorFilters initial;
-  const _FilterSheet({required this.initial});
+  const TutorFilterSheet({super.key, required this.initial});
   @override
-  State<_FilterSheet> createState() => _FilterSheetState();
+  State<TutorFilterSheet> createState() => _TutorFilterSheetState();
 }
 
-class _FilterSheetState extends State<_FilterSheet> {
+class _TutorFilterSheetState extends State<TutorFilterSheet> {
   late TutorFilters f = widget.initial;
 
   Widget _seg(String title, List<List<String>> opts, String value, ValueChanged<String> onChanged) {

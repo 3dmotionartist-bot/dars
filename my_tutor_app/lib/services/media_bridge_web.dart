@@ -138,7 +138,51 @@ Uri? takeLaunchLink() {
   if (_linkTaken) return null;
   _linkTaken = true;
   final q = Uri.base.queryParameters;
+  // 20 Dec (7): "Book in Dars" on a tutor's public page opens the web app with ?tutor=<id>
+  final tutor = q['tutor'] ?? '';
+  if (tutor.isNotEmpty) return Uri(scheme: 'dars', host: 'tutor', queryParameters: {'id': tutor});
   final room = q['join'] ?? '';
   if (room.isEmpty) return null;
   return Uri(scheme: 'dars', host: 'join', queryParameters: {'room': room, 'video': q['video'] ?? '1'});
+}
+
+/// 20 Dec (10): the browser and the network type (navigator.connection, where the browser has it).
+({String device, String network}) deviceInfo() {
+  String ua = '';
+  String net = 'unknown';
+  try {
+    final nav = globalContext['navigator'] as JSObject?;
+    ua = (nav?['userAgent'] as JSString?)?.toDart ?? '';
+    final c = nav?['connection'] as JSObject?;
+    final t = (c?['effectiveType'] as JSString?)?.toDart ?? (c?['type'] as JSString?)?.toDart;
+    if (t != null && t.isNotEmpty) net = t;
+  } catch (_) {}
+  return (device: browserName(ua), network: net);
+}
+
+/// "Chrome on Android" from a browser's user agent (no version numbers).
+String browserName(String ua) {
+  final os = ua.contains('Android')
+      ? 'Android'
+      : (ua.contains('iPhone') || ua.contains('iPad'))
+          ? 'iPhone'
+          : ua.contains('Windows')
+              ? 'Windows'
+              : ua.contains('Mac OS')
+                  ? 'Mac'
+                  : ua.contains('Linux')
+                      ? 'Linux'
+                      : 'other';
+  final b = ua.contains('Edg/')
+      ? 'Edge'
+      : ua.contains('OPR/')
+          ? 'Opera'
+          : ua.contains('Firefox/')
+              ? 'Firefox'
+              : ua.contains('Chrome/')
+                  ? 'Chrome'
+                  : ua.contains('Safari/')
+                      ? 'Safari'
+                      : 'browser';
+  return '$b on $os (web)';
 }

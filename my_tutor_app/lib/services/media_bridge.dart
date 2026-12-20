@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
@@ -127,6 +126,17 @@ class MediaBridge {
     try {
       await _ch.invokeMethod(on ? 'shareStart' : 'shareStop');
     } catch (_) {}
+  }
+
+  /// 20 Dec (10): the phone or computer and its network type, for "Report a problem" (no ids, no numbers).
+  static Future<({String device, String network})> deviceInfo() async {
+    try {
+      if (kIsWeb) return web.deviceInfo();
+      final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('deviceInfo');
+      return (device: '${m?['device'] ?? ''}', network: '${m?['network'] ?? 'unknown'}');
+    } catch (_) {
+      return (device: '', network: 'unknown');
+    }
   }
 
   /// A meeting link that opened the app (dars://join?room=… or the web app's ?join=…), once.

@@ -16,6 +16,8 @@ import '../../data/backend.dart';
 import '../../data/models.dart' show UserRole;
 import '../../l10n.dart';
 import '../../room/participation.dart' show AudioLevelReader;
+import '../../services/crash_report.dart';
+import '../../services/data_saver.dart';
 import '../../services/media_choice.dart';
 import '../../services/board_sync.dart';
 import '../../services/call_logic.dart';
@@ -108,6 +110,12 @@ class LiveCallScreen extends StatefulWidget {
     final st = key.currentState;
     if (st is _LiveCallScreenState) return st._lendCamera();
     return null;
+  }
+
+  /// 20 Dec (9): the lesson room's data-saver switch, applied to the call that is on now.
+  static void setDataSaver(GlobalKey key, DataSaverMode m) {
+    final st = key.currentState;
+    if (st is _LiveCallScreenState) st._setDataSaver(m);
   }
 }
 
@@ -425,6 +433,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     final old = _pc;
     _pc = null;
     if (old != null) {
+      _usedBytes += await _bytesOf(old); // 20 Dec (9): the data the old connection used counts too
       try {
         await old.close();
       } catch (_) {}
@@ -939,6 +948,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   Future<void> _saveFailure() async {
     try {
       final kind = failureKind(relayConfigured: _hasRelay, relayGathered: _diag.relayGathered);
+      // 20 Dec (4): counted in Admin → Today as a failed call (no names or numbers, only the routes found).
+      CrashReport.reportCall('call failed (${kind.name}, ${_video ? 'video' : 'voice'}): ${_diag.summary()}');
       final p = await SharedPreferences.getInstance();
       await p.setString('dars.last_call_failure', jsonEncode({
         'at': DateTime.now().toUtc().toIso8601String(),
@@ -958,8 +969,10 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     _relayWarn = false;
     _everConnected = true;
     _connectedAt ??= DateTime.now();
+    _usageStart ??= _connectedAt;
     Future<void>.delayed(const Duration(seconds: 2), _collectStats);
     if (_weak || _peerWeak) _applyWeak();
+    if (_weak) _send('weak', {'on': true}); // 20 Dec (9): data saver "voice + board only" from the start
     _clock ??= Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -1396,8 +1409,54 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       } catch (_) {/* defaults below */}
     }
     final k = _cachedKbps ?? 600;
-    _capHeight = _cachedHeight ?? 480;
-    _camSteps = [k, (k / 2).round(), (k / 4).round()];
+    // 20 Dec (9): this device's data saver: lower video (smaller picture, lower limits) or voice + board only.
+    final m = await DataSaver.load();
+    _capHeight = DataSaver.capHeight(m, _cachedHeight ?? 480);
+    _camSteps = DataSaver.cameraSteps(m, k);
+    if (m == DataSaverMode.voice) _weak = true;
+  }
+
+  void _setDataSaver(DataSaverMode m) {
+    final k = _cachedKbps ?? 600;
+    _camSteps = DataSaver.cameraSteps(m, k);
+    _camStep = 0;
+    final weak = m == DataSaverMode.voice;
+    if (weak != _weak) {
+      _weak = weak;
+      _applyWeak();
+      _send('weak', {'on': _weak});
+    }
+    if (!_sharing) _applyQuality(null);
+    if (mounted) setState(() {});
+  }
+
+  // ---- 20 Dec (9): the data this lesson used (sent + received), kept on the phone for Account ----
+  num _usedBytes = 0;
+  DateTime? _usageStart; // first time connected (kept when the other side leaves and comes back)
+
+  Future<num> _bytesOf(RTCPeerConnection? pc) async {
+    if (pc == null) return 0;
+    try {
+      num transport = 0;
+      num pair = 0;
+      for (final r in await pc.getStats().timeout(const Duration(seconds: 2))) {
+        final v = r.values;
+        if (r.type == 'transport') {
+          transport += (_num(v['bytesSent']) ?? 0) + (_num(v['bytesReceived']) ?? 0);
+        } else if (r.type == 'candidate-pair' && (v['nominated'] == true || '${v['nominated']}' == 'true' || v['selected'] == true)) {
+          pair += (_num(v['bytesSent']) ?? 0) + (_num(v['bytesReceived']) ?? 0);
+        }
+      }
+      return transport > 0 ? transport : pair;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<void> _saveLessonData() async {
+    final start = _usageStart;
+    if (!widget.room.startsWith('lesson-') || start == null) return;
+    await DataSaver.saveLastLesson(bytes: _usedBytes.round(), length: DateTime.now().difference(start));
   }
 
   /// Called every time the call becomes connected — also after a reconnect with a rebuilt connection,
@@ -1848,6 +1907,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     final ch = _ch;
     _ch = null;
     if (ch != null) Backend.I.closeChannel(ch);
+    _usedBytes += await _bytesOf(_pc);
+    unawaited(_saveLessonData());
     try {
       await _pc?.close();
     } catch (_) {}

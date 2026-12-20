@@ -23,7 +23,7 @@ class Push {
     if (kIsWeb) return null;
     try {
       final r = await _ch.invokeMethod<Map<dynamic, dynamic>>('takeOpen');
-      return r == null ? null : r.map((k, v) => MapEntry('$k', '$v'));
+      return r?.map((k, v) => MapEntry('$k', '$v'));
     } catch (_) {
       return null;
     }

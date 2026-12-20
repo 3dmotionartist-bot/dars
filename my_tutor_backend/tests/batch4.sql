@@ -157,7 +157,8 @@ select t_ok(email_unsubscribe((select email_token from notification_prefs where 
 select t_ok((select not email_reminders and not email_weekly from notification_prefs where user_id = :'kid'), '… and stops every kind');
 select t_ok(not email_unsubscribe(gen_random_uuid(), 'all'), 'a wrong link changes nothing');
 
-select t_ok(queue_weekly_parent_summaries() >= 1, 'the weekly parent summary is queued');
+-- 20 Dec batch (3): the weekly e-mail now comes from the one weekly report job (build_weekly_parent_reports).
+select t_ok(build_weekly_parent_reports() >= 1, 'the weekly parent summary is queued');
 select t_ok((select body like '%Batch Four Student%' and body like '%(coming)%' from email_outbox where to_email = 'parent4@example.org' and kind = 'weekly'),
   '… with the child''s lessons of the past and coming week');
 
