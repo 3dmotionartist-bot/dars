@@ -74,6 +74,9 @@ import '../teach/teach_screens.dart' show TeachingToolsScreen;
 import '../workspace/workspace_backend.dart';
 import '../workspace/workspace_logic.dart' show Homework;
 import '../workspace/workspace_screen.dart' show WorkspaceScreen, WorkspaceMode;
+import '../group/group_backend.dart';
+import '../group/group_logic.dart' show oneAlarmPerGroup;
+import '../group/group_screens.dart' show GroupRoomScreen;
 
 /// Lets the state show short messages (errors, confirmations) from anywhere.
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -714,6 +717,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       await Future.wait([_loadPart('tutors', _loadTutors), _loadPart('wallet', _loadWallet), _loadPart('notifications', _loadNotifications)]);
       unawaited(loadAgeChanges()); // Batch 3 (3.3)
       if (role != UserRole.tutor) unawaited(loadInvite()); // Feature 4 (20 Dec)
+      unawaited(loadGroupLessonsOn()); // Feature 6 (21 Dec)
       await _loadPart('lessons', _loadLessons);
       if (_lastLoadError != null) {
         final e = _lastLoadError!;
@@ -723,7 +727,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       // Batch 4 (6.2): the alarms before each lesson, planned again with the newest lessons.
       LocalAlarms.onStart = offerLessonStart; // Session 1 (6)
       LocalAlarms.inLesson = (id) => !shouldOfferLessonStart(lessonId: id, callRoom: _inCall ? _callRoomNow : ''); // Build 83
-      unawaited(LocalAlarms.plan(role == UserRole.tutor ? tutorLessons : lessons, ar: locale.languageCode == 'ar'));
+      // Feature 6: one alarm per group lesson for the tutor (each paid seat is a lesson of its own).
+      unawaited(LocalAlarms.plan(role == UserRole.tutor ? oneAlarmPerGroup(tutorLessons, (l) => l.groupId) : lessons, ar: locale.languageCode == 'ar'));
       await _loadConversations();
       if (role == UserRole.tutor) {
         await _loadLiveRequests();
@@ -3761,6 +3766,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> joinLesson(Lesson l) async {
+    // Feature 6 (21 Dec): a seat in a group lesson opens the group room (attendance is kept there, per seat).
+    if (l.groupId.isNotEmpty) return openGroupRoom(l.groupId);
     if (role == UserRole.tutor && !await mayTeachHere()) {
       _teachFromComputerNotice();
       return;
@@ -4338,6 +4345,33 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       notifyReminders = p.reminders;
       notifyListeners();
     } catch (_) {}
+  }
+
+  // ---- Feature 6 (21 Dec 2026): group lessons ----
+  /// Admin → Settings → Group lessons (off until the minimum app build has them).
+  bool groupLessonsOn = false;
+
+  Future<void> loadGroupLessonsOn() async {
+    if (!live || _b.uid == null) return;
+    try {
+      final on = await _b.groupLessonsEnabled();
+      if (on != groupLessonsOn) {
+        groupLessonsOn = on;
+        notifyListeners();
+      }
+    } catch (_) {/* offline: keep what we had */}
+  }
+
+  /// Opens the group room (the tutor's "teach from the computer" rule applies here too).
+  Future<void> openGroupRoom(String groupId) async {
+    if (role == UserRole.tutor && !await mayTeachHere()) {
+      _teachFromComputerNotice();
+      return;
+    }
+    final nav = navigatorKey.currentState;
+    if (nav == null) return;
+    await nav.push(MaterialPageRoute<void>(builder: (_) => GroupRoomScreen(groupId: groupId)));
+    unawaited(refresh().catchError((_) {}));
   }
 
   // ---- Feature 4 (20 Dec 2026): invite code ----
