@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../workspace/workspace_screen.dart';
+import '../../recording/recording_backend.dart';
+import '../../recording/recordings_screen.dart';
 import '../../data/backend.dart';
 import '../../data/mock_data.dart';
 import '../../l10n.dart';
@@ -144,11 +146,15 @@ class FamilyScreen extends StatelessWidget {
                     await Navigator.push(context,
                         MaterialPageRoute(builder: (_) => WorkspaceScreen(studentId: '${c['id']}', studentName: '${c['name']}', mode: WorkspaceMode.parent)));
                   }
+                  if (v == 'recording' && context.mounted) await showChildRecordingSheet(context, '${c['id']}', '${c['name']}');
                   if (v == 'remove') account ? await app.unlinkChildAccount('${c['id']}') : await app.removeChildProfile('${c['id']}');
                 },
                 itemBuilder: (_) => [
                   // Batch 9 (13.7): a linked teen's homework, review cards and lesson notes
                   if (account) PopupMenuItem(value: 'workspace', child: Text(context.isAr ? 'مساحة الدراسة' : 'Study workspace')),
+                  // Feature 7 (21 Dec): the parent's yes for lesson recordings of a linked teen account
+                  if (account && app.recordingOn)
+                    PopupMenuItem(value: 'recording', child: Text(context.isAr ? 'تسجيل الدروس' : 'Lesson recording')),
                   if (!account) PopupMenuItem(value: 'edit', child: Text(context.tr('edit_child'))),
                   PopupMenuItem(value: 'remove', child: Text(context.tr(account ? 'unlink_child' : 'remove_child'))),
                 ],
@@ -365,4 +371,70 @@ class _ChildChatScreenState extends State<ChildChatScreen> {
             ]),
     );
   }
+}
+
+/// Feature 7 (21 Dec): "Allow lesson recordings" for one linked teen account (13-17). Without it, that child's
+/// lessons are never recorded, even when the child and the tutor agree.
+Future<void> showChildRecordingSheet(BuildContext context, String studentId, String name) async {
+  bool? allowed;
+  String? error;
+  try {
+    allowed = await Backend.I.childRecordingPermission(studentId);
+  } catch (e) {
+    error = Backend.errorText(e);
+  }
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+      final ar = ctx.isAr;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(ar ? 'تسجيل دروس $name' : 'Recording $name\'s lessons', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Text(
+              ar
+                  ? 'عند السماح، يمكن تسجيل اللوح والصوت (بلا فيديو) في درس يوافق عليه المعلّم وطفلك معاً. '
+                      'تراه أنت وطفلك والمعلّم فقط، ويُحذف تلقائياً بعد مدة. يمكنك سحب السماح أو حذف أي تسجيل في أي وقت.'
+                  : 'When allowed, the board and voices (no video) can be recorded in a lesson both the tutor and your child '
+                      'agree to. Only you, your child and the tutor can play it, and it is deleted after a while. You can take '
+                      'this back or delete any recording at any time.',
+              style: const TextStyle(color: AppColors.text2, height: 1.5),
+            ),
+            const SizedBox(height: 8),
+            if (error != null)
+              Text(error!, style: const TextStyle(color: Color(0xFFE5484D)))
+            else
+              SwitchListTile(
+                key: const Key('child-recording-switch'),
+                value: allowed == true,
+                title: Text(ar ? 'السماح بتسجيل الدروس' : 'Allow lesson recordings'),
+                onChanged: allowed == null
+                    ? null
+                    : (v) async {
+                        set(() => allowed = null);
+                        try {
+                          final r = await Backend.I.setChildRecordingPermission(studentId, v);
+                          set(() => allowed = r);
+                        } catch (e) {
+                          set(() {
+                            allowed = !v;
+                            error = Backend.errorText(e);
+                          });
+                        }
+                      },
+              ),
+            TextButton.icon(
+              onPressed: () => Navigator.push(ctx, MaterialPageRoute(builder: (_) => const RecordingsScreen())),
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: Text(ar ? 'تسجيلات الدروس' : 'Lesson recordings'),
+            ),
+          ]),
+        ),
+      );
+    }),
+  );
 }
