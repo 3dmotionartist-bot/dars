@@ -63,6 +63,9 @@
       s_invite_cap: "مكافآت الدعوة في الشهر", s_invite_cap_h: "أقصى عدد أصدقاء مكافأين لكل داعٍ في الشهر (بتوقيت دمشق)",
       invites: "رموز الدعوة", inv_inviter: "الداعي", inv_friend: "الصديق", inv_code: "الرمز", inv_flags: "تنبيهات", inv_discount: "الخصم", inv_reward: "المكافأة",
       inv_lesson: "الدرس", inv_same_phone: "حسابات أخرى على نفس الهاتف", inv_off: "رمز الدعوة متوقف الآن (الإعدادات ← رمز الدعوة).",
+      groups: "الدروس الجماعية", gr_off: "الدروس الجماعية متوقفة الآن (الإعدادات ← الدروس الجماعية).", gr_seats: "المقاعد", gr_paid: "مدفوع", gr_min: "الحد الأدنى", gr_price: "السعر لكل طالب", gr_check: "موعد التحقق",
+      gr_open: "مفتوح", gr_confirmed: "قائم", gr_cancelled: "ملغى", gr_done: "انتهى", gr_cancel: "إلغاء الدرس الجماعي", gr_cancel_info: "يُلغى الدرس لكل الطلاب ويعود المبلغ كاملاً إلى رصيد كل طالب في درس.", gr_chat: "المحادثة", gr_no_msgs: "لا رسائل",
+      s_group_on: "الدروس الجماعية", s_group_on_h: "يُطلق المعلّم درساً لعدة طلاب. يبدأ متوقفاً. ارفع «أقل نسخة مسموحة» إلى أول نسخة فيها الدروس الجماعية قبل التشغيل.", s_group_min: "أقل عدد طلاب", s_group_min_h: "إن قلّ الطلاب المدفوعون عن هذا العدد عند موعد التحقق يُلغى الدرس ويُعاد المبلغ للجميع.", s_group_max: "أكثر عدد طلاب", s_group_max_h: "أكبر عدد مقاعد يختاره المعلّم للدرس الجماعي (6 أو أقل في البداية).", s_group_cut: "موعد التحقق (ساعات قبل البداية)", s_group_cut_h: "قبل البداية بهذه الساعات يُقرر النظام: الدرس قائم أو يُلغى.",
       inv_waiting: "بانتظار الدرس الأول", inv_discounted: "خصم على درس", inv_rewarded: "تمت المكافأة", inv_no_reward: "بلا مكافأة", inv_reversed: "أُعيدت المكافأة", inv_no_discount: "بلا خصم",
       flag_inviter_phone: "هاتف الداعي نفسه", flag_second_account: "حساب ثانٍ على نفس الهاتف", flag_no_phone_id: "بلا رقم جهاز", flag_shared_phone: "هاتف مشترك",
       flag_shared_receipt: "إيصال مشترك", flag_monthly_cap: "تجاوز الحد الشهري", flag_not_paid: "غير مدفوع", flag_inviter_inactive: "حساب الداعي غير نشط", flag_cancelled_late: "أُلغي متأخراً",
@@ -166,6 +169,9 @@
       s_invite_cap: "Invite rewards a month", s_invite_cap_h: "The most rewarded friends per inviter per month (Damascus time)",
       invites: "Invite codes", inv_inviter: "Inviter", inv_friend: "Friend", inv_code: "Code", inv_flags: "Flags", inv_discount: "Discount", inv_reward: "Reward",
       inv_lesson: "Lesson", inv_same_phone: "other accounts on the same phone", inv_off: "The invite code is switched off now (Settings → Invite code).",
+      groups: "Group lessons", gr_off: "Group lessons are switched off now (Settings → Group lessons).", gr_seats: "Seats", gr_paid: "paid", gr_min: "Minimum", gr_price: "Price per student", gr_check: "Check time",
+      gr_open: "Open", gr_confirmed: "Going ahead", gr_cancelled: "Cancelled", gr_done: "Done", gr_cancel: "Cancel group lesson", gr_cancel_info: "The lesson is cancelled for every student and each gets the full amount back in their Dars balance.", gr_chat: "Chat", gr_no_msgs: "No messages",
+      s_group_on: "Group lessons", s_group_on_h: "A tutor publishes one lesson for several students. Starts off. Raise the minimum app build to the first build with group lessons before switching on.", s_group_min: "Fewest students", s_group_min_h: "With fewer paid students at the check time, the lesson is cancelled and everyone is refunded.", s_group_max: "Most students", s_group_max_h: "The most seats a tutor can choose for a group lesson (6 or fewer to start).", s_group_cut: "Check time (hours before the start)", s_group_cut_h: "This many hours before the start, Dars decides: the lesson goes ahead or is cancelled.",
       inv_waiting: "Waiting for the first lesson", inv_discounted: "Discount on a lesson", inv_rewarded: "Rewarded", inv_no_reward: "No reward", inv_reversed: "Reward taken back", inv_no_discount: "No discount",
       flag_inviter_phone: "Inviter's own phone", flag_second_account: "Second account on one phone", flag_no_phone_id: "No phone id", flag_shared_phone: "Shared phone",
       flag_shared_receipt: "Shared receipt", flag_monthly_cap: "Monthly cap reached", flag_not_paid: "Not paid", flag_inviter_inactive: "Inviter not active", flag_cancelled_late: "Cancelled late",
@@ -222,7 +228,7 @@
     get(k) { try { return localStorage.getItem("dars-admin-" + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("dars-admin-" + k, v); } catch (e) { /* ignore */ } },
   };
-  const PAGES = ["today", "problems", "export", "overview", "tutors", "students", "lessons", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "catalog", "config"];
+  const PAGES = ["today", "problems", "export", "overview", "tutors", "students", "lessons", "groups", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "catalog", "config"];
   const S = {
     lang: store.get("lang") || "ar", page: "today", mode: "demo", user: null, ready: false,
     data: {}, err: {}, tab: {}, q: {}, drawer: null, dialog: null, toast: null, navOpen: false, busy: false,
@@ -287,6 +293,7 @@
       reviews: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
       reports: '<path d="M5 21V4h11l-1.5 4L16 12H5"/>',
       leads: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
+      groups: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="5" r="2.5"/><path d="M2 20c.6-3 3-5 6-5s5.4 2 6 5M10 20c.6-3 3-5 6-5s5.4 2 6 5"/>',
       invites: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6-.5 6-3S14 4 12 8z"/>',
       library: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16 5l3.5-1 3 15.5-3.5 1z"/>',
       catalog: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19a2 2 0 012-2h13"/>',
@@ -384,6 +391,8 @@
         DB.reports.filter((r) => r.target_id === id && r.status === "open").forEach((r) => { r.status = "resolved"; r.resolution_note = "Refunded"; });
         return wait();
       },
+      async cancelGroup(id) { const g = find("groups", id); g.status = "cancelled"; return wait(); },
+      async groupMessages() { return wait([]); },
       async releaseLesson(id, note) {
         find("lessons", id).status = "delivered";
         DB.reports.filter((r) => r.target_id === id && r.status === "open").forEach((r) => { r.status = "dismissed"; r.resolution_note = note; });
@@ -464,6 +473,7 @@
       agechanges: () => sb.from("admin_age_changes").select("*").eq("status", "waiting").order("created_at"),
       packages: () => sb.rpc("admin_packages", {}), // Build 83 (3a)
       invites: () => sb.rpc("admin_invite_redemptions", {}), // Feature 4 (20 Dec)
+      groups: () => sb.rpc("admin_group_lessons", {}), // Feature 6 (21 Dec)
     };
     return {
       async load(name) {
@@ -527,6 +537,8 @@
       walletAdjust: (id, amount, note) => rpc("admin_wallet_adjust", { p_user: id, p_amount: amount, p_note: note }),
       setPassword: (id, password) => rpc("admin_set_user_password", { p_user: id, p_password: password }),
       refundLesson: (id, note) => rpc("admin_refund_lesson", { p_lesson: id, p_note: note || null }),
+      cancelGroup: (id, note) => rpc("admin_cancel_group_lesson", { p_group: id, p_note: note || null }), // Feature 6 (21 Dec)
+      groupMessages: (id) => rpc("admin_group_messages", { p_group: id }),
       // Build 83: the lesson number and the amount that goes back, for the refund box (null before the database step)
       refundPreview: (id) => rpc("admin_lesson_refund_preview", { p_lesson: id }).catch(() => null),
       refundPackage: (id, note, refund) => rpc("admin_refund_package", { p_package: id, p_note: note || null, p_refund: refund }),
@@ -580,7 +592,7 @@
     today: ["today", "subjects"], problems: ["problems"], export: [], overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings", "packages"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
     library: ["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"],
-    leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
+    leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], groups: ["groups", "settings", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
   // Batch 3-fix (E.7): requests other people send while the dashboard is open (year-of-birth changes, account
@@ -1113,6 +1125,32 @@
         </tr>`))}</section>`;
   }
 
+  // Feature 6 (21 Dec): group lessons — seats taken and paid, the check time, cancel (everyone refunded), the chat.
+  const GR_TONE = { open: "info", confirmed: "good", cancelled: "", done: "" };
+  function pageGroups() {
+    const rows = S.data.groups || [];
+    const keys = ["open", "confirmed", "done", "cancelled"];
+    const tab = S.tab.groups ?? "all", q = S.q.groups || "";
+    const list = rows.filter((r) => (tab === "all" || r.status === tab) && match(r, q, ["tutor_name", "title", "number"]));
+    const on = (S.data.settings || {}).group_lessons_enabled;
+    const tabs = `<div class="tabs" role="tablist">${["all", ...keys].map((k) => `<button class="tab ${tab === k ? "on" : ""}" role="tab" data-act="tab" data-key="groups" data-val="${k}">${esc(k === "all" ? t("all") : t("gr_" + k))}<span class="n num">${k === "all" ? rows.length : rows.filter((r) => r.status === k).length}</span></button>`).join("")}</div>`;
+    return `${on === true || on === "true" ? "" : `<div class="panel"><div class="panel-body muted">${esc(t("gr_off"))}</div></div>`}
+      <section class="panel"><div class="panel-head">${tabs}<span style="flex:1"></span>${searchBox("groups")}</div>
+      ${S.err.groups ? loadErr("groups") : table([{ label: "#" }, { label: t("time") }, { label: t("tutor") }, { label: t("subject"), cls: "hide-sm" }, { label: t("gr_seats") }, { label: t("gr_min"), cls: "hide-sm" }, { label: t("gr_price"), cls: "hide-sm" }, { label: t("gr_check"), cls: "hide-sm" }, { label: t("status") }, { label: "" }],
+        list.map((r) => `<tr>
+          <td class="num">${esc(r.number)}</td>
+          <td>${fmtDateTime(r.starts_at)}<small class="muted">${esc(r.duration_min)} min</small></td>
+          <td>${esc(r.tutor_name || "—")}${r.title ? `<small class="muted" dir="auto">${esc(r.title)}</small>` : ""}</td>
+          <td class="hide-sm">${esc(subjName(r.subject_id))}${r.level_id ? `<small class="muted">${esc(levelName(r.level_id))}</small>` : ""}</td>
+          <td class="num">${esc(r.seats_taken)} / ${esc(r.capacity)}<small class="muted">${esc(r.seats_paid)} ${esc(t("gr_paid"))}</small></td>
+          <td class="hide-sm num">${esc(r.min_students)}</td>
+          <td class="hide-sm num">${money(r.price)}</td>
+          <td class="hide-sm">${fmtDateTime(r.cutoff_at)}</td>
+          <td><span class="pill ${GR_TONE[r.status] || ""}">${esc(t("gr_" + r.status))}</span>${r.cancel_reason ? `<small class="muted" dir="auto">${esc(r.cancel_reason)}</small>` : ""}</td>
+          <td class="actions">${Number(r.messages) > 0 ? `<button class="btn" data-act="group-chat" data-id="${esc(r.id)}">${t("gr_chat")} (${esc(r.messages)})</button>` : ""}${r.status === "open" || r.status === "confirmed" ? `<button class="btn bad" data-act="group-cancel" data-id="${esc(r.id)}">${t("gr_cancel")}</button>` : ""}</td>
+        </tr>`))}</section>`;
+  }
+
   function pageCatalog() {
     const subs = S.data.subjects || [], lv = S.data.levels || [];
     return `<section class="panel"><div class="panel-head"><h2>${t("subjects")}</h2></div>
@@ -1143,6 +1181,9 @@
     // Feature 4 (20 Dec): the invite code (replaces the unused referral commission)
     ["invite_enabled", "s_invite_on", "bool", "s_invite_on_h"], ["invite_discount_pct", "s_invite_pct", "pct", "s_invite_pct_h"],
     ["invite_max_syp", "s_invite_max", "num", "s_invite_max_h"], ["invite_monthly_cap", "s_invite_cap", "int", "s_invite_cap_h"],
+    // Feature 6 (21 Dec): group lessons (off until the minimum app build has them)
+    ["group_lessons_enabled", "s_group_on", "bool", "s_group_on_h"], ["group_min_students", "s_group_min", "int", "s_group_min_h"],
+    ["group_max_students", "s_group_max", "int", "s_group_max_h"], ["group_cutoff_hours", "s_group_cut", "int", "s_group_cut_h"],
     ["support_whatsapp", "s_support", "text"], ["first_hour_guarantee", "s_guarantee", "bool"],
     ["turn_urls", "s_turn_urls", "text"], ["turn_username", "s_turn_user", "text"], ["turn_credential", "s_turn_pass", "secret"],
     ["top_up_min", "s_top_up_min", "num"], ["top_up_max", "s_top_up_max", "num"],
@@ -1404,7 +1445,7 @@
     render();
   }
 
-  const RENDER = { today: pageToday, problems: pageProblems, export: pageExport, alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, catalog: pageCatalog, config: pageConfig };
+  const RENDER = { today: pageToday, problems: pageProblems, export: pageExport, alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, groups: pageGroups, catalog: pageCatalog, config: pageConfig };
 
   // ------------------------------------------------------------------ shell
   function navCounts() {
@@ -1414,7 +1455,7 @@
   function shell() {
     const c = navCounts();
     const item = (p) => `<button class="nav-item ${S.page === p ? "on" : ""}" data-act="nav" data-page="${p}">${icon(p)}<span>${t(p)}</span>${c[p] ? `<span class="count num">${c[p]}</span>` : ""}</button>`;
-    const groups = [["g_ops", ["today", "overview", "tutors", "students", "lessons", "live", "problems"]], ["g_money", ["payments", "payouts", "export"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites"]], ["g_setup", ["catalog", "config"]]];
+    const groups = [["g_ops", ["today", "overview", "tutors", "students", "lessons", "groups", "live", "problems"]], ["g_money", ["payments", "payouts", "export"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites"]], ["g_setup", ["catalog", "config"]]];
     const body = S.busy && !hasData() ? `<div class="empty">…</div>` : pageErrors() + RENDER[S.page]();
     return `<div class="shell">
       <aside class="side ${S.navOpen ? "open" : ""}" aria-label="${esc(t("menu"))}">
@@ -1586,6 +1627,20 @@
                 ${large ? `<label class="row" style="gap:8px"><input type="checkbox" id="dlg-large" required> <span>${esc(t("adjust_large"))}</span></label>` : ""}`,
               run: () => act(() => api.walletAdjust(id, usdAmt, note), ["students"]) });
           } });
+        break;
+      }
+      case "group-cancel": {
+        // Feature 6 (21 Dec): cancel a whole group lesson; every seat is refunded in full
+        const r = (S.data.groups || []).find((x) => x.id === id);
+        if (!r) break;
+        const info = `<p style="font-size:1.15em"><b>#${esc(r.number)}</b> · ${esc(r.tutor_name || "—")} · ${fmtDateTime(r.starts_at)}</p>`
+          + `<p>${esc(t("gr_seats"))}: <b class="num">${esc(r.seats_taken)}</b> (${esc(r.seats_paid)} ${esc(t("gr_paid"))})</p><p class="small muted">${esc(t("gr_cancel_info"))}</p>`;
+        ask({ title: t("gr_cancel"), info, label: t("refund_note"), confirm: t("gr_cancel"), danger: true, run: (v) => act(() => api.cancelGroup(id, v), ["groups", "lessons", "payments"]) });
+        break;
+      }
+      case "group-chat": {
+        const msgs = (await api.groupMessages(id)) || [];
+        ask({ title: t("gr_chat"), info: msgs.length ? msgs.map((m) => `<p><b>${esc(m.sender || "—")}</b> <small class="muted">${fmtDateTime(m.created_at)}</small><br><span dir="auto">${esc(m.body)}</span></p>`).join("") : `<p class="muted">${esc(t("gr_no_msgs"))}</p>`, confirm: t("close"), noText: true, run: () => {} });
         break;
       }
       case "refund": {

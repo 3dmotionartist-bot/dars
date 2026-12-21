@@ -224,4 +224,11 @@ ok(lines[0] === "lesson,student,price_usd,price_syp,extra,usd_to_syp", "…dolla
 ok(lines[1] === '12,"سارة, ""S""",20,3000,,150', "…commas and quotes are quoted");
 ok(lines[2].startsWith("13,\"'=HYPERLINK(\"\"x\"\")\",10.5,1575,\"a"), "…a cell that could run as a formula in Excel is made plain text");
 ok(C.toCsv([{ a_usd: 1 }], 0).slice(1).split("\r\n")[0] === "a_usd" && C.fileName("payments", "2026-12") === "dars-payments-2026-12.csv", "…no rate: dollars only; file name has the month");
+// Feature 6 (21 Dec): group lessons
+ok(/groups: \(\) => sb\.rpc\("admin_group_lessons", \{\}\)/.test(app) && /groups: pageGroups/.test(app) && /"lessons", "groups", "live"/.test(app),
+  "Feature 6: Group lessons page in the menu, loaded from admin_group_lessons");
+ok(/case "group-cancel"/.test(app) && /rpc\("admin_cancel_group_lesson", \{ p_group: id, p_note: note \|\| null \}\)/.test(app) && (app.match(/gr_cancel_info: "/g) || []).length === 2,
+  "…Cancel group lesson asks first, says everyone is refunded in full (Arabic and English)");
+ok(/\["group_lessons_enabled", "s_group_on", "bool", "s_group_on_h"\]/.test(app) && /\["group_cutoff_hours", "s_group_cut", "int", "s_group_cut_h"\]/.test(app),
+  "…Settings: group lessons switch, fewest / most students and the check time");
 console.log(`${n} dashboard checks passed`);

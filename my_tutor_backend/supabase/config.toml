@@ -35,3 +35,7 @@ verify_jwt = false
 # AI lesson report draft (Gemini): only signed-in users; the function also checks the lesson is theirs.
 [functions.ai-lesson-draft]
 verify_jwt = true
+
+# Group lessons (21 Dec): only signed-in members of the group; the function checks the group itself.
+[functions.group-call]
+verify_jwt = true

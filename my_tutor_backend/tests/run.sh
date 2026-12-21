@@ -55,6 +55,7 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/chat_broadcast.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/subjects_admin.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch20dec_a.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch20dec_b.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/group_lessons.sql"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000032_launch1c.sql" >/dev/null && echo "ok   launch fixes migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261214000033_batch6.sql" >/dev/null 2>&1 && echo "ok   batch 6 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261215000034_batch7.sql" >/dev/null 2>&1 && echo "ok   batch 7 migration runs twice without error"
@@ -95,6 +96,9 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261203000027
 # 20 Dec: invite code + weekly parent report migration runs twice without error
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261220000051_invite_weekly.sql" >/dev/null 2>&1 || { echo "FAIL: invite + weekly report migration does not run twice"; exit 1; }
 echo "ok   invite + weekly report migration runs twice without error"
+# 21 Dec: group lessons migration runs twice without error
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261221000054_group_lessons.sql" >/dev/null 2>&1 || { echo "FAIL: group lessons migration does not run twice"; exit 1; }
+echo "ok   group lessons migration runs twice without error"
 # Edge functions turn-credentials and push-notifications (fakes for Cloudflare / Firebase / Supabase; Node 22+)
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then
   node --experimental-strip-types --no-warnings "$HERE/tests/turn_credentials.test.mjs" \
@@ -105,6 +109,8 @@ if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versi
     || { echo "FAIL: ai-lesson-draft tests"; exit 1; }
   node --experimental-strip-types --no-warnings "$HERE/tests/send_emails.test.mjs" \
     || { echo "FAIL: send-emails tests"; exit 1; }
+  node --experimental-strip-types --no-warnings "$HERE/tests/group_call.test.mjs" \
+    || { echo "FAIL: group-call tests"; exit 1; }
   node "$HERE/tests/admin_dashboard.test.mjs" || { echo "FAIL: admin dashboard tests"; exit 1; }
   node "$HERE/tests/call_page.test.mjs" || { echo "FAIL: call page tests"; exit 1; }
   node "$HERE/tests/loadtest.test.mjs" || { echo "FAIL: load test script checks"; exit 1; }
