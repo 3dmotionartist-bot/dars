@@ -204,5 +204,10 @@
       starts_at: new Date(Date.now() + 2 * 864e5).toISOString(), duration_min: 60, capacity: 6, min_students: 2, price: 8, status: "open",
       cutoff_at: new Date(Date.now() + 2 * 864e5 - 6 * 3600e3).toISOString(), cancel_reason: null, seats_taken: 3, seats_paid: 2, messages: 0 },
   ];
-  window.DARS_DEMO = { groups, invites, packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
+  const recordings = [
+    { id: "rec-1", lesson_number: 1043, started_at: new Date(Date.now() - 3600e3).toISOString(), stopped_at: new Date(Date.now() - 600e3).toISOString(),
+      status: "ready", expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), bytes: 31457280, stop_reason: "person", duration_s: 3000, pieces: 22,
+      tutor_name: "سامر الحلبي", student_name: "ليان", waiting_files: 0 },
+  ];
+  window.DARS_DEMO = { recordings, groups, invites, packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
 })();
