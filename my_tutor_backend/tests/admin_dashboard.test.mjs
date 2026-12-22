@@ -78,7 +78,7 @@ ok(/setRecordChecked: \(id, on\) => rpc\("admin_set_record_checked", \{ p_tutor:
 ok(/esc\(r\.first_lesson_text \|\| "—"\)/.test(app) && (app.match(/f_first_lesson_text: "/g) || []).length === 2,
   "Batch 6 (9.5): the drawer shows the first-lesson text, and a waiting change to it has its own label");
 // Batch 11 (14.10)
-ok(/"reports", "library", "leads", (?:"invites", )?"catalog", "config"\]/.test(app) && /\["g_quality", \["reviews", "reports", "library", "leads"(?:, "invites")?\]\]/.test(app)
+ok(/"reports", "library", "leads", (?:"invites", )?(?:"aiassist", )?"catalog", "config"\]/.test(app) && /\["g_quality", \["reviews", "reports", "library", "leads"(?:, "invites")?(?:, "aiassist")?\]\]/.test(app)
   && /library: pageLibrary/.test(app) && / library: "المكتبة"/.test(app) && / library: "Library"/.test(app),
   "Batch 11 (14.10): a Library page in the menu, in Arabic and English");
 ok(/library: \["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"\]/.test(app)
@@ -167,7 +167,7 @@ ok(/\["invite_enabled", "s_invite_on", "bool", "s_invite_on_h"\]/.test(app) && /
   && /\["invite_max_syp", "s_invite_max", "num", "s_invite_max_h"\]/.test(app) && /\["invite_monthly_cap", "s_invite_cap", "int", "s_invite_cap_h"\]/.test(app),
   "Feature 4: Settings → invite code on/off, discount %, largest discount in pounds, monthly cap");
 ok(!/referral_commission|s_referral/.test(app), "…and the unused referral commission setting is gone");
-ok(/invites: \(\) => sb\.rpc\("admin_invite_redemptions", \{\}\)/.test(app) && /invites: pageInvites/.test(app) && /"leads", "invites"\]/.test(app),
+ok(/invites: \(\) => sb\.rpc\("admin_invite_redemptions", \{\}\)/.test(app) && /invites: pageInvites/.test(app) && /"leads", "invites"(?:, "aiassist")?\]/.test(app),
   "…the Invite codes page lists every code used (admin_invite_redemptions)");
 for (const k of ["s_invite_on", "s_invite_pct", "s_invite_max", "s_invite_cap", "invites", "inv_waiting", "inv_discounted", "inv_rewarded", "inv_no_reward", "inv_reversed", "inv_no_discount",
   "flag_inviter_phone", "flag_second_account", "flag_no_phone_id", "flag_shared_phone", "flag_shared_receipt", "flag_monthly_cap", "flag_not_paid", "flag_inviter_inactive", "flag_cancelled_late"])
@@ -240,4 +240,19 @@ ok(/case "group-cancel"/.test(app) && /rpc\("admin_cancel_group_lesson", \{ p_gr
   "…Cancel group lesson asks first, says everyone is refunded in full (Arabic and English)");
 ok(/\["group_lessons_enabled", "s_group_on", "bool", "s_group_on_h"\]/.test(app) && /\["group_cutoff_hours", "s_group_cut", "int", "s_group_cut_h"\]/.test(app),
   "…Settings: group lessons switch, fewest / most students and the check time");
+// Feature 8 (22 Dec): the AI assistant for tutors
+ok(/aiassist: \(\) => sb\.rpc\("admin_ai_assistant_usage", \{\}\)/.test(app) && /aiassist: pageAiAssist/.test(app) && /"leads", "invites", "aiassist"\]/.test(app),
+  "Feature 8: AI assistant page in the menu, loaded from admin_ai_assistant_usage");
+ok(/\["ai_assistant_enabled", "s_aia_on", "bool", "s_aia_on_h"\]/.test(app) && /\["ai_assistant_monthly_budget_usd", "s_aia_budget", "num", "s_aia_budget_h"\]/.test(app)
+  && /\["ai_assistant_provider", "s_aia_provider", "text", "s_aia_provider_h"\]/.test(app) && /\["ai_assistant_daily_per_tutor", "s_aia_daily", "int", "s_aia_daily_h"\]/.test(app),
+  "…Settings: switch, scope, provider, model, daily limit, monthly budget and prices");
+ok(/if \(!\["deepseek", "gemini"\]\.includes\(out\.ai_assistant_provider\)\) out\.ai_assistant_provider = "deepseek"/.test(app)
+  && /if \(!\["chosen", "all"\]\.includes\(out\.ai_assistant_scope\)\) out\.ai_assistant_scope = "chosen"/.test(app),
+  "…a provider or scope the server doesn't know is never saved");
+ok(/case "ai-tutor": case "ai-add"/.test(app) && /api\.saveSettings\(\{ ai_assistant_tutors: next \}\)/.test(app) && /\$\{aiTutorButton\(r\.user_id\)\}/.test(app),
+  "…a tutor is chosen or removed from the AI page or the tutor's page");
+ok(["s_aia_on", "s_aia_budget", "ai_note", "ai_off", "aiassist"].every((k) => (app.match(new RegExp(`\\b${k}: "`, "g")) || []).length === 2),
+  "…every AI assistant word in Arabic and English");
+ok(!/draft|prompt|topic/i.test(app.slice(app.indexOf("function pageAiAssist"), app.indexOf("// ------------------------------------------------------------------ safety"))),
+  "…the page shows no text a tutor typed and no draft");
 console.log(`${n} dashboard checks passed`);

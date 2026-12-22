@@ -138,7 +138,9 @@
   ].map((l, i) => ({ id: id("ld", i + 1), ...l, created_at: iso(now - l.hrs * H) }));
 
   const settings = { commission_rate: 0.15, vat_rate: 0, live_request_seconds: 90, live_max_tutors: 5, unpaid_hold_hours: 6, pending_payment_hours: 48, first_hour_guarantee: true, support_whatsapp: "+963000000000",
-    invite_enabled: false, invite_discount_pct: 0.2, invite_max_syp: 25000, invite_monthly_cap: 5 };
+    invite_enabled: false, invite_discount_pct: 0.2, invite_max_syp: 25000, invite_monthly_cap: 5,
+    ai_assistant_enabled: false, ai_assistant_scope: "chosen", ai_assistant_provider: "deepseek", ai_assistant_model: "", ai_assistant_daily_per_tutor: 20,
+    ai_assistant_monthly_budget_usd: 10, ai_assistant_price_in: 0.3, ai_assistant_price_out: 1.2, ai_assistant_tutors: [tutors[0].user_id, tutors[1].user_id] };
   // Build 83 (10.2): the last change of each setting (admin_settings_last_changes)
   const settings_changes = [
     { key: "commission_rate", changed_at: iso(now - 9 * D), changed_by: "مدير تجريبي", value: 0.15 },
@@ -209,5 +211,13 @@
       status: "ready", expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), bytes: 31457280, stop_reason: "person", duration_s: 3000, pieces: 22,
       tutor_name: "سامر الحلبي", student_name: "ليان", waiting_files: 0 },
   ];
-  window.DARS_DEMO = { recordings, groups, invites, packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
+  // Feature 8 (22 Dec): the AI assistant's use this month (no text is kept)
+  const aiassist = {
+    month_start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString(), month_cost: 0.41, month_requests: 57, month_failed: 2, today_requests: 6, budget: 10,
+    tutors: [
+      { tutor_id: tutors[0].user_id, full_name: tutors[0].full_name, chosen: true, requests: 41, failed: 1, cost: 0.29, last_at: new Date(Date.now() - 3600e3).toISOString(), kinds: { quiz: 25, plan: 10, homework: 6 } },
+      { tutor_id: tutors[1].user_id, full_name: tutors[1].full_name, chosen: true, requests: 16, failed: 1, cost: 0.12, last_at: new Date(Date.now() - 864e5).toISOString(), kinds: { explain: 9, quiz: 7 } },
+    ],
+  };
+  window.DARS_DEMO = { aiassist, recordings, groups, invites, packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
 })();

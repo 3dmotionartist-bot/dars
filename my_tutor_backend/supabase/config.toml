@@ -36,6 +36,10 @@ verify_jwt = false
 [functions.ai-lesson-draft]
 verify_jwt = true
 
+# AI assistant for tutors (feature 8): only signed-in users; the function checks the tutor is chosen.
+[functions.ai-assistant]
+verify_jwt = true
+
 # Group lessons (21 Dec): only signed-in members of the group; the function checks the group itself.
 [functions.group-call]
 verify_jwt = true
