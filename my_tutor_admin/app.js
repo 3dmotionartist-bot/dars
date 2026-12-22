@@ -66,6 +66,7 @@
       groups: "الدروس الجماعية", gr_off: "الدروس الجماعية متوقفة الآن (الإعدادات ← الدروس الجماعية).", gr_seats: "المقاعد", gr_paid: "مدفوع", gr_min: "الحد الأدنى", gr_price: "السعر لكل طالب", gr_check: "موعد التحقق",
       gr_open: "مفتوح", gr_confirmed: "قائم", gr_cancelled: "ملغى", gr_done: "انتهى", gr_cancel: "إلغاء الدرس الجماعي", gr_cancel_info: "يُلغى الدرس لكل الطلاب ويعود المبلغ كاملاً إلى رصيد كل طالب في درس.", gr_chat: "المحادثة", gr_no_msgs: "لا رسائل",
       recordings: "تسجيلات الدروس", rec_off: "تسجيل الدروس متوقف الآن (الإعدادات ← تسجيل الدروس).", rec_note: "لوح وصوت فقط، بلا فيديو. فريق درس يرى القائمة ويحذف، ولا يمكنه تشغيل التسجيل.", rec_minutes: "المدة", rec_size: "الحجم", rec_pieces: "الأجزاء", rec_expires: "يُحذف في", rec_recording: "يُسجَّل الآن", rec_ready: "جاهز", rec_deleted: "محذوف", rec_expired: "انتهت مدته", rec_delete: "حذف التسجيل", rec_delete_info: "يُحذف التسجيل فوراً ولا يمكن لأحد تشغيله بعد ذلك. تُزال ملفاته من التخزين.", rec_waiting: "ملفات تنتظر الإزالة", rec_total: "الحجم الكلي المحفوظ", rec_delete_note: "ملاحظة (اختياري)",
+      aiassist: "مساعد الذكاء الاصطناعي", ai_off: "المساعد متوقف الآن (الإعدادات ← مساعد الذكاء الاصطناعي للمعلمين).", ai_note: "يكتب للمعلم مسودة خطة أو لعبة أو واجب أو شرح. لا يُحفظ نص ما كتبه المعلم ولا المسودة، فقط من استخدمه ومتى وكم كلّف. لا يستخدمه الطلاب ولا الأهل.", ai_month_cost: "تكلفة هذا الشهر", ai_budget: "ميزانية الشهر", ai_requests: "مسودات هذا الشهر", ai_failed: "فشلت", ai_today: "آخر 24 ساعة", ai_chosen: "مختار", ai_choose: "اسمح له بالمساعد", ai_unchoose: "أزل من المساعد", ai_choose_h: "اضغط للتبديل: يظهر المساعد لهذا المعلم (حتى لو كان النطاق «المختارون» فقط)", ai_add: "أضف معلماً", ai_pick: "اختر معلماً", ai_last: "آخر استخدام", ai_kinds: "الأنواع", ai_cost: "التكلفة", ai_none: "لا أحد مختار ولم يستخدمه أحد هذا الشهر.", aik_plan: "خطة", aik_quiz: "لعبة", aik_homework: "واجب", aik_explain: "شرح", s_aia_on: "مساعد الذكاء الاصطناعي للمعلمين", s_aia_on_h: "✓ بعد إضافة مفتاح المزوّد (DEEPSEEK_API_KEY أو GEMINI_API_KEY) في أسرار Supabase ونشر الدالة ai-assistant. يبدأ متوقفاً", s_aia_scope: "من يرى المساعد", s_aia_scope_h: "chosen = المعلمون المختارون فقط (صفحة مساعد الذكاء الاصطناعي أو صفحة المعلم) · all = كل معلم مقبول", s_aia_provider: "مزوّد الذكاء الاصطناعي", s_aia_provider_h: "deepseek أو gemini. يحتاج مفتاحه في أسرار Supabase. تأكد كتابياً أن المزوّد يخدم سوريا", s_aia_model: "النموذج", s_aia_model_h: "فارغ = الافتراضي (deepseek-flash أو gemini-3.5-flash-lite). غيّره فقط إن أوقفه المزوّد", s_aia_daily: "مسودات المعلم في اليوم", s_aia_daily_h: "أقصى عدد مسودات لكل معلم في 24 ساعة (المحاولات الفاشلة تُحسب)", s_aia_budget: "ميزانية الشهر (دولار)", s_aia_budget_h: "يتوقف المساعد لكل المعلمين حتى بداية الشهر القادم عند بلوغها. 0 = متوقف", s_aia_pin: "سعر المدخلات (دولار لكل مليون رمز)", s_aia_pin_h: "من صفحة أسعار المزوّد. يُستخدم لحساب التكلفة والميزانية", s_aia_pout: "سعر المخرجات (دولار لكل مليون رمز)", s_aia_pout_h: "من صفحة أسعار المزوّد. يُستخدم لحساب التكلفة والميزانية",
       s_group_on: "الدروس الجماعية", s_group_on_h: "يُطلق المعلّم درساً لعدة طلاب. يبدأ متوقفاً. ارفع «أقل نسخة مسموحة» إلى أول نسخة فيها الدروس الجماعية قبل التشغيل.", s_group_min: "أقل عدد طلاب", s_group_min_h: "إن قلّ الطلاب المدفوعون عن هذا العدد عند موعد التحقق يُلغى الدرس ويُعاد المبلغ للجميع.", s_group_max: "أكثر عدد طلاب", s_group_max_h: "أكبر عدد مقاعد يختاره المعلّم للدرس الجماعي (6 أو أقل في البداية).", s_group_cut: "موعد التحقق (ساعات قبل البداية)", s_group_cut_h: "قبل البداية بهذه الساعات يُقرر النظام: الدرس قائم أو يُلغى.",
       s_rec_on: "تسجيل الدروس", s_rec_on_h: "لوح وصوت فقط. يوافق المعلّم والطالب في كل درس، ووليّ الأمر لمن عمره 13-17. يبدأ متوقفاً. شغّله بعد نشر دالة recording-cleanup وربطها.", s_rec_keep: "أيام حفظ التسجيل", s_rec_keep_h: "بعدها لا يمكن تشغيل التسجيل وتُزال ملفاته.", s_rec_max: "أطول تسجيل (دقائق)", s_rec_max_h: "يتوقف التسجيل وحده بعد هذه المدة.",
       inv_waiting: "بانتظار الدرس الأول", inv_discounted: "خصم على درس", inv_rewarded: "تمت المكافأة", inv_no_reward: "بلا مكافأة", inv_reversed: "أُعيدت المكافأة", inv_no_discount: "بلا خصم",
@@ -174,6 +175,7 @@
       groups: "Group lessons", gr_off: "Group lessons are switched off now (Settings → Group lessons).", gr_seats: "Seats", gr_paid: "paid", gr_min: "Minimum", gr_price: "Price per student", gr_check: "Check time",
       gr_open: "Open", gr_confirmed: "Going ahead", gr_cancelled: "Cancelled", gr_done: "Done", gr_cancel: "Cancel group lesson", gr_cancel_info: "The lesson is cancelled for every student and each gets the full amount back in their Dars balance.", gr_chat: "Chat", gr_no_msgs: "No messages",
       recordings: "Lesson recordings", rec_off: "Lesson recording is switched off now (Settings → Lesson recording).", rec_note: "Board and voice only, no video. The Dars team sees the list and can delete, but can't play a recording.", rec_minutes: "Length", rec_size: "Size", rec_pieces: "Pieces", rec_expires: "Deleted on", rec_recording: "Recording now", rec_ready: "Ready", rec_deleted: "Deleted", rec_expired: "Expired", rec_delete: "Delete recording", rec_delete_info: "The recording is deleted at once and nobody can play it after that. Its files are removed from storage.", rec_waiting: "files waiting to be removed", rec_total: "Total size kept", rec_delete_note: "Note (optional)",
+      aiassist: "AI assistant", ai_off: "The assistant is switched off now (Settings → AI assistant for tutors).", ai_note: "Drafts a plan, game, homework or explanation for a tutor. Neither what the tutor typed nor the draft is kept, only who used it, when and the cost. Students and parents never use it.", ai_month_cost: "Cost this month", ai_budget: "Monthly budget", ai_requests: "Drafts this month", ai_failed: "Failed", ai_today: "Last 24 hours", ai_chosen: "Chosen", ai_choose: "Allow the assistant", ai_unchoose: "Remove from the assistant", ai_choose_h: "Click to switch: this tutor sees the assistant (also when the scope is chosen tutors only)", ai_add: "Add a tutor", ai_pick: "Pick a tutor", ai_last: "Last used", ai_kinds: "Kinds", ai_cost: "Cost", ai_none: "Nobody is chosen and nobody used it this month.", aik_plan: "plan", aik_quiz: "game", aik_homework: "homework", aik_explain: "explanation", s_aia_on: "AI assistant for tutors", s_aia_on_h: "✓ after adding the provider's key (DEEPSEEK_API_KEY or GEMINI_API_KEY) to the Supabase secrets and deploying the ai-assistant function. Starts off", s_aia_scope: "Who sees the assistant", s_aia_scope_h: "chosen = chosen tutors only (AI assistant page or the tutor's page) · all = every approved tutor", s_aia_provider: "AI provider", s_aia_provider_h: "deepseek or gemini. Needs its key in the Supabase secrets. Get the provider's written OK that it serves Syria", s_aia_model: "Model", s_aia_model_h: "Empty = the default (deepseek-flash or gemini-3.5-flash-lite). Change it only if the provider retires it", s_aia_daily: "Drafts per tutor per day", s_aia_daily_h: "Most drafts per tutor in 24 hours (failed tries count)", s_aia_budget: "Monthly budget (dollars)", s_aia_budget_h: "When it is reached the assistant stops for every tutor until next month. 0 = stopped", s_aia_pin: "Input price (dollars per million tokens)", s_aia_pin_h: "From the provider's price page. Used for the cost and the budget", s_aia_pout: "Output price (dollars per million tokens)", s_aia_pout_h: "From the provider's price page. Used for the cost and the budget",
       s_group_on: "Group lessons", s_group_on_h: "A tutor publishes one lesson for several students. Starts off. Raise the minimum app build to the first build with group lessons before switching on.", s_group_min: "Fewest students", s_group_min_h: "With fewer paid students at the check time, the lesson is cancelled and everyone is refunded.", s_group_max: "Most students", s_group_max_h: "The most seats a tutor can choose for a group lesson (6 or fewer to start).", s_group_cut: "Check time (hours before the start)", s_group_cut_h: "This many hours before the start, Dars decides: the lesson goes ahead or is cancelled.",
       s_rec_on: "Lesson recording", s_rec_on_h: "Board and voice only. Tutor and student agree in each lesson, and the parent for ages 13-17. Starts off. Switch on after the recording-cleanup function is deployed and connected.", s_rec_keep: "Days a recording is kept", s_rec_keep_h: "After that it can't be played and its files are removed.", s_rec_max: "Longest recording (minutes)", s_rec_max_h: "A recording stops by itself after this long.",
       inv_waiting: "Waiting for the first lesson", inv_discounted: "Discount on a lesson", inv_rewarded: "Rewarded", inv_no_reward: "No reward", inv_reversed: "Reward taken back", inv_no_discount: "No discount",
@@ -232,7 +234,7 @@
     get(k) { try { return localStorage.getItem("dars-admin-" + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("dars-admin-" + k, v); } catch (e) { /* ignore */ } },
   };
-  const PAGES = ["today", "problems", "export", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "catalog", "config"];
+  const PAGES = ["today", "problems", "export", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "aiassist", "catalog", "config"];
   const S = {
     lang: store.get("lang") || "ar", page: "today", mode: "demo", user: null, ready: false,
     data: {}, err: {}, tab: {}, q: {}, drawer: null, dialog: null, toast: null, navOpen: false, busy: false,
@@ -299,6 +301,7 @@
       leads: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
       groups: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="5" r="2.5"/><path d="M2 20c.6-3 3-5 6-5s5.4 2 6 5M10 20c.6-3 3-5 6-5s5.4 2 6 5"/>',
       recordings: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+      aiassist: '<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
       invites: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6-.5 6-3S14 4 12 8z"/>',
       library: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16 5l3.5-1 3 15.5-3.5 1z"/>',
       catalog: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19a2 2 0 012-2h13"/>',
@@ -481,6 +484,7 @@
       invites: () => sb.rpc("admin_invite_redemptions", {}), // Feature 4 (20 Dec)
       groups: () => sb.rpc("admin_group_lessons", {}), // Feature 6 (21 Dec)
       recordings: () => sb.rpc("admin_lesson_recordings", {}), // Feature 7 (21 Dec)
+      aiassist: () => sb.rpc("admin_ai_assistant_usage", {}), // Feature 8 (22 Dec)
     };
     return {
       async load(name) {
@@ -600,7 +604,7 @@
     today: ["today", "subjects"], problems: ["problems"], export: [], overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings", "packages"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
     library: ["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"],
-    leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], groups: ["groups", "settings", "subjects", "levels"], recordings: ["recordings", "settings"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
+    leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], groups: ["groups", "settings", "subjects", "levels"], recordings: ["recordings", "settings"], aiassist: ["aiassist", "settings", "tutors"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
   // Batch 3-fix (E.7): requests other people send while the dashboard is open (year-of-birth changes, account
@@ -847,6 +851,7 @@
         <button class="btn" data-act="block" data-id="${esc(r.user_id)}" data-status="${r.account_status === "blocked" ? "active" : "blocked"}">${t(r.account_status === "blocked" ? "unblock" : "block")}</button>
         <button class="btn" data-act="password" data-id="${esc(r.user_id)}">${t("set_password")}</button>
         ${phoneLessonsButton(r.user_id)}
+        ${aiTutorButton(r.user_id)}
         <span style="flex:1"></span><button class="btn" data-act="close">${t("close")}</button>
       </div>`;
   }
@@ -1238,12 +1243,23 @@
     ["terms_version", "s_terms_version", "int"], ["phone_signin", "s_phone_signin", "text"],
     // AI lesson report draft (Gemini free tier): off until the key is in Supabase secrets and the function is deployed
     ["ai_report_enabled", "s_ai_on", "bool", "s_ai_on_h"], ["ai_report_daily_cap", "s_ai_cap", "int", "s_ai_cap_h"], ["ai_report_model", "s_ai_model", "text", "s_ai_model_h"],
+    // Feature 8 (22 Dec): the AI assistant for tutors (off until a provider's key is set and ai-assistant is deployed)
+    ["ai_assistant_enabled", "s_aia_on", "bool", "s_aia_on_h"], ["ai_assistant_scope", "s_aia_scope", "text", "s_aia_scope_h"],
+    ["ai_assistant_provider", "s_aia_provider", "text", "s_aia_provider_h"], ["ai_assistant_model", "s_aia_model", "text", "s_aia_model_h"],
+    ["ai_assistant_daily_per_tutor", "s_aia_daily", "int", "s_aia_daily_h"], ["ai_assistant_monthly_budget_usd", "s_aia_budget", "num", "s_aia_budget_h"],
+    ["ai_assistant_price_in", "s_aia_pin", "num", "s_aia_pin_h"], ["ai_assistant_price_out", "s_aia_pout", "num", "s_aia_pout_h"],
     // Batch 4: e-mails (off until the Resend key is set), website link, chat nudge
     ["email_enabled", "s_email_on", "bool", "s_email_on_h"], ["email_from", "s_email_from", "text", "s_email_from_h"], ["site_url", "s_site_url", "text", "s_site_url_h"], ["nudge_enabled", "s_nudge_on", "bool", "s_nudge_on_h"],
   ];
   // Round I1b (1.2) / Build 83 (10.2): "Calls in chat" shows its last value in words.
   const callsText = (v) => t(v === true || v === "true" ? "calls_any_time" : "calls_lesson_only");
   // Batch 2 (11.0): tutors teach lessons from the computer; this tutor may be allowed to teach from the phone.
+  // Feature 8 (22 Dec): the tutors chosen for the AI assistant (setting ai_assistant_tutors).
+  const aiTutors = () => { const v = (S.data.settings || {}).ai_assistant_tutors; return Array.isArray(v) ? v.map(String) : []; };
+  function aiTutorButton(id) {
+    const on = aiTutors().includes(String(id));
+    return `<button class="btn${on ? " good" : ""}" data-act="ai-tutor" data-id="${esc(id)}" title="${esc(t("ai_choose_h"))}">${t(on ? "ai_unchoose" : "ai_choose")}</button>`;
+  }
   const phoneExceptions = () => { const v = (S.data.settings || {}).tutor_phone_lesson_exceptions; return Array.isArray(v) ? v.map(String) : []; };
   function phoneLessonsButton(id) {
     const on = phoneExceptions().includes(String(id));
@@ -1305,6 +1321,37 @@
       </div><div class="panel-head" style="border-top:1px solid var(--line);border-bottom:0"><span style="flex:1"></span><button class="btn primary" type="submit">${t("save")}</button></div></form>`;
   }
 
+
+  // Feature 8 (22 Dec): the AI assistant — this month's use and cost, and the chosen tutors. No text is kept.
+  function pageAiAssist() {
+    const u = S.data.aiassist && !Array.isArray(S.data.aiassist) ? S.data.aiassist : {};
+    const on = (S.data.settings || {}).ai_assistant_enabled;
+    const rows = Array.isArray(u.tutors) ? u.tutors : [];
+    const usd = (v) => "$" + (Math.round(Number(v || 0) * 100) / 100).toFixed(2);
+    const chosen = aiTutors();
+    const others = (S.data.tutors || []).filter((r) => !chosen.includes(String(r.user_id)));
+    const kinds = (k) => Object.entries(k || {}).map(([a, n]) => `${esc(t("aik_" + a))} ${esc(n)}`).join(" · ");
+    return `${on === true || on === "true" ? "" : `<div class="panel"><div class="panel-body muted">${esc(t("ai_off"))}</div></div>`}
+      <div class="panel"><div class="panel-body small muted">${esc(t("ai_note"))}</div></div>
+      ${S.err.aiassist ? loadErr("aiassist") : `<div class="panel"><div class="panel-body" style="display:flex;gap:24px;flex-wrap:wrap">
+        <div><small class="muted">${t("ai_month_cost")}</small><div class="num" style="font-size:1.4em;font-weight:700">${usd(u.month_cost)} / ${usd(u.budget)}</div></div>
+        <div><small class="muted">${t("ai_requests")}</small><div class="num" style="font-size:1.4em;font-weight:700">${esc(u.month_requests ?? 0)}</div><small class="muted">${t("ai_failed")}: ${esc(u.month_failed ?? 0)}</small></div>
+        <div><small class="muted">${t("ai_today")}</small><div class="num" style="font-size:1.4em;font-weight:700">${esc(u.today_requests ?? 0)}</div></div>
+      </div></div>
+      <section class="panel"><div class="panel-head"><h2>${t("aiassist")}</h2><span style="flex:1"></span>
+        <select class="input" id="ai-pick" aria-label="${esc(t("ai_pick"))}"><option value="">${esc(t("ai_pick"))}</option>${others.map((r) => `<option value="${esc(r.user_id)}">${esc(r.full_name || "—")}</option>`).join("")}</select>
+        <button class="btn primary" data-act="ai-add">${t("ai_add")}</button></div>
+      ${rows.length ? table([{ label: t("tutor") }, { label: t("ai_chosen") }, { label: t("ai_requests") }, { label: t("ai_kinds"), cls: "hide-sm" }, { label: t("ai_cost") }, { label: t("ai_last"), cls: "hide-sm" }, { label: "" }],
+        rows.map((r) => `<tr>
+          <td>${esc(r.full_name || "—")}</td>
+          <td>${r.chosen ? `<span class="pill good">✓</span>` : "—"}</td>
+          <td class="num">${esc(r.requests)}${Number(r.failed) ? `<small class="muted">${t("ai_failed")}: ${esc(r.failed)}</small>` : ""}</td>
+          <td class="hide-sm small">${kinds(r.kinds)}</td>
+          <td class="num">${usd(r.cost)}</td>
+          <td class="hide-sm">${r.last_at ? fmtDateTime(r.last_at) : "—"}</td>
+          <td class="actions">${aiTutorButton(r.tutor_id)}</td>
+        </tr>`)) : `<div class="empty">${esc(t("ai_none"))}</div>`}</section>`}`;
+  }
 
   // ------------------------------------------------------------------ safety: chat monitor + security alerts
   const roleName = (r) => t(r === "tutor" ? "role_tutor" : r === "admin" ? "role_admin" : r === "parent" ? "parent" : "student");
@@ -1485,7 +1532,7 @@
     render();
   }
 
-  const RENDER = { today: pageToday, problems: pageProblems, export: pageExport, alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, groups: pageGroups, recordings: pageRecordings, catalog: pageCatalog, config: pageConfig };
+  const RENDER = { today: pageToday, problems: pageProblems, export: pageExport, alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, groups: pageGroups, recordings: pageRecordings, aiassist: pageAiAssist, catalog: pageCatalog, config: pageConfig };
 
   // ------------------------------------------------------------------ shell
   function navCounts() {
@@ -1495,7 +1542,7 @@
   function shell() {
     const c = navCounts();
     const item = (p) => `<button class="nav-item ${S.page === p ? "on" : ""}" data-act="nav" data-page="${p}">${icon(p)}<span>${t(p)}</span>${c[p] ? `<span class="count num">${c[p]}</span>` : ""}</button>`;
-    const groups = [["g_ops", ["today", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "problems"]], ["g_money", ["payments", "payouts", "export"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites"]], ["g_setup", ["catalog", "config"]]];
+    const groups = [["g_ops", ["today", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "problems"]], ["g_money", ["payments", "payouts", "export"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites", "aiassist"]], ["g_setup", ["catalog", "config"]]];
     const body = S.busy && !hasData() ? `<div class="empty">…</div>` : pageErrors() + RENDER[S.page]();
     return `<div class="shell">
       <aside class="side ${S.navOpen ? "open" : ""}" aria-label="${esc(t("menu"))}">
@@ -1637,6 +1684,15 @@
       case "secret-replace": {
         const inp = document.getElementById("set-" + el.dataset.key);
         if (inp) { inp.hidden = false; inp.value = ""; inp.focus(); el.hidden = true; }
+        break;
+      }
+      case "ai-tutor": case "ai-add": {
+        // Feature 8 (22 Dec): choose or remove a tutor for the AI assistant
+        const who = a === "ai-add" ? (document.getElementById("ai-pick") || {}).value : id;
+        if (!who) break;
+        const list = aiTutors();
+        const next = list.includes(String(who)) ? list.filter((x) => x !== String(who)) : [...list, String(who)];
+        act(() => api.saveSettings({ ai_assistant_tutors: next }), ["settings", "aiassist", "tutors", "settings_changes"], t("saved"));
         break;
       }
       case "phone-lessons": {
@@ -1829,6 +1885,9 @@
         out[key] = kind === "pct" ? Number(raw) / 100 : kind === "int" ? (parseInt(raw, 10) || 0) : kind === "num" ? (Number(raw) || 0) : (kind === "bool" || kind === "calls") ? raw === "true" : raw.trim();
       });
       if (!["off", "sms", "whatsapp"].includes(out.phone_signin)) out.phone_signin = "off";
+      // Feature 8: only the values the server knows (it falls back to these too)
+      if (!["chosen", "all"].includes(out.ai_assistant_scope)) out.ai_assistant_scope = "chosen";
+      if (!["deepseek", "gemini"].includes(out.ai_assistant_provider)) out.ai_assistant_provider = "deepseek";
       // save only what changed, so the audit log (who changed what, when) stays readable
       const old = S.data.settings || {};
       const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "") || String(a ?? "") === String(b ?? "");

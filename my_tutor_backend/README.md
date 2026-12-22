@@ -18,6 +18,7 @@ payments webhook, push notifications and scheduled jobs. Runs on **Supabase** (f
 | `supabase/functions/ai-lesson-draft` | Writes a short AI draft of the lesson report with Google Gemini (free tier) from the lesson's content only, names taken out; off until the secret `GEMINI_API_KEY` is set and `ai_report_enabled` is on |
 | `supabase/functions/group-call` | Group lessons (21 Dec): checks the caller is in the group, then talks to the Cloudflare Realtime media server (SFU) for the group video; off until the secrets `CF_REALTIME_APP_ID` and `CF_REALTIME_APP_TOKEN` are set |
 | `supabase/functions/recording-cleanup` | Lesson recording (21 Dec): removes recording files from Storage when a recording is deleted or its keep days are over (database webhook on `recording_purge_queue`, header `x-dars-hook`) |
+| `supabase/functions/ai-assistant` | AI assistant for tutors (22 Dec): drafts a lesson plan, game, homework or explanation from what the tutor typed, names and contacts taken out, with DeepSeek or Gemini (setting `ai_assistant_provider`); off until `ai_assistant_enabled` is on, the tutor is chosen and the secret `DEEPSEEK_API_KEY` or `GEMINI_API_KEY` is set |
 | `tests/` | 56 automated checks of the whole flow (booking → payment → lesson → review → payout, live help, chat filter, permissions) |
 
 ### Business rules built in

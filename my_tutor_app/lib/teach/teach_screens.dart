@@ -14,6 +14,8 @@ import '../services/safe_picker.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart' show toast, EmptyState, Pill, MaxWidth;
+import 'ai_assistant.dart';
+import 'ai_assistant_screen.dart';
 import 'material_reader.dart';
 import 'teach_backend.dart';
 import 'teach_logic.dart';
@@ -83,6 +85,9 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
   bool _loading = true;
   String? _error;
 
+  /// Feature 8: the AI assistant, shown only when the server has it on for this tutor (demo: always).
+  AiAssistInfo _ai = const AiAssistInfo();
+
   @override
   void initState() {
     super.initState();
@@ -93,11 +98,15 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
     if (!_live(context)) {
       setState(() {
         _items = List.of(TeachDemo.items);
+        _ai = AiAssistInfo.demo;
         _loading = false;
       });
       return;
     }
     setState(() => _loading = true);
+    unawaited(Backend.I.aiAssistantInfo().then((i) {
+      if (mounted) setState(() => _ai = i);
+    }));
     try {
       final list = await Backend.I.myTeachItems();
       if (mounted) {
@@ -129,6 +138,10 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
       ),
     );
     if (saved == true && mounted) await _load();
+  }
+
+  Future<void> _openAi(String kind) async {
+    if (await openAiAssistant(context, info: _ai, kind: kind) && mounted) await _load();
   }
 
   Future<void> _menu(TeachItem it, String action) async {
@@ -211,6 +224,15 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
           backgroundColor: AppColors.surface,
           surfaceTintColor: AppColors.surface,
           title: Text(ar ? 'أدوات التدريس' : 'Teaching tools', style: const TextStyle(fontWeight: FontWeight.w800)),
+          actions: [
+            if (_ai.enabled)
+              IconButton(
+                key: const Key('ai-open'),
+                tooltip: ar ? 'مساعد الذكاء الاصطناعي' : 'AI assistant',
+                icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
+                onPressed: () => _openAi('quiz'),
+              ),
+          ],
           bottom: TabBar(isScrollable: true, tabs: [
             Tab(key: const Key('teach-tab-quiz'), text: ar ? 'ألعاب واختبارات' : 'Games & tests'),
             Tab(key: const Key('teach-tab-plan'), text: ar ? 'خطط الدروس' : 'Lesson plans'),
@@ -261,6 +283,19 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
         FilledButton.icon(key: Key('teach-new-$kind'), onPressed: () => _open(kind), icon: const Icon(Icons.add_rounded), label: Text(newText)),
+        if (_ai.enabled) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: Key('ai-start-$kind'),
+            onPressed: () => _openAi(kind == 'material' ? 'explain' : kind),
+            icon: const Icon(Icons.auto_awesome_rounded),
+            label: Text(switch (kind) {
+              'quiz' => ar ? 'اكتب لعبة بمساعد الذكاء الاصطناعي' : 'Draft a game with the AI assistant',
+              'plan' => ar ? 'اكتب خطة بمساعد الذكاء الاصطناعي' : 'Draft a plan with the AI assistant',
+              _ => ar ? 'شرح أو واجب بمساعد الذكاء الاصطناعي' : 'An explanation or homework with the AI assistant',
+            }),
+          ),
+        ],
         const SizedBox(height: 12),
         if (list.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 30), child: Text(emptyText, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.text2))),
         for (final it in list)
@@ -372,8 +407,8 @@ Future<bool> showShareDialog(BuildContext context, TeachItem it) async {
 
 // ───────────────────────────────────────────── shared form parts
 
-class _SubjectGradeFields extends StatelessWidget {
-  const _SubjectGradeFields({required this.subject, required this.grade, required this.onSubject, required this.onGrade});
+class SubjectGradeFields extends StatelessWidget {
+  const SubjectGradeFields({super.key, required this.subject, required this.grade, required this.onSubject, required this.onGrade});
   final String? subject;
   final int? grade;
   final ValueChanged<String?> onSubject;
@@ -438,23 +473,27 @@ Future<String?> _saveItem(BuildContext context, Map<String, dynamic> m) async {
 // ───────────────────────────────────────────── game / test editor (14.8, 14.11)
 
 class QuizEditorScreen extends StatefulWidget {
-  const QuizEditorScreen({super.key, this.item});
+  const QuizEditorScreen({super.key, this.item, this.draft});
   final TeachItem? item;
+
+  /// Feature 8: an AI draft, opened unsaved (saving makes a new game). Ignored when [item] is set.
+  final TeachItem? draft;
 
   @override
   State<QuizEditorScreen> createState() => _QuizEditorScreenState();
 }
 
 class _QuizEditorScreenState extends State<QuizEditorScreen> {
-  late final _title = TextEditingController(text: widget.item?.title ?? '');
-  late final _unit = TextEditingController(text: widget.item?.unit ?? '');
-  late final _time = TextEditingController(text: widget.item?.timeLimitMin?.toString() ?? '');
-  late String? _subject = (widget.item?.subjectId ?? '').isEmpty ? null : widget.item!.subjectId;
-  late int? _grade = widget.item?.grade;
-  late bool _level = widget.item?.levelTest ?? false;
-  late final List<QuizQuestion> _qs = widget.item?.questions ?? [];
+  late final TeachItem? _src = widget.item ?? widget.draft;
+  late final _title = TextEditingController(text: _src?.title ?? '');
+  late final _unit = TextEditingController(text: _src?.unit ?? '');
+  late final _time = TextEditingController(text: _src?.timeLimitMin?.toString() ?? '');
+  late String? _subject = (_src?.subjectId ?? '').isEmpty ? null : _src!.subjectId;
+  late int? _grade = _src?.grade;
+  late bool _level = _src?.levelTest ?? false;
+  late final List<QuizQuestion> _qs = _src?.questions ?? [];
   bool _saving = false;
-  bool _dirty = false;
+  late bool _dirty = widget.item == null && widget.draft != null;
 
   void _changed() => _dirty = true;
 
@@ -524,6 +563,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
         body: MaxWidth(
           max: 820,
           child: ListView(padding: const EdgeInsets.all(16), children: [
+            if (widget.item == null && widget.draft != null) AiDraftBanner(ar: ar),
             TextField(
               key: const Key('quiz-title'),
               controller: _title,
@@ -531,7 +571,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
               onChanged: (_) => _changed(),
               decoration: InputDecoration(labelText: ar ? 'العنوان' : 'Title'),
             ),
-            _SubjectGradeFields(
+            SubjectGradeFields(
               subject: _subject,
               grade: _grade,
               onSubject: (v) => setState(() {
@@ -861,18 +901,22 @@ class PlanStepsEditor extends StatelessWidget {
 }
 
 class PlanTemplateEditorScreen extends StatefulWidget {
-  const PlanTemplateEditorScreen({super.key, this.item});
+  const PlanTemplateEditorScreen({super.key, this.item, this.draft});
   final TeachItem? item;
+
+  /// Feature 8: an AI draft, opened unsaved (saving makes a new template). Ignored when [item] is set.
+  final TeachItem? draft;
 
   @override
   State<PlanTemplateEditorScreen> createState() => _PlanTemplateEditorScreenState();
 }
 
 class _PlanTemplateEditorScreenState extends State<PlanTemplateEditorScreen> {
-  late final _title = TextEditingController(text: widget.item?.title ?? '');
-  late String? _subject = (widget.item?.subjectId ?? '').isEmpty ? null : widget.item!.subjectId;
-  late int? _grade = widget.item?.grade;
-  late List<PlanStep> _steps = widget.item?.steps ?? [];
+  late final TeachItem? _src = widget.item ?? widget.draft;
+  late final _title = TextEditingController(text: _src?.title ?? '');
+  late String? _subject = (_src?.subjectId ?? '').isEmpty ? null : _src!.subjectId;
+  late int? _grade = _src?.grade;
+  late List<PlanStep> _steps = _src?.steps ?? [];
   bool _saving = false;
   int _gen = 0;
 
@@ -912,10 +956,11 @@ class _PlanTemplateEditorScreenState extends State<PlanTemplateEditorScreen> {
       body: MaxWidth(
         max: 820,
         child: ListView(padding: const EdgeInsets.all(16), children: [
+          if (widget.item == null && widget.draft != null) AiDraftBanner(ar: ar),
           TextField(key: const Key('plan-name'), controller: _title, maxLength: 120, decoration: InputDecoration(labelText: ar ? 'اسم القالب' : 'Template name')),
-          _SubjectGradeFields(subject: _subject, grade: _grade, onSubject: (v) => setState(() => _subject = v), onGrade: (v) => setState(() => _grade = v)),
+          SubjectGradeFields(subject: _subject, grade: _grade, onSubject: (v) => setState(() => _subject = v), onGrade: (v) => setState(() => _grade = v)),
           const SizedBox(height: 12),
-          if (widget.item == null) ...[
+          if (widget.item == null && widget.draft == null) ...[
             Text(ar ? 'ابدأ من قالب جاهز:' : 'Start from a ready plan:', style: const TextStyle(color: AppColors.text2)),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -936,6 +981,39 @@ class _PlanTemplateEditorScreenState extends State<PlanTemplateEditorScreen> {
       ),
     );
   }
+}
+
+/// Feature 8: on top of an editor opened with an AI draft.
+class AiDraftBanner extends StatelessWidget {
+  const AiDraftBanner({super.key, required this.ar, this.saveable = true});
+  final bool ar;
+
+  /// False for homework and explanations, which are copied, not saved.
+  final bool saveable;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const Key('ai-draft-banner'),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.auto_awesome_rounded, color: AppColors.accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              saveable
+                  ? (ar
+                      ? 'مسودة من المساعد، لم تُحفظ بعد. راجع كل سطر وصحّح ما يلزم، ثم اضغط حفظ.'
+                      : 'A draft from the assistant, not saved yet. Check every line and fix what is needed, then press Save.')
+                  : (ar
+                      ? 'مسودة من المساعد. راجع كل سطر وصحّح ما يلزم قبل أن تعطيها لأي طالب.'
+                      : 'A draft from the assistant. Check every line and fix what is needed before giving it to any student.'),
+              style: const TextStyle(height: 1.4),
+            ),
+          ),
+        ]),
+      );
 }
 
 // ───────────────────────────────────────────── materials (14.10)
@@ -1058,7 +1136,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
             onChanged: (v) => setState(() => _type = v ?? 'other'),
           ),
           const SizedBox(height: 12),
-          _SubjectGradeFields(subject: _subject, grade: _grade, onSubject: (v) => setState(() => _subject = v), onGrade: (v) => setState(() => _grade = v)),
+          SubjectGradeFields(subject: _subject, grade: _grade, onSubject: (v) => setState(() => _subject = v), onGrade: (v) => setState(() => _grade = v)),
           if ((_grade ?? 0) >= 10) ...[
             const SizedBox(height: 8),
             SegmentedButton<String>(
@@ -1302,7 +1380,7 @@ class _LibraryBrowserState extends State<LibraryBrowser> {
           },
         ),
         const SizedBox(height: 12),
-        _SubjectGradeFields(
+        SubjectGradeFields(
           subject: _subject,
           grade: _grade,
           onSubject: (v) {
@@ -1439,7 +1517,7 @@ class _LevelTestsScreenState extends State<LevelTestsScreen> {
               style: const TextStyle(color: AppColors.text2),
             ),
             const SizedBox(height: 12),
-            _SubjectGradeFields(
+            SubjectGradeFields(
               subject: _subject,
               grade: _grade,
               onSubject: (v) {

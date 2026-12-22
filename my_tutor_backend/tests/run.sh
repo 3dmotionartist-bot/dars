@@ -57,6 +57,7 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch20dec_a.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch20dec_b.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/group_lessons.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/lesson_recording.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/ai_assistant.sql"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000032_launch1c.sql" >/dev/null && echo "ok   launch fixes migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261214000033_batch6.sql" >/dev/null 2>&1 && echo "ok   batch 6 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261215000034_batch7.sql" >/dev/null 2>&1 && echo "ok   batch 7 migration runs twice without error"
@@ -103,6 +104,9 @@ echo "ok   group lessons migration runs twice without error"
 # 21 Dec: lesson recording migration runs twice without error
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261221000055_lesson_recording.sql" >/dev/null 2>&1 || { echo "FAIL: lesson recording migration does not run twice"; exit 1; }
 echo "ok   lesson recording migration runs twice without error"
+# 22 Dec: AI assistant migration runs twice without error
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261222000056_ai_assistant.sql" >/dev/null 2>&1 || { echo "FAIL: AI assistant migration does not run twice"; exit 1; }
+echo "ok   AI assistant migration runs twice without error"
 # Edge functions turn-credentials and push-notifications (fakes for Cloudflare / Firebase / Supabase; Node 22+)
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then
   node --experimental-strip-types --no-warnings "$HERE/tests/turn_credentials.test.mjs" \
@@ -117,6 +121,8 @@ if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versi
     || { echo "FAIL: group-call tests"; exit 1; }
   node --experimental-strip-types --no-warnings "$HERE/tests/recording_cleanup.test.mjs" \
     || { echo "FAIL: recording-cleanup tests"; exit 1; }
+  node --experimental-strip-types --no-warnings "$HERE/tests/ai_assistant.test.mjs" \
+    || { echo "FAIL: ai-assistant tests"; exit 1; }
   node "$HERE/tests/admin_dashboard.test.mjs" || { echo "FAIL: admin dashboard tests"; exit 1; }
   node "$HERE/tests/call_page.test.mjs" || { echo "FAIL: call page tests"; exit 1; }
   node "$HERE/tests/loadtest.test.mjs" || { echo "FAIL: load test script checks"; exit 1; }
