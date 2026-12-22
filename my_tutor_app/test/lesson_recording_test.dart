@@ -316,7 +316,8 @@ void main() {
     RoomRecorder make(FakeApi api, FakeVoice voice, {bool tutor = true, bool? mic = true}) {
       sent = [];
       queued = [];
-      uploads = RecordingUploads(persist: false, upload: (p, b) async => queued.add(p), read: (f) async => null, delete: (f) async {});
+      // the queue reads the test's clock too: on the real date, pieces stamped 21 Dec would be "older than a day" and dropped
+      uploads = RecordingUploads(persist: false, upload: (p, b) async => queued.add(p), read: (f) async => null, delete: (f) async {}, now: () => clock);
       return RoomRecorder(
         lessonId: 'lesson-1',
         iAmTutor: tutor,
