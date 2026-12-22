@@ -29,6 +29,7 @@ import 'notifications_screen.dart';
 import 'reminder_settings_screen.dart';
 import 'wallet_screen.dart';
 import 'weekly_report_screen.dart';
+import '../../recording/recordings_screen.dart';
 
 class AccountScreen extends StatelessWidget {
   final bool embedded;
@@ -131,6 +132,14 @@ class AccountScreen extends StatelessWidget {
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WeeklyReportsScreen())),
               ),
           ],
+          // Feature 7 (21 Dec): lesson recordings (board and voice): mine, or my children's
+          if (app.recordingOn)
+            MenuRow(
+              key: const Key('lesson-recordings'),
+              icon: Icons.play_circle_outline_rounded,
+              title: context.isAr ? 'تسجيلات الدروس' : 'Lesson recordings',
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RecordingsScreen())),
+            ),
           MenuRow(
             icon: Icons.notifications_none_rounded,
             title: context.tr('notifications'),

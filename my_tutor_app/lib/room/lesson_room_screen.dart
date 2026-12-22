@@ -40,6 +40,8 @@ import 'room_screen_share.dart';
 import 'room_state.dart';
 import 'room_video.dart';
 import '../workspace/workspace_backend.dart';
+import '../recording/recording_logic.dart' show recOps;
+import '../recording/room_recording.dart';
 import '../teach/room_teach.dart';
 import '../teach/teach_logic.dart' show PlanStep, QuizResult, TeachItem;
 import '../teach/teach_screens.dart' show pickTeachItem;
@@ -183,6 +185,9 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   Timer? _meterSave;
   String _meterSaved = '';
 
+  // lesson recording (feature 7, 21 Dec): board and voice, only in a real lesson
+  RoomRecorder? _rec;
+
   int get _now => DateTime.now().millisecondsSinceEpoch;
   String get _lessonId => lessonIdOfRoom(widget.room);
   bool get _leader => widget.iAmTutor;
@@ -264,6 +269,21 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         unawaited(_restoreSaved());
         _boardSave = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_saveBoard()));
         if (_meter != null) _meterSave = Timer.periodic(const Duration(seconds: 60), (_) => unawaited(_saveMeter()));
+        if (!widget.practice) {
+          final rec = RoomRecorder(
+            lessonId: _lessonId,
+            iAmTutor: widget.iAmTutor,
+            send: (ops) => _link.send(ops),
+            board: () => ([..._doc.snapshot(), ...(_leader ? _leaderView() : _view).snapshot(_now)], _currentPage),
+            streams: () => LiveCallScreen.streams(_callKey),
+            micOn: () => LiveCallScreen.micOn(_callKey),
+          );
+          rec.asked.addListener(() {
+            if (mounted && !_gone) unawaited(askStudentToAgree(context, rec));
+          });
+          _rec = rec;
+          unawaited(rec.init());
+        }
       }
       _chat = _app?.conversationForRoom(widget.room);
       if (mounted) setState(() {});
@@ -282,6 +302,12 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
   void _send(List<Map<String, dynamic>> ops) {
     _meter?.boardOps(ops, student: false); // my own new board items (only 'add' counts)
     _link.send(ops);
+    final rec = _rec;
+    if (rec != null && rec.recording) {
+      for (final op in ops) {
+        rec.onBoardOp(op);
+      }
+    }
   }
 
   // ───────────────────────────────────────────── participation meter (14.6)
@@ -311,6 +337,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
 
   void _onPeer(String peer, {required bool tutor}) {
     _oldPeerHint = false;
+    _rec?.peerJoined();
     // a viewer who arrives late (or reconnects) gets my screen again
     final s = _share.local;
     if (s != null) unawaited(_share.start(s));
@@ -321,6 +348,10 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     final now = _now;
     for (var op in ops) {
       final o = '${op['o']}';
+      if (recOps.contains(o)) {
+        _rec?.onOp(op); // lesson recording: started, stopped, asked to agree (feature 7)
+        continue;
+      }
       if (!acceptOp(o, fromTutor: fromTutor)) continue;
       switch (o) {
         case 'react':
@@ -361,6 +392,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
         case 'tab' || 'bpage' || 'file' || 'timer' || 'yt' || 'share' || 'game':
           if (_leader) continue; // the tutor's own app decides these
           _view.apply(op, now);
+          _rec?.onBoardOp(op);
           _tab = _view.tab;
           _boardPage = _doc.hasPage(_view.boardPage) ? _view.boardPage : _boardPage;
           if (o == 'file') {
@@ -380,6 +412,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
             if (safe != t) op = {...op, 'it': {...(op['it'] as Map), 't': safe}};
           }
           _doc.apply(op);
+          _rec?.onBoardOp(op);
           if (!_doc.hasPage(_boardPage)) _boardPage = _doc.pages.first.id;
       }
     }
@@ -1011,6 +1044,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     _notesSave?.cancel();
     _boardSave?.cancel();
     _meterSave?.cancel();
+    unawaited(_rec?.close());
     if (_live && _lessonId.isNotEmpty) {
       unawaited(_saveNotes());
       unawaited(_saveBoard());
@@ -1261,6 +1295,8 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
               label: Text(t.isSet ? timerText(t.leftAt(_now)) : (ar ? 'مؤقّت' : 'Timer')),
               onPressed: _leader ? _timerSheet : null,
             ),
+          // feature 7 (21 Dec): lesson recording; both sides see when it is on
+          if (_rec != null) RecordChip(rec: _rec!, onTap: () => showRecordingSheet(context, _rec!)),
           PopupMenuButton<String>(
             key: const Key('room-react'),
             tooltip: ar ? 'تفاعل' : 'React',

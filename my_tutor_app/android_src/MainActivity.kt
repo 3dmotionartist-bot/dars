@@ -363,6 +363,21 @@ class MainActivity : FlutterActivity() {
                         pendingLink = null
                         result.success(l)
                     }
+                    // Feature 7 (21 Dec): lesson recording, the call's own sound (LessonRecorder.kt)
+                    "lrecStart" -> result.success(
+                        LessonRecorder.start(call.argument<String>("kind") ?: "", call.argument<String>("path") ?: "")
+                    )
+                    "lrecStop" -> {
+                        val kind = call.argument<String>("kind") ?: ""
+                        Thread {
+                            val r = try { LessonRecorder.stop(kind) } catch (e: Exception) { null }
+                            Handler(Looper.getMainLooper()).post { result.success(r) }
+                        }.start()
+                    }
+                    "lrecMute" -> {
+                        LessonRecorder.micMuted = call.argument<Boolean>("muted") ?: false
+                        result.success(true)
+                    }
                     "recStart" -> result.success(startRecording())
                     "recStop" -> result.success(stopRecording())
                     "recCancel" -> {

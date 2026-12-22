@@ -112,6 +112,22 @@ class LiveCallScreen extends StatefulWidget {
     return null;
   }
 
+  /// Feature 7 (21 Dec): the call's own sound for a lesson recording (the web records these streams):
+  /// (my stream, the other person's stream). Nulls when there is no call yet.
+  static (MediaStream?, MediaStream?) streams(GlobalKey key) {
+    final st = key.currentState;
+    if (st is _LiveCallScreenState) return (st._stream, st._remote.srcObject);
+    return (null, null);
+  }
+
+  /// Feature 7 (21 Dec): whether my microphone is on in the call (null: no call). A recording keeps silence while
+  /// it is off.
+  static bool? micOn(GlobalKey key) {
+    final st = key.currentState;
+    if (st is _LiveCallScreenState) return st._micOn;
+    return null;
+  }
+
   /// 20 Dec (9): the lesson room's data-saver switch, applied to the call that is on now.
   static void setDataSaver(GlobalKey key, DataSaverMode m) {
     final st = key.currentState;

@@ -75,6 +75,8 @@ import '../workspace/workspace_backend.dart';
 import '../workspace/workspace_logic.dart' show Homework;
 import '../workspace/workspace_screen.dart' show WorkspaceScreen, WorkspaceMode;
 import '../group/group_backend.dart';
+import '../recording/recording_backend.dart';
+import '../recording/upload_queue.dart';
 import '../group/group_logic.dart' show oneAlarmPerGroup;
 import '../group/group_screens.dart' show GroupRoomScreen;
 
@@ -718,6 +720,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(loadAgeChanges()); // Batch 3 (3.3)
       if (role != UserRole.tutor) unawaited(loadInvite()); // Feature 4 (20 Dec)
       unawaited(loadGroupLessonsOn()); // Feature 6 (21 Dec)
+      unawaited(loadRecordingOn()); // Feature 7 (21 Dec)
       await _loadPart('lessons', _loadLessons);
       if (_lastLoadError != null) {
         final e = _lastLoadError!;
@@ -4350,6 +4353,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // ---- Feature 6 (21 Dec 2026): group lessons ----
   /// Admin → Settings → Group lessons (off until the minimum app build has them).
   bool groupLessonsOn = false;
+
+  // ---- Feature 7 (21 Dec 2026): lesson recording (board and voice) ----
+  /// Admin's switch; the "Lesson recordings" row shows only while it is on.
+  bool recordingOn = false;
+
+  Future<void> loadRecordingOn() async {
+    if (!live || _b.uid == null) return;
+    // pieces of a recording left from before (the app closed before they went up)
+    unawaited(RecordingUploads.I.resume());
+    try {
+      final on = await _b.recordingEnabled();
+      if (on != recordingOn) {
+        recordingOn = on;
+        notifyListeners();
+      }
+    } catch (_) {/* offline: keep what we had */}
+  }
 
   Future<void> loadGroupLessonsOn() async {
     if (!live || _b.uid == null) return;

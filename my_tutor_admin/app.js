@@ -65,7 +65,9 @@
       inv_lesson: "الدرس", inv_same_phone: "حسابات أخرى على نفس الهاتف", inv_off: "رمز الدعوة متوقف الآن (الإعدادات ← رمز الدعوة).",
       groups: "الدروس الجماعية", gr_off: "الدروس الجماعية متوقفة الآن (الإعدادات ← الدروس الجماعية).", gr_seats: "المقاعد", gr_paid: "مدفوع", gr_min: "الحد الأدنى", gr_price: "السعر لكل طالب", gr_check: "موعد التحقق",
       gr_open: "مفتوح", gr_confirmed: "قائم", gr_cancelled: "ملغى", gr_done: "انتهى", gr_cancel: "إلغاء الدرس الجماعي", gr_cancel_info: "يُلغى الدرس لكل الطلاب ويعود المبلغ كاملاً إلى رصيد كل طالب في درس.", gr_chat: "المحادثة", gr_no_msgs: "لا رسائل",
+      recordings: "تسجيلات الدروس", rec_off: "تسجيل الدروس متوقف الآن (الإعدادات ← تسجيل الدروس).", rec_note: "لوح وصوت فقط، بلا فيديو. فريق درس يرى القائمة ويحذف، ولا يمكنه تشغيل التسجيل.", rec_minutes: "المدة", rec_size: "الحجم", rec_pieces: "الأجزاء", rec_expires: "يُحذف في", rec_recording: "يُسجَّل الآن", rec_ready: "جاهز", rec_deleted: "محذوف", rec_expired: "انتهت مدته", rec_delete: "حذف التسجيل", rec_delete_info: "يُحذف التسجيل فوراً ولا يمكن لأحد تشغيله بعد ذلك. تُزال ملفاته من التخزين.", rec_waiting: "ملفات تنتظر الإزالة", rec_total: "الحجم الكلي المحفوظ", rec_delete_note: "ملاحظة (اختياري)",
       s_group_on: "الدروس الجماعية", s_group_on_h: "يُطلق المعلّم درساً لعدة طلاب. يبدأ متوقفاً. ارفع «أقل نسخة مسموحة» إلى أول نسخة فيها الدروس الجماعية قبل التشغيل.", s_group_min: "أقل عدد طلاب", s_group_min_h: "إن قلّ الطلاب المدفوعون عن هذا العدد عند موعد التحقق يُلغى الدرس ويُعاد المبلغ للجميع.", s_group_max: "أكثر عدد طلاب", s_group_max_h: "أكبر عدد مقاعد يختاره المعلّم للدرس الجماعي (6 أو أقل في البداية).", s_group_cut: "موعد التحقق (ساعات قبل البداية)", s_group_cut_h: "قبل البداية بهذه الساعات يُقرر النظام: الدرس قائم أو يُلغى.",
+      s_rec_on: "تسجيل الدروس", s_rec_on_h: "لوح وصوت فقط. يوافق المعلّم والطالب في كل درس، ووليّ الأمر لمن عمره 13-17. يبدأ متوقفاً. شغّله بعد نشر دالة recording-cleanup وربطها.", s_rec_keep: "أيام حفظ التسجيل", s_rec_keep_h: "بعدها لا يمكن تشغيل التسجيل وتُزال ملفاته.", s_rec_max: "أطول تسجيل (دقائق)", s_rec_max_h: "يتوقف التسجيل وحده بعد هذه المدة.",
       inv_waiting: "بانتظار الدرس الأول", inv_discounted: "خصم على درس", inv_rewarded: "تمت المكافأة", inv_no_reward: "بلا مكافأة", inv_reversed: "أُعيدت المكافأة", inv_no_discount: "بلا خصم",
       flag_inviter_phone: "هاتف الداعي نفسه", flag_second_account: "حساب ثانٍ على نفس الهاتف", flag_no_phone_id: "بلا رقم جهاز", flag_shared_phone: "هاتف مشترك",
       flag_shared_receipt: "إيصال مشترك", flag_monthly_cap: "تجاوز الحد الشهري", flag_not_paid: "غير مدفوع", flag_inviter_inactive: "حساب الداعي غير نشط", flag_cancelled_late: "أُلغي متأخراً",
@@ -171,7 +173,9 @@
       inv_lesson: "Lesson", inv_same_phone: "other accounts on the same phone", inv_off: "The invite code is switched off now (Settings → Invite code).",
       groups: "Group lessons", gr_off: "Group lessons are switched off now (Settings → Group lessons).", gr_seats: "Seats", gr_paid: "paid", gr_min: "Minimum", gr_price: "Price per student", gr_check: "Check time",
       gr_open: "Open", gr_confirmed: "Going ahead", gr_cancelled: "Cancelled", gr_done: "Done", gr_cancel: "Cancel group lesson", gr_cancel_info: "The lesson is cancelled for every student and each gets the full amount back in their Dars balance.", gr_chat: "Chat", gr_no_msgs: "No messages",
+      recordings: "Lesson recordings", rec_off: "Lesson recording is switched off now (Settings → Lesson recording).", rec_note: "Board and voice only, no video. The Dars team sees the list and can delete, but can't play a recording.", rec_minutes: "Length", rec_size: "Size", rec_pieces: "Pieces", rec_expires: "Deleted on", rec_recording: "Recording now", rec_ready: "Ready", rec_deleted: "Deleted", rec_expired: "Expired", rec_delete: "Delete recording", rec_delete_info: "The recording is deleted at once and nobody can play it after that. Its files are removed from storage.", rec_waiting: "files waiting to be removed", rec_total: "Total size kept", rec_delete_note: "Note (optional)",
       s_group_on: "Group lessons", s_group_on_h: "A tutor publishes one lesson for several students. Starts off. Raise the minimum app build to the first build with group lessons before switching on.", s_group_min: "Fewest students", s_group_min_h: "With fewer paid students at the check time, the lesson is cancelled and everyone is refunded.", s_group_max: "Most students", s_group_max_h: "The most seats a tutor can choose for a group lesson (6 or fewer to start).", s_group_cut: "Check time (hours before the start)", s_group_cut_h: "This many hours before the start, Dars decides: the lesson goes ahead or is cancelled.",
+      s_rec_on: "Lesson recording", s_rec_on_h: "Board and voice only. Tutor and student agree in each lesson, and the parent for ages 13-17. Starts off. Switch on after the recording-cleanup function is deployed and connected.", s_rec_keep: "Days a recording is kept", s_rec_keep_h: "After that it can't be played and its files are removed.", s_rec_max: "Longest recording (minutes)", s_rec_max_h: "A recording stops by itself after this long.",
       inv_waiting: "Waiting for the first lesson", inv_discounted: "Discount on a lesson", inv_rewarded: "Rewarded", inv_no_reward: "No reward", inv_reversed: "Reward taken back", inv_no_discount: "No discount",
       flag_inviter_phone: "Inviter's own phone", flag_second_account: "Second account on one phone", flag_no_phone_id: "No phone id", flag_shared_phone: "Shared phone",
       flag_shared_receipt: "Shared receipt", flag_monthly_cap: "Monthly cap reached", flag_not_paid: "Not paid", flag_inviter_inactive: "Inviter not active", flag_cancelled_late: "Cancelled late",
@@ -228,7 +232,7 @@
     get(k) { try { return localStorage.getItem("dars-admin-" + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("dars-admin-" + k, v); } catch (e) { /* ignore */ } },
   };
-  const PAGES = ["today", "problems", "export", "overview", "tutors", "students", "lessons", "groups", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "catalog", "config"];
+  const PAGES = ["today", "problems", "export", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "catalog", "config"];
   const S = {
     lang: store.get("lang") || "ar", page: "today", mode: "demo", user: null, ready: false,
     data: {}, err: {}, tab: {}, q: {}, drawer: null, dialog: null, toast: null, navOpen: false, busy: false,
@@ -294,6 +298,7 @@
       reports: '<path d="M5 21V4h11l-1.5 4L16 12H5"/>',
       leads: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
       groups: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="5" r="2.5"/><path d="M2 20c.6-3 3-5 6-5s5.4 2 6 5M10 20c.6-3 3-5 6-5s5.4 2 6 5"/>',
+      recordings: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
       invites: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6-.5 6-3S14 4 12 8z"/>',
       library: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16 5l3.5-1 3 15.5-3.5 1z"/>',
       catalog: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19a2 2 0 012-2h13"/>',
@@ -392,6 +397,7 @@
         return wait();
       },
       async cancelGroup(id) { const g = find("groups", id); g.status = "cancelled"; return wait(); },
+      async deleteRecording(id) { const r = find("recordings", id); r.status = "deleted"; return wait(); },
       async groupMessages() { return wait([]); },
       async releaseLesson(id, note) {
         find("lessons", id).status = "delivered";
@@ -474,6 +480,7 @@
       packages: () => sb.rpc("admin_packages", {}), // Build 83 (3a)
       invites: () => sb.rpc("admin_invite_redemptions", {}), // Feature 4 (20 Dec)
       groups: () => sb.rpc("admin_group_lessons", {}), // Feature 6 (21 Dec)
+      recordings: () => sb.rpc("admin_lesson_recordings", {}), // Feature 7 (21 Dec)
     };
     return {
       async load(name) {
@@ -538,6 +545,7 @@
       setPassword: (id, password) => rpc("admin_set_user_password", { p_user: id, p_password: password }),
       refundLesson: (id, note) => rpc("admin_refund_lesson", { p_lesson: id, p_note: note || null }),
       cancelGroup: (id, note) => rpc("admin_cancel_group_lesson", { p_group: id, p_note: note || null }), // Feature 6 (21 Dec)
+      deleteRecording: (id, note) => rpc("admin_delete_lesson_recording", { p_recording: id, p_note: note || null }), // Feature 7 (21 Dec)
       groupMessages: (id) => rpc("admin_group_messages", { p_group: id }),
       // Build 83: the lesson number and the amount that goes back, for the refund box (null before the database step)
       refundPreview: (id) => rpc("admin_lesson_refund_preview", { p_lesson: id }).catch(() => null),
@@ -592,7 +600,7 @@
     today: ["today", "subjects"], problems: ["problems"], export: [], overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings", "packages"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
     library: ["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"],
-    leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], groups: ["groups", "settings", "subjects", "levels"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
+    leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], groups: ["groups", "settings", "subjects", "levels"], recordings: ["recordings", "settings"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
   // Batch 3-fix (E.7): requests other people send while the dashboard is open (year-of-birth changes, account
@@ -1151,6 +1159,36 @@
         </tr>`))}</section>`;
   }
 
+  // Feature 7 (21 Dec): lesson recordings — the list and delete. The Dars team can't play a recording.
+  const REC_TONE = { recording: "bad", ready: "good", deleted: "", expired: "" };
+  function pageRecordings() {
+    const rows = S.data.recordings || [];
+    const keys = ["recording", "ready", "deleted", "expired"];
+    const tab = S.tab.recordings ?? "all", q = S.q.recordings || "";
+    const list = rows.filter((r) => (tab === "all" || r.status === tab) && match(r, q, ["tutor_name", "student_name", "lesson_number"]));
+    const on = (S.data.settings || {}).recording_enabled;
+    const mb = (b) => (Number(b || 0) / 1048576).toFixed(1) + " MB";
+    const kept = rows.filter((r) => r.status === "ready" || r.status === "recording").reduce((a, r) => a + Number(r.bytes || 0), 0);
+    const waiting = rows.reduce((a, r) => a + Number(r.waiting_files || 0), 0);
+    const tabs = `<div class="tabs" role="tablist">${["all", ...keys].map((k) => `<button class="tab ${tab === k ? "on" : ""}" role="tab" data-act="tab" data-key="recordings" data-val="${k}">${esc(k === "all" ? t("all") : t("rec_" + k))}<span class="n num">${k === "all" ? rows.length : rows.filter((r) => r.status === k).length}</span></button>`).join("")}</div>`;
+    return `${on === true || on === "true" ? "" : `<div class="panel"><div class="panel-body muted">${esc(t("rec_off"))}</div></div>`}
+      <div class="panel"><div class="panel-body small muted">${esc(t("rec_note"))} ${esc(t("rec_total"))}: <b class="num">${mb(kept)}</b>${waiting ? ` · <b class="num">${waiting}</b> ${esc(t("rec_waiting"))}` : ""}</div></div>
+      <section class="panel"><div class="panel-head">${tabs}<span style="flex:1"></span>${searchBox("recordings")}</div>
+      ${S.err.recordings ? loadErr("recordings") : table([{ label: "#" }, { label: t("time") }, { label: t("tutor") }, { label: t("student"), cls: "hide-sm" }, { label: t("rec_minutes") }, { label: t("rec_size"), cls: "hide-sm" }, { label: t("rec_pieces"), cls: "hide-sm" }, { label: t("rec_expires"), cls: "hide-sm" }, { label: t("status") }, { label: "" }],
+        list.map((r) => `<tr>
+          <td class="num">${r.lesson_number ? "#" + esc(r.lesson_number) : "—"}</td>
+          <td>${fmtDateTime(r.started_at)}</td>
+          <td>${esc(r.tutor_name || "—")}</td>
+          <td class="hide-sm">${esc(r.student_name || "—")}</td>
+          <td class="num">${Math.round(Number(r.duration_s || 0) / 60)} min</td>
+          <td class="hide-sm num">${mb(r.bytes)}</td>
+          <td class="hide-sm num">${esc(r.pieces)}</td>
+          <td class="hide-sm">${r.expires_at && (r.status === "ready" || r.status === "recording") ? fmtDateTime(r.expires_at) : "—"}</td>
+          <td><span class="pill ${REC_TONE[r.status] || ""}">${esc(t("rec_" + r.status))}</span></td>
+          <td class="actions">${r.status === "ready" || r.status === "recording" ? `<button class="btn bad" data-act="recording-delete" data-id="${esc(r.id)}">${t("rec_delete")}</button>` : ""}</td>
+        </tr>`))}</section>`;
+  }
+
   function pageCatalog() {
     const subs = S.data.subjects || [], lv = S.data.levels || [];
     return `<section class="panel"><div class="panel-head"><h2>${t("subjects")}</h2></div>
@@ -1184,6 +1222,8 @@
     // Feature 6 (21 Dec): group lessons (off until the minimum app build has them)
     ["group_lessons_enabled", "s_group_on", "bool", "s_group_on_h"], ["group_min_students", "s_group_min", "int", "s_group_min_h"],
     ["group_max_students", "s_group_max", "int", "s_group_max_h"], ["group_cutoff_hours", "s_group_cut", "int", "s_group_cut_h"],
+    // Feature 7 (21 Dec): lesson recording, board and voice (off until the cleanup function is deployed)
+    ["recording_enabled", "s_rec_on", "bool", "s_rec_on_h"], ["recording_keep_days", "s_rec_keep", "int", "s_rec_keep_h"], ["recording_max_minutes", "s_rec_max", "int", "s_rec_max_h"],
     ["support_whatsapp", "s_support", "text"], ["first_hour_guarantee", "s_guarantee", "bool"],
     ["turn_urls", "s_turn_urls", "text"], ["turn_username", "s_turn_user", "text"], ["turn_credential", "s_turn_pass", "secret"],
     ["top_up_min", "s_top_up_min", "num"], ["top_up_max", "s_top_up_max", "num"],
@@ -1445,7 +1485,7 @@
     render();
   }
 
-  const RENDER = { today: pageToday, problems: pageProblems, export: pageExport, alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, groups: pageGroups, catalog: pageCatalog, config: pageConfig };
+  const RENDER = { today: pageToday, problems: pageProblems, export: pageExport, alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, groups: pageGroups, recordings: pageRecordings, catalog: pageCatalog, config: pageConfig };
 
   // ------------------------------------------------------------------ shell
   function navCounts() {
@@ -1455,7 +1495,7 @@
   function shell() {
     const c = navCounts();
     const item = (p) => `<button class="nav-item ${S.page === p ? "on" : ""}" data-act="nav" data-page="${p}">${icon(p)}<span>${t(p)}</span>${c[p] ? `<span class="count num">${c[p]}</span>` : ""}</button>`;
-    const groups = [["g_ops", ["today", "overview", "tutors", "students", "lessons", "groups", "live", "problems"]], ["g_money", ["payments", "payouts", "export"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites"]], ["g_setup", ["catalog", "config"]]];
+    const groups = [["g_ops", ["today", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "problems"]], ["g_money", ["payments", "payouts", "export"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites"]], ["g_setup", ["catalog", "config"]]];
     const body = S.busy && !hasData() ? `<div class="empty">…</div>` : pageErrors() + RENDER[S.page]();
     return `<div class="shell">
       <aside class="side ${S.navOpen ? "open" : ""}" aria-label="${esc(t("menu"))}">
@@ -1636,6 +1676,14 @@
         const info = `<p style="font-size:1.15em"><b>#${esc(r.number)}</b> · ${esc(r.tutor_name || "—")} · ${fmtDateTime(r.starts_at)}</p>`
           + `<p>${esc(t("gr_seats"))}: <b class="num">${esc(r.seats_taken)}</b> (${esc(r.seats_paid)} ${esc(t("gr_paid"))})</p><p class="small muted">${esc(t("gr_cancel_info"))}</p>`;
         ask({ title: t("gr_cancel"), info, label: t("refund_note"), confirm: t("gr_cancel"), danger: true, run: (v) => act(() => api.cancelGroup(id, v), ["groups", "lessons", "payments"]) });
+        break;
+      }
+      case "recording-delete": {
+        // Feature 7 (21 Dec): delete a lesson recording at once (its files are queued for removal)
+        const r = (S.data.recordings || []).find((x) => x.id === id);
+        if (!r) break;
+        const info = `<p style="font-size:1.15em"><b>${r.lesson_number ? "#" + esc(r.lesson_number) : ""}</b> · ${esc(r.tutor_name || "—")} · ${esc(r.student_name || "—")} · ${fmtDateTime(r.started_at)}</p><p class="small muted">${esc(t("rec_delete_info"))}</p>`;
+        ask({ title: t("rec_delete"), info, label: t("rec_delete_note"), confirm: t("rec_delete"), danger: true, run: (v) => act(() => api.deleteRecording(id, v), ["recordings"]) });
         break;
       }
       case "group-chat": {
