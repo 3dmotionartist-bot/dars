@@ -77,6 +77,8 @@ import '../workspace/workspace_screen.dart' show WorkspaceScreen, WorkspaceMode;
 import '../group/group_backend.dart';
 import '../recording/recording_backend.dart';
 import '../recording/upload_queue.dart';
+import '../premium/premium_backend.dart';
+import '../premium/premium_logic.dart';
 import '../group/group_logic.dart' show oneAlarmPerGroup;
 import '../group/group_screens.dart' show GroupRoomScreen;
 
@@ -721,6 +723,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (role != UserRole.tutor) unawaited(loadInvite()); // Feature 4 (20 Dec)
       unawaited(loadGroupLessonsOn()); // Feature 6 (21 Dec)
       unawaited(loadRecordingOn()); // Feature 7 (21 Dec)
+      unawaited(loadPremium()); // Feature 9 (22 Dec)
       await _loadPart('lessons', _loadLessons);
       if (_lastLoadError != null) {
         final e = _lastLoadError!;
@@ -4366,6 +4369,24 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       final on = await _b.recordingEnabled();
       if (on != recordingOn) {
         recordingOn = on;
+        notifyListeners();
+      }
+    } catch (_) {/* offline: keep what we had */}
+  }
+
+  // ---- Feature 9 (22 Dec 2026): the premium tutor plan ----
+  /// Admin's whole-plan switch; the tutor's "Premium plan" row shows only while it is on.
+  bool premiumOn = false;
+
+  /// The switch, and who has the «مميز» badge (PremiumBadges, read by the tutor card and profile).
+  Future<void> loadPremium() async {
+    if (!live || _b.uid == null) return;
+    try {
+      final on = await _b.premiumEnabled();
+      final ids = on ? await _b.premiumTutorIds() : const <String>[];
+      final changed = PremiumBadges.set(ids);
+      if (on != premiumOn || changed) {
+        premiumOn = on;
         notifyListeners();
       }
     } catch (_) {/* offline: keep what we had */}

@@ -255,4 +255,22 @@ ok(["s_aia_on", "s_aia_budget", "ai_note", "ai_off", "aiassist"].every((k) => (a
   "…every AI assistant word in Arabic and English");
 ok(!/draft|prompt|topic/i.test(app.slice(app.indexOf("function pageAiAssist"), app.indexOf("// ------------------------------------------------------------------ safety"))),
   "…the page shows no text a tutor typed and no draft");
+// Feature 9 (22 Dec): the premium tutor plan
+ok(/premium: \(\) => sb\.rpc\("admin_premium_list", \{\}\)/.test(app) && /premium: pagePremium/.test(app) && /\["g_money", \["payments", "payouts", "premium", "export"\]\]/.test(app),
+  "Feature 9: Premium plan page in the money menu, loaded from admin_premium_list");
+ok(/\["premium_enabled", "s_pr_on", "bool", "s_pr_on_h"\]/.test(app) && /\["premium_search_lift_enabled", "s_pr_lift", "bool", "s_pr_lift_h"\]/.test(app)
+  && /\["premium_wallet_charges_enabled", "s_pr_charges", "bool", "s_pr_charges_h"\]/.test(app),
+  "…Settings: three separate switches (whole plan, search lift, wallet charges)");
+ok(/\["premium_price_usd", "s_pr_price", "num", "s_pr_price_h"\]/.test(app) && /\["premium_commission_rate", "s_pr_comm", "pct", "s_pr_comm_h"\]/.test(app)
+  && /\["premium_lift_points", "s_pr_points", "num", "s_pr_points_h"\]/.test(app) && /\["premium_item_limit", "s_pr_items", "int", "s_pr_items_h"\]/.test(app),
+  "…Settings: price, period, grace, lift strength and rules, items, AI extras, commission");
+ok(/premiumGrant: \(tutor, days\) => rpc\("admin_premium_grant", \{ p_tutor: tutor, p_days: days \}\)/.test(app)
+  && /premiumRefund: \(charge, note, end\) => rpc\("admin_premium_refund", \{ p_charge: Number\(charge\), p_note: note \|\| null, p_end_plan: !!end \}\)/.test(app)
+  && /premiumEnd: \(tutor\) => rpc\("admin_premium_end", \{ p_tutor: tutor \}\)/.test(app),
+  "…give days, refund a charge (optionally ending the plan) and end a plan call the server");
+ok(/case "premium-refund"/.test(app) && /alt: \{ label: t\("pr_refund_end"\)/.test(app) && /case "premium-end"/.test(app) && /danger: true, run: \(\) => act\(\(\) => api\.premiumEnd\(id\)/.test(app),
+  "…refund and end ask first; ending is marked as a danger");
+ok(/c\.refunded_at\s*\? `<span class="pill">\$\{esc\(t\("pr_refunded"\)\)\}<\/span>`/.test(app), "…a refunded charge shows Refunded and has no second Refund button");
+ok(["premium", "pr_off", "pr_note", "pr_refund_info", "pr_end_info", "pr_grant_info", "s_pr_on", "s_pr_lift", "s_pr_charges", "s_pr_comm_h"].every((k) => (app.match(new RegExp(`\\b${k}: "`, "g")) || []).length === 2),
+  "…every premium plan word in Arabic and English");
 console.log(`${n} dashboard checks passed`);

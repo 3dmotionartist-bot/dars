@@ -30,6 +30,7 @@ import 'reminder_settings_screen.dart';
 import 'wallet_screen.dart';
 import 'weekly_report_screen.dart';
 import '../../recording/recordings_screen.dart';
+import '../../premium/premium_screen.dart';
 
 class AccountScreen extends StatelessWidget {
   final bool embedded;
@@ -86,6 +87,14 @@ class AccountScreen extends StatelessWidget {
             ),
             MenuRow(icon: Icons.schedule_rounded, title: context.tr('my_availability'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorSettingsScreen()))),
             MenuRow(icon: Icons.card_giftcard_rounded, title: context.tr('my_packages'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorSettingsScreen(initialTab: 1)))),
+            // Feature 9 (22 Dec): the premium plan (only while Admin has it switched on)
+            if (app.premiumOn)
+              MenuRow(
+                key: const Key('premium-plan'),
+                icon: Icons.workspace_premium_rounded,
+                title: context.isAr ? 'الاشتراك المميز' : 'Premium plan',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PremiumPlanScreen())),
+              ),
           ] else ...[
             MenuRow(icon: Icons.edit_note_rounded, title: context.tr('edit_profile'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()))),
             MenuRow(icon: Icons.receipt_long_rounded, title: context.tr('wallet'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),

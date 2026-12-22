@@ -29,7 +29,8 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final canTopUp = app.role != UserRole.tutor;
+    // Feature 9 (22 Dec): a tutor may top up by receipt too while the premium plan is on (to pay for it)
+    final canTopUp = app.role != UserRole.tutor || app.premiumOn;
     return Scaffold(
       appBar: AppBar(backgroundColor: AppColors.surface, surfaceTintColor: AppColors.surface, title: Text(context.tr('wallet'), style: const TextStyle(fontWeight: FontWeight.w800))),
       body: MaxWidth(
