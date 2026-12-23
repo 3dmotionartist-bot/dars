@@ -508,7 +508,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         case RTCPeerConnectionState.RTCPeerConnectionStateDisconnected:
           if (_pc != pc) break;
           if (_phase == _Phase.connected) {
-            _reconnects.start('ice', DateTime.now());
+            _reconnects.start('ice', DateTime.now(), viaRelay: _diag.selected.contains('relay'));
             _set(_Phase.reconnecting);
           }
           // Still down after 5 s: rebuild instead of waiting for "failed" (which can take half a minute).
@@ -908,6 +908,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         if (_hasRelay && !_diag.relayGathered && !_iceRefreshed) {
           _iceRefreshed = true;
           _relayWarn = true; // "the call relay is not answering — trying again"
+          if (_everConnected) _reconnects.start('relay', DateTime.now()); // T.5: the relay (TURN) did not answer
           try {
             final fresh = await Backend.I.iceServers();
             if (fresh.isNotEmpty) {
@@ -1511,6 +1512,12 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   /// whose new camera sender starts without a limit. One watcher timer for the whole call.
   void _startCameraCap() {
     if (!_sharing) _applyQuality(null);
+    // X.16: the shrink follows the camera's real size as soon as it is known (and after a camera switch)
+    _local.onResize = () {
+      if (!_sharing && _phase == _Phase.connected && (DataSaver.downScale(_local.videoWidth, _local.videoHeight, _capHeight) - _sentScale).abs() > 0.01) {
+        unawaited(_applyQuality(null));
+      }
+    };
     _camTimer ??= Timer.periodic(const Duration(seconds: 4), (_) => _checkCamera());
   }
 

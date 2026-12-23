@@ -627,7 +627,9 @@
   };
   // Batch 3-fix (E.7): requests other people send while the dashboard is open (year-of-birth changes, account
   // deletions) are loaded again every time their page is opened, and when the dashboard tab comes back to the front.
-  const FRESH = ["agechanges", "deletions"];
+  // Test round 1 (Z.11, 23 Dec): a recording that started or ended while the dashboard was open needed Refresh:
+  // the recordings list loads again each time its page opens too.
+  const FRESH = ["agechanges", "deletions", "recordings"];
   async function loadPage(force, fresh, quiet) {
     const need = NEEDS[S.page] || [];
     const missing = need.filter((n) => force || S.data[n] === undefined || (fresh && FRESH.includes(n)));
@@ -1696,6 +1698,9 @@
     else if ((NEEDS[S.page] || []).some((n) => FRESH.includes(n))) loadPage(false, true);
   });
   setInterval(() => { if (document.visibilityState === "visible" && idle()) loadPage(true, false, true); }, AUTO_REFRESH_MS);
+  // Z.11: on the recordings page the list follows faster (every 15 s), so "Recording now" and "Ready" show on time.
+  const RECORDINGS_REFRESH_MS = 15000;
+  setInterval(() => { if (S.page === "recordings" && document.visibilityState === "visible" && idle()) loadPage(true, false, true); }, RECORDINGS_REFRESH_MS);
 
   // 20 Dec (11): keep the month picked on the Export page across redraws
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "export-month") S.exportMonth = e.target.value; });

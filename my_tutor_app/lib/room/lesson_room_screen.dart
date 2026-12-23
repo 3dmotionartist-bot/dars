@@ -1274,7 +1274,16 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
     return Container(
       color: const Color(0xFF111A2B),
       padding: EdgeInsetsDirectional.only(start: 6, end: wide ? 6 : 128, top: 4, bottom: 4),
-      child: SingleChildScrollView(
+      // Test round 1 (Z.7, 23 Dec): the recording chip sat in the middle of the scrolling bar and was cut in half
+      // on the tablet. It is pinned at the start now, outside the scrolling part, so «Recording» always shows whole.
+      child: Row(children: [
+        if (_rec != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 4),
+            child: RecordChip(key: const Key('room-record-pinned'), rec: _rec!, onTap: () => showRecordingSheet(context, _rec!)),
+          ),
+        Expanded(
+          child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(children: [
           for (final x in tabs)
@@ -1295,8 +1304,6 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
               label: Text(t.isSet ? timerText(t.leftAt(_now)) : (ar ? 'مؤقّت' : 'Timer')),
               onPressed: _leader ? _timerSheet : null,
             ),
-          // feature 7 (21 Dec): lesson recording; both sides see when it is on
-          if (_rec != null) RecordChip(rec: _rec!, onTap: () => showRecordingSheet(context, _rec!)),
           PopupMenuButton<String>(
             key: const Key('room-react'),
             tooltip: ar ? 'تفاعل' : 'React',
@@ -1369,7 +1376,9 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
           // last, so it never pushes «open the normal call» out of sight on a narrow screen
           if (_meter != null) _meterChip(ar),
         ]),
-      ),
+          ),
+        ),
+      ]),
     );
   }
 

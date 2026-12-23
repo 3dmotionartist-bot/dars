@@ -109,19 +109,19 @@ void main() {
         ..end(t0.add(const Duration(seconds: 12)), route: 'relay → srflx')
         ..start('peer', t0.add(const Duration(minutes: 5)))
         ..end(t0.add(const Duration(minutes: 5, seconds: 50)));
-      expect(log.summary(), '2 reconnects, 62 s: ice 12s (relay → srflx), peer 50s');
+      expect(log.summary(), '2 reconnects, 62 s (network 1, peer 1): network/ice 12s (relay → srflx), peer/peer 50s');
     });
-    test('a second cause while one is open keeps the first, except "offline"', () {
+    test('a second cause while one is open keeps the first, except "offline" and "relay"', () {
       final log = ReconnectLog()
         ..start('ice', t0)
         ..start('signal', t0.add(const Duration(seconds: 2)))
         ..end(t0.add(const Duration(seconds: 10)));
-      expect(log.summary(), '1 reconnect, 10 s: ice 10s');
+      expect(log.summary(), '1 reconnect, 10 s (network 1): network/ice 10s');
       final off = ReconnectLog()
         ..start('ice', t0)
         ..start('offline', t0.add(const Duration(seconds: 2)))
         ..close(t0.add(const Duration(seconds: 30)));
-      expect(off.summary(), '1 reconnect, 30 s: offline 30s (not back)');
+      expect(off.summary(), '1 reconnect, 30 s (network 1): network/offline 30s (not back)');
     });
     test('nothing is sent for a call with no reconnects, and it is not counted as a failed call', () {
       expect(ReconnectLog().summary(), '');

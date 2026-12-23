@@ -20,6 +20,9 @@ import 'rate_lesson_sheet.dart';
 /// Build 83: the tutor got one summary box per ended lesson, 5–6 in a row, with no date, covering the booking
 /// requests' Accept button. The tutor side is now one card in the dashboard (never a box over the screen) that
 /// lists the lessons waiting for a summary, each with its date.
+/// 3.1: whether the home screen is what the person sees (no sheet, dialog or other screen over it).
+bool homeIsOnTop(ModalRoute<dynamic>? route) => route == null || route.isCurrent;
+
 class AfterLessonPrompt extends StatefulWidget {
   final bool tutorSide;
   final DateTime Function() now;
@@ -92,6 +95,9 @@ class _AfterLessonPromptState extends State<AfterLessonPrompt> {
     }
     final l = lessonToRate(app.lessons, now, later: later, left: app.leftLessons);
     if (l == null || AfterLessonPrompt.askedThisRun.contains(l.id)) return;
+    // Test round 1 (3.1, 23 Dec): the rating box opened over the search filter sheet. It now waits until nothing
+    // is open over the home screen (a sheet, a dialog or another screen) and asks at the next check (every minute).
+    if (!homeIsOnTop(ModalRoute.of(context))) return;
     AfterLessonPrompt.askedThisRun.add(l.id);
     _open = true;
     try {

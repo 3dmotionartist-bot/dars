@@ -348,51 +348,67 @@ double callButtonsHeight(double width, int buttons) {
 /// internet or the app was the cause. Each moment is kept with its cause, how long it lasted and the route the call
 /// came back on, and sent once at the end of the call.
 /// Causes: "ice" (the connection dropped), "peer" (the other side rebuilt the call), "signal" (the call room's
-/// line came back after a drop), "offline" (this device's internet was off).
+/// line came back after a drop), "offline" (this device's internet was off), "relay" (the call relay did not answer).
+/// Each falls in one group the owner asked for: network, turn (the call relay), server (the call room) or peer.
+String reconnectGroup(String cause, {bool viaRelay = false}) => switch (cause) {
+      'offline' => 'network',
+      'relay' => 'turn',
+      'signal' => 'server',
+      'peer' => 'peer',
+      _ => viaRelay ? 'turn' : 'network',
+    };
+
 class ReconnectLog {
-  final List<({String cause, int secs, String route, bool done})> entries = [];
+  final List<({String cause, String group, int secs, String route, bool done})> entries = [];
   String? _cause;
+  String? _group;
   DateTime? _since;
 
   bool get open => _since != null;
 
-  /// A reconnect starts (a second start while one is open keeps the first cause; "offline" wins, it is the clearest).
-  void start(String cause, DateTime at) {
+  /// A reconnect starts. A second start while one is open keeps the first cause, except "offline" and "relay",
+  /// which say more.
+  void start(String cause, DateTime at, {bool viaRelay = false}) {
     if (_since == null) {
       _since = at;
       _cause = cause;
-    } else if (cause == 'offline') {
+      _group = reconnectGroup(cause, viaRelay: viaRelay);
+    } else if (cause == 'offline' || cause == 'relay') {
       _cause = cause;
+      _group = reconnectGroup(cause);
     }
   }
 
-  /// The call is back; [route] e.g. "relay → srflx".
-  void end(DateTime at, {String route = ''}) {
+  void _add(DateTime at, String route, bool done) {
     final since = _since;
     if (since == null) return;
-    entries.add((cause: _cause ?? '?', secs: at.difference(since).inSeconds, route: route, done: true));
+    entries.add((cause: _cause ?? '?', group: _group ?? '?', secs: at.difference(since).inSeconds, route: route, done: done));
     _since = null;
     _cause = null;
+    _group = null;
   }
+
+  /// The call is back; [route] e.g. "relay → srflx".
+  void end(DateTime at, {String route = ''}) => _add(at, route, true);
 
   /// The call ended while still reconnecting.
-  void close(DateTime at) {
-    final since = _since;
-    if (since == null) return;
-    entries.add((cause: _cause ?? '?', secs: at.difference(since).inSeconds, route: '', done: false));
-    _since = null;
-    _cause = null;
-  }
+  void close(DateTime at) => _add(at, '', false);
 
-  /// e.g. "3 reconnects, 74 s: ice 12s (relay → srflx), peer 50s, offline 12s (not back)". Empty when none.
+  /// e.g. "3 reconnects, 74 s (network 2, turn 1): network/ice 12s (relay → srflx), turn/relay 50s, network/offline 12s
+  /// (not back)". Empty when none.
   String summary() {
     if (entries.isEmpty) return '';
     final total = entries.fold<int>(0, (a, e) => a + e.secs);
+    final groups = <String, int>{};
+    for (final e in entries) {
+      groups[e.group] = (groups[e.group] ?? 0) + 1;
+    }
+    final byGroup = [for (final g in const ['network', 'turn', 'server', 'peer']) if (groups[g] != null) '$g ${groups[g]}'].join(', ');
     final parts = [
       for (final e in entries.take(12))
-        '${e.cause} ${e.secs}s${!e.done ? ' (not back)' : (e.route.isEmpty ? '' : ' (${e.route})')}',
+        '${e.group}/${e.cause} ${e.secs}s${!e.done ? ' (not back)' : (e.route.isEmpty ? '' : ' (${e.route})')}',
     ];
     final more = entries.length > 12 ? ', +${entries.length - 12} more' : '';
-    return '${entries.length} reconnect${entries.length == 1 ? '' : 's'}, $total s: ${parts.join(', ')}$more';
+    return '${entries.length} reconnect${entries.length == 1 ? '' : 's'}, $total s ($byGroup): ${parts.join(', ')}$more';
   }
 }

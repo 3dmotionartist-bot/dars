@@ -1802,6 +1802,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           await _loadLessons();
         } catch (_) {}
       }
+      // Test round 1 (Y.5, 23 Dec): «Group lessons» on the home screen showed only after pulling down to refresh
+      // when Dars switched them on while the app was open. Checked again with this reload (every 90 s at most).
+      await loadGroupLessonsOn();
       notifyListeners();
     } catch (_) {
     } finally {
