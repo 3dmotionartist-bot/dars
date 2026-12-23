@@ -4,6 +4,7 @@ import '../data/mock_data.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../services/desktop_rules.dart' show CallCloseChoice;
+import '../premium/premium_logic.dart' show PremiumBadges, premiumBadgeText;
 
 /// Round F: amounts are kept in dollars on the server and shown in Syrian pounds (dollars small) once the admin
 /// has set the exchange rate (Settings → usd_to_syp). Rate 0 / display "USD" = dollars as before.
@@ -470,6 +471,9 @@ class TutorCard extends StatelessWidget {
                 RatingRow(t.rating, t.reviewCount),
                 AvailablePill(t.available),
                 if (t.isNew) Pill(context.tr('new_tutor'), bg: AppColors.accentSoft, fg: const Color(0xFFB7791F)),
+                // Feature 9 (22 Dec): the premium plan's badge (empty list while Admin has the plan off)
+                if (PremiumBadges.has(t.id))
+                  Pill(premiumBadgeText(ar: context.isAr), key: const Key('premium-badge'), icon: Icons.workspace_premium_rounded, bg: AppColors.accentSoft, fg: const Color(0xFFB7791F)),
                 for (final b in badges.take(2)) Pill(b, icon: Icons.workspace_premium_rounded, bg: AppColors.successSoft, fg: AppColors.success),
               ]),
             ]),

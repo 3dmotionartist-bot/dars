@@ -140,7 +140,9 @@
   const settings = { commission_rate: 0.15, vat_rate: 0, live_request_seconds: 90, live_max_tutors: 5, unpaid_hold_hours: 6, pending_payment_hours: 48, first_hour_guarantee: true, support_whatsapp: "+963000000000",
     invite_enabled: false, invite_discount_pct: 0.2, invite_max_syp: 25000, invite_monthly_cap: 5,
     ai_assistant_enabled: false, ai_assistant_scope: "chosen", ai_assistant_provider: "deepseek", ai_assistant_model: "", ai_assistant_daily_per_tutor: 20,
-    ai_assistant_monthly_budget_usd: 10, ai_assistant_price_in: 0.3, ai_assistant_price_out: 1.2, ai_assistant_tutors: [tutors[0].user_id, tutors[1].user_id] };
+    ai_assistant_monthly_budget_usd: 10, ai_assistant_price_in: 0.3, ai_assistant_price_out: 1.2, ai_assistant_tutors: [tutors[0].user_id, tutors[1].user_id],
+    premium_enabled: false, premium_search_lift_enabled: false, premium_wallet_charges_enabled: false, premium_price_usd: 5, premium_period_days: 30, premium_grace_days: 3,
+    premium_lift_points: 3, premium_lift_min_rating: 4.5, premium_lift_min_reviews: 3, premium_item_limit: 1000, premium_ai_access: true, premium_ai_extra_daily: 10, premium_commission_rate: 0 };
   // Build 83 (10.2): the last change of each setting (admin_settings_last_changes)
   const settings_changes = [
     { key: "commission_rate", changed_at: iso(now - 9 * D), changed_by: "مدير تجريبي", value: 0.15 },
@@ -219,5 +221,17 @@
       { tutor_id: tutors[1].user_id, full_name: tutors[1].full_name, chosen: true, requests: 16, failed: 1, cost: 0.12, last_at: new Date(Date.now() - 864e5).toISOString(), kinds: { explain: 9, quiz: 7 } },
     ],
   };
-  window.DARS_DEMO = { aiassist, recordings, groups, invites, packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
+  // Feature 9 (22 Dec): the premium tutor plan (demo)
+  const premium = {
+    enabled: false, search_lift: false, charges: false, price_usd: 5, premium_now: 1, month_income: 5, month_refunds: 0,
+    tutors: [
+      { tutor_id: tutors[0].user_id, full_name: tutors[0].full_name, status: "active", auto_renew: true, premium: true, granted: false,
+        period_end: new Date(Date.now() + 18 * 864e5).toISOString(), grace_until: null, paid_total: 10, balance: 42,
+        charges: [{ id: 2, amount: 5, at: new Date(Date.now() - 12 * 864e5).toISOString(), refunded_at: null }, { id: 1, amount: 5, at: new Date(Date.now() - 42 * 864e5).toISOString(), refunded_at: null }] },
+      { tutor_id: tutors[1].user_id, full_name: tutors[1].full_name, status: "grace", auto_renew: true, premium: true, granted: false,
+        period_end: new Date(Date.now() - 864e5).toISOString(), grace_until: new Date(Date.now() + 2 * 864e5).toISOString(), paid_total: 5, balance: 1,
+        charges: [{ id: 3, amount: 5, at: new Date(Date.now() - 31 * 864e5).toISOString(), refunded_at: null }] },
+    ],
+  };
+  window.DARS_DEMO = { premium, aiassist, recordings, groups, invites, packages, settings_changes, curricula, subjects, levels, tutors, students, lessons, payments, payouts, live_requests, reviews, reports, leads, settings, teach_items, conversations, flags, messages };
 })();

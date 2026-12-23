@@ -67,6 +67,7 @@
       gr_open: "مفتوح", gr_confirmed: "قائم", gr_cancelled: "ملغى", gr_done: "انتهى", gr_cancel: "إلغاء الدرس الجماعي", gr_cancel_info: "يُلغى الدرس لكل الطلاب ويعود المبلغ كاملاً إلى رصيد كل طالب في درس.", gr_chat: "المحادثة", gr_no_msgs: "لا رسائل",
       recordings: "تسجيلات الدروس", rec_off: "تسجيل الدروس متوقف الآن (الإعدادات ← تسجيل الدروس).", rec_note: "لوح وصوت فقط، بلا فيديو. فريق درس يرى القائمة ويحذف، ولا يمكنه تشغيل التسجيل.", rec_minutes: "المدة", rec_size: "الحجم", rec_pieces: "الأجزاء", rec_expires: "يُحذف في", rec_recording: "يُسجَّل الآن", rec_ready: "جاهز", rec_deleted: "محذوف", rec_expired: "انتهت مدته", rec_delete: "حذف التسجيل", rec_delete_info: "يُحذف التسجيل فوراً ولا يمكن لأحد تشغيله بعد ذلك. تُزال ملفاته من التخزين.", rec_waiting: "ملفات تنتظر الإزالة", rec_total: "الحجم الكلي المحفوظ", rec_delete_note: "ملاحظة (اختياري)",
       aiassist: "مساعد الذكاء الاصطناعي", ai_off: "المساعد متوقف الآن (الإعدادات ← مساعد الذكاء الاصطناعي للمعلمين).", ai_note: "يكتب للمعلم مسودة خطة أو لعبة أو واجب أو شرح. لا يُحفظ نص ما كتبه المعلم ولا المسودة، فقط من استخدمه ومتى وكم كلّف. لا يستخدمه الطلاب ولا الأهل.", ai_month_cost: "تكلفة هذا الشهر", ai_budget: "ميزانية الشهر", ai_requests: "مسودات هذا الشهر", ai_failed: "فشلت", ai_today: "آخر 24 ساعة", ai_chosen: "مختار", ai_choose: "اسمح له بالمساعد", ai_unchoose: "أزل من المساعد", ai_choose_h: "اضغط للتبديل: يظهر المساعد لهذا المعلم (حتى لو كان النطاق «المختارون» فقط)", ai_add: "أضف معلماً", ai_pick: "اختر معلماً", ai_last: "آخر استخدام", ai_kinds: "الأنواع", ai_cost: "التكلفة", ai_none: "لا أحد مختار ولم يستخدمه أحد هذا الشهر.", aik_plan: "خطة", aik_quiz: "لعبة", aik_homework: "واجب", aik_explain: "شرح", s_aia_on: "مساعد الذكاء الاصطناعي للمعلمين", s_aia_on_h: "✓ بعد إضافة مفتاح المزوّد (DEEPSEEK_API_KEY أو GEMINI_API_KEY) في أسرار Supabase ونشر الدالة ai-assistant. يبدأ متوقفاً", s_aia_scope: "من يرى المساعد", s_aia_scope_h: "chosen = المعلمون المختارون فقط (صفحة مساعد الذكاء الاصطناعي أو صفحة المعلم) · all = كل معلم مقبول", s_aia_provider: "مزوّد الذكاء الاصطناعي", s_aia_provider_h: "deepseek أو gemini. يحتاج مفتاحه في أسرار Supabase. تأكد كتابياً أن المزوّد يخدم سوريا", s_aia_model: "النموذج", s_aia_model_h: "فارغ = الافتراضي (deepseek-flash أو gemini-3.5-flash-lite). غيّره فقط إن أوقفه المزوّد", s_aia_daily: "مسودات المعلم في اليوم", s_aia_daily_h: "أقصى عدد مسودات لكل معلم في 24 ساعة (المحاولات الفاشلة تُحسب)", s_aia_budget: "ميزانية الشهر (دولار)", s_aia_budget_h: "يتوقف المساعد لكل المعلمين حتى بداية الشهر القادم عند بلوغها. 0 = متوقف", s_aia_pin: "سعر المدخلات (دولار لكل مليون رمز)", s_aia_pin_h: "من صفحة أسعار المزوّد. يُستخدم لحساب التكلفة والميزانية", s_aia_pout: "سعر المخرجات (دولار لكل مليون رمز)", s_aia_pout_h: "من صفحة أسعار المزوّد. يُستخدم لحساب التكلفة والميزانية",
+      premium: "الاشتراك المميز", pr_off: "الاشتراك المميز متوقف الآن (الإعدادات ← الاشتراك المميز).", pr_note: "اشتراك شهري يدفعه المعلم من رصيده في درس: شارة «مميز»، رفع بسيط بالبحث، أرقام زيارات ملفه وحجوزاته، مساحة أكبر لمواده، ومسودات أكثر من مساعد الذكاء الاصطناعي.", pr_switches: "الأزرار", pr_sw_all: "الميزة كلها", pr_sw_lift: "الرفع بالبحث", pr_sw_charges: "الخصم من المحفظة", pr_on: "شغّال", pr_off_short: "مطفي", pr_now: "مميزون الآن", pr_income: "دخل هذا الشهر", pr_refunds: "مُعاد هذا الشهر", pr_price: "السعر الشهري", pr_until: "ينتهي في", pr_grace_until: "مهلة حتى", pr_renew: "تجديد تلقائي", pr_paid: "مجموع المدفوع", pr_charges: "الخصومات", pr_st_active: "شغّال", pr_st_grace: "مهلة (رصيد ناقص)", pr_st_expired: "منتهي", pr_granted: "أيام من درس", pr_paused: "شغّال (الخصم موقوف)", pr_grant: "أعطِ أياماً", pr_grant_days: "عدد الأيام (1 إلى 366)", pr_grant_info: "تُضاف الأيام بلا خصم من رصيد المعلم. إن كان مميزاً الآن تُضاف بعد آخر يوم.", pr_pick: "اختر معلماً", pr_refund: "أرجع الرسم", pr_refund_info: "يرجع مبلغ هذا الخصم إلى رصيد المعلم في درس. كل خصم يُرجع مرة واحدة فقط. الاشتراك يبقى شغّالاً إلا إذا اخترت «أرجع وأنهِ الاشتراك».", pr_refund_end: "أرجع وأنهِ الاشتراك", pr_refunded: "أُرجع", pr_end: "أنهِ الاشتراك", pr_end_info: "ينتهي الاشتراك الآن وتذهب الشارة والمزايا. لا يرجع أي مبلغ وحده؛ استعمل «أرجع الرسم» لذلك.", pr_none: "لا أحد اشترك بعد.", s_pr_on: "الاشتراك المميز (الميزة كلها)", s_pr_on_h: "مطفي = لا اشتراكات جديدة ولا شارة ولا رفع بالبحث ولا خصم. يبدأ مطفياً", s_pr_lift: "الاشتراك المميز: الرفع بالبحث", s_pr_lift_h: "مطفي = البحث بترتيبه العادي فوراً، والشارة وباقي المزايا تبقى", s_pr_charges: "الاشتراك المميز: الخصم من المحفظة", s_pr_charges_h: "مطفي = لا يُخصم شيء ولا اشتراكات جديدة من المعلمين. الاشتراكات الحالية تبقى شغّالة حتى تعيد تشغيله", s_pr_price: "سعر الاشتراك الشهري (دولار)", s_pr_price_h: "يُخصم من رصيد المعلم كل فترة. يراه المعلم قبل الاشتراك", s_pr_period: "مدة الفترة (أيام)", s_pr_period_h: "كل كم يوماً يتجدد الاشتراك", s_pr_grace: "أيام المهلة", s_pr_grace_h: "إن نقص الرصيد عند التجديد تبقى المزايا هذه الأيام، ثم ينتهي الاشتراك", s_pr_points: "قوة الرفع بالبحث (نقاط)", s_pr_points_h: "3 = نصف نجمة تقريباً. أقصى حد 10. فقط بترتيب «الأنسب»", s_pr_minr: "أقل تقييم للرفع", s_pr_minr_h: "المعلم المميز الأقل من هذا التقييم لا يُرفع", s_pr_minc: "أقل عدد تقييمات للرفع", s_pr_minc_h: "المعلم المميز بتقييمات أقل لا يُرفع", s_pr_items: "عدد المواد والقوالب للمميز", s_pr_items_h: "باقي المعلمين 500", s_pr_ai: "مساعد الذكاء الاصطناعي للمميزين", s_pr_ai_h: "✓ = المعلم المميز يستخدم المساعد (إن كان المساعد شغّالاً) حتى لو لم يكن مختاراً", s_pr_ai_extra: "مسودات إضافية يومياً للمميز", s_pr_ai_extra_h: "تُضاف على حد المسودات اليومي", s_pr_comm: "عمولة المعلم المميز", s_pr_comm_h: "0 = بلا تغيير (الافتراضي). إن كانت أقل من عمولته العادية تُستعمل",
       s_group_on: "الدروس الجماعية", s_group_on_h: "يُطلق المعلّم درساً لعدة طلاب. يبدأ متوقفاً. ارفع «أقل نسخة مسموحة» إلى أول نسخة فيها الدروس الجماعية قبل التشغيل.", s_group_min: "أقل عدد طلاب", s_group_min_h: "إن قلّ الطلاب المدفوعون عن هذا العدد عند موعد التحقق يُلغى الدرس ويُعاد المبلغ للجميع.", s_group_max: "أكثر عدد طلاب", s_group_max_h: "أكبر عدد مقاعد يختاره المعلّم للدرس الجماعي (6 أو أقل في البداية).", s_group_cut: "موعد التحقق (ساعات قبل البداية)", s_group_cut_h: "قبل البداية بهذه الساعات يُقرر النظام: الدرس قائم أو يُلغى.",
       s_rec_on: "تسجيل الدروس", s_rec_on_h: "لوح وصوت فقط. يوافق المعلّم والطالب في كل درس، ووليّ الأمر لمن عمره 13-17. يبدأ متوقفاً. شغّله بعد نشر دالة recording-cleanup وربطها.", s_rec_keep: "أيام حفظ التسجيل", s_rec_keep_h: "بعدها لا يمكن تشغيل التسجيل وتُزال ملفاته.", s_rec_max: "أطول تسجيل (دقائق)", s_rec_max_h: "يتوقف التسجيل وحده بعد هذه المدة.",
       inv_waiting: "بانتظار الدرس الأول", inv_discounted: "خصم على درس", inv_rewarded: "تمت المكافأة", inv_no_reward: "بلا مكافأة", inv_reversed: "أُعيدت المكافأة", inv_no_discount: "بلا خصم",
@@ -176,6 +177,7 @@
       gr_open: "Open", gr_confirmed: "Going ahead", gr_cancelled: "Cancelled", gr_done: "Done", gr_cancel: "Cancel group lesson", gr_cancel_info: "The lesson is cancelled for every student and each gets the full amount back in their Dars balance.", gr_chat: "Chat", gr_no_msgs: "No messages",
       recordings: "Lesson recordings", rec_off: "Lesson recording is switched off now (Settings → Lesson recording).", rec_note: "Board and voice only, no video. The Dars team sees the list and can delete, but can't play a recording.", rec_minutes: "Length", rec_size: "Size", rec_pieces: "Pieces", rec_expires: "Deleted on", rec_recording: "Recording now", rec_ready: "Ready", rec_deleted: "Deleted", rec_expired: "Expired", rec_delete: "Delete recording", rec_delete_info: "The recording is deleted at once and nobody can play it after that. Its files are removed from storage.", rec_waiting: "files waiting to be removed", rec_total: "Total size kept", rec_delete_note: "Note (optional)",
       aiassist: "AI assistant", ai_off: "The assistant is switched off now (Settings → AI assistant for tutors).", ai_note: "Drafts a plan, game, homework or explanation for a tutor. Neither what the tutor typed nor the draft is kept, only who used it, when and the cost. Students and parents never use it.", ai_month_cost: "Cost this month", ai_budget: "Monthly budget", ai_requests: "Drafts this month", ai_failed: "Failed", ai_today: "Last 24 hours", ai_chosen: "Chosen", ai_choose: "Allow the assistant", ai_unchoose: "Remove from the assistant", ai_choose_h: "Click to switch: this tutor sees the assistant (also when the scope is chosen tutors only)", ai_add: "Add a tutor", ai_pick: "Pick a tutor", ai_last: "Last used", ai_kinds: "Kinds", ai_cost: "Cost", ai_none: "Nobody is chosen and nobody used it this month.", aik_plan: "plan", aik_quiz: "game", aik_homework: "homework", aik_explain: "explanation", s_aia_on: "AI assistant for tutors", s_aia_on_h: "✓ after adding the provider's key (DEEPSEEK_API_KEY or GEMINI_API_KEY) to the Supabase secrets and deploying the ai-assistant function. Starts off", s_aia_scope: "Who sees the assistant", s_aia_scope_h: "chosen = chosen tutors only (AI assistant page or the tutor's page) · all = every approved tutor", s_aia_provider: "AI provider", s_aia_provider_h: "deepseek or gemini. Needs its key in the Supabase secrets. Get the provider's written OK that it serves Syria", s_aia_model: "Model", s_aia_model_h: "Empty = the default (deepseek-flash or gemini-3.5-flash-lite). Change it only if the provider retires it", s_aia_daily: "Drafts per tutor per day", s_aia_daily_h: "Most drafts per tutor in 24 hours (failed tries count)", s_aia_budget: "Monthly budget (dollars)", s_aia_budget_h: "When it is reached the assistant stops for every tutor until next month. 0 = stopped", s_aia_pin: "Input price (dollars per million tokens)", s_aia_pin_h: "From the provider's price page. Used for the cost and the budget", s_aia_pout: "Output price (dollars per million tokens)", s_aia_pout_h: "From the provider's price page. Used for the cost and the budget",
+      premium: "Premium plan", pr_off: "The premium plan is switched off now (Settings → Premium plan).", pr_note: "A monthly plan a tutor pays from their Dars balance: a «مميز» badge, a small lift in search, profile view and booking numbers, more room for their items, and more AI assistant drafts.", pr_switches: "Switches", pr_sw_all: "Whole plan", pr_sw_lift: "Search lift", pr_sw_charges: "Wallet charges", pr_on: "On", pr_off_short: "Off", pr_now: "Premium now", pr_income: "Income this month", pr_refunds: "Refunded this month", pr_price: "Monthly price", pr_until: "Ends", pr_grace_until: "Grace until", pr_renew: "Renews", pr_paid: "Paid in all", pr_charges: "Charges", pr_st_active: "Active", pr_st_grace: "Grace (balance short)", pr_st_expired: "Ended", pr_granted: "Days from Dars", pr_paused: "Active (charges paused)", pr_grant: "Give days", pr_grant_days: "Days (1 to 366)", pr_grant_info: "The days are added without taking anything from the tutor's balance. If the tutor is premium now they are added after the last day.", pr_pick: "Pick a tutor", pr_refund: "Refund fee", pr_refund_info: "This charge goes back to the tutor's Dars balance. Each charge can be refunded once. The plan keeps running unless you choose Refund and end plan.", pr_refund_end: "Refund and end plan", pr_refunded: "Refunded", pr_end: "End plan", pr_end_info: "The plan ends now and the badge and extras go. Nothing is refunded by this; use Refund fee for that.", pr_none: "Nobody has joined yet.", s_pr_on: "Premium plan (whole plan)", s_pr_on_h: "Off = no sign-ups, no badge, no search lift, no charges. Starts off", s_pr_lift: "Premium plan: search lift", s_pr_lift_h: "Off = search is in its usual order at once; the badge and other extras stay", s_pr_charges: "Premium plan: wallet charges", s_pr_charges_h: "Off = nothing is taken and tutors can't join. Running plans keep working until you switch it back on", s_pr_price: "Monthly price (dollars)", s_pr_price_h: "Taken from the tutor's balance each period. The tutor sees it before joining", s_pr_period: "Period (days)", s_pr_period_h: "How often the plan renews", s_pr_grace: "Grace days", s_pr_grace_h: "If the balance is short at renewal the extras stay this many days, then the plan ends", s_pr_points: "Search lift (points)", s_pr_points_h: "3 = about half a star. At most 10. Only in the best-match order", s_pr_minr: "Lowest rating for the lift", s_pr_minr_h: "A premium tutor rated below this gets no lift", s_pr_minc: "Fewest reviews for the lift", s_pr_minc_h: "A premium tutor with fewer reviews gets no lift", s_pr_items: "Items and templates for premium", s_pr_items_h: "Other tutors: 500", s_pr_ai: "AI assistant for premium tutors", s_pr_ai_h: "✓ = a premium tutor may use the assistant (when it is on) even if not chosen", s_pr_ai_extra: "Extra drafts a day for premium", s_pr_ai_extra_h: "Added to the daily draft limit", s_pr_comm: "Premium tutor commission", s_pr_comm_h: "0 = no change (the default). Used when lower than the tutor's usual commission",
       s_group_on: "Group lessons", s_group_on_h: "A tutor publishes one lesson for several students. Starts off. Raise the minimum app build to the first build with group lessons before switching on.", s_group_min: "Fewest students", s_group_min_h: "With fewer paid students at the check time, the lesson is cancelled and everyone is refunded.", s_group_max: "Most students", s_group_max_h: "The most seats a tutor can choose for a group lesson (6 or fewer to start).", s_group_cut: "Check time (hours before the start)", s_group_cut_h: "This many hours before the start, Dars decides: the lesson goes ahead or is cancelled.",
       s_rec_on: "Lesson recording", s_rec_on_h: "Board and voice only. Tutor and student agree in each lesson, and the parent for ages 13-17. Starts off. Switch on after the recording-cleanup function is deployed and connected.", s_rec_keep: "Days a recording is kept", s_rec_keep_h: "After that it can't be played and its files are removed.", s_rec_max: "Longest recording (minutes)", s_rec_max_h: "A recording stops by itself after this long.",
       inv_waiting: "Waiting for the first lesson", inv_discounted: "Discount on a lesson", inv_rewarded: "Rewarded", inv_no_reward: "No reward", inv_reversed: "Reward taken back", inv_no_discount: "No discount",
@@ -234,7 +236,7 @@
     get(k) { try { return localStorage.getItem("dars-admin-" + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("dars-admin-" + k, v); } catch (e) { /* ignore */ } },
   };
-  const PAGES = ["today", "problems", "export", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "payments", "payouts", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "aiassist", "catalog", "config"];
+  const PAGES = ["today", "problems", "export", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "payments", "payouts", "premium", "alerts", "chats", "reviews", "reports", "library", "leads", "invites", "aiassist", "catalog", "config"];
   const S = {
     lang: store.get("lang") || "ar", page: "today", mode: "demo", user: null, ready: false,
     data: {}, err: {}, tab: {}, q: {}, drawer: null, dialog: null, toast: null, navOpen: false, busy: false,
@@ -301,6 +303,7 @@
       leads: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
       groups: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="5" r="2.5"/><path d="M2 20c.6-3 3-5 6-5s5.4 2 6 5M10 20c.6-3 3-5 6-5s5.4 2 6 5"/>',
       recordings: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+      premium: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
       aiassist: '<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
       invites: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6-.5 6-3S14 4 12 8z"/>',
       library: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16 5l3.5-1 3 15.5-3.5 1z"/>',
@@ -401,6 +404,17 @@
       },
       async cancelGroup(id) { const g = find("groups", id); g.status = "cancelled"; return wait(); },
       async deleteRecording(id) { const r = find("recordings", id); r.status = "deleted"; return wait(); },
+      async premiumGrant(tutor, days) {
+        const P = DB.premium; let r = P.tutors.find((x) => x.tutor_id === tutor);
+        if (!r) { const tt = DB.tutors.find((x) => x.user_id === tutor) || {}; r = { tutor_id: tutor, full_name: tt.full_name, status: "expired", auto_renew: false, paid_total: 0, charges: [] }; P.tutors.push(r); }
+        const base = r.status === "active" && r.period_end && new Date(r.period_end) > new Date() ? new Date(r.period_end) : new Date();
+        Object.assign(r, { status: "active", premium: true, granted: true, period_end: new Date(base.getTime() + days * 864e5).toISOString() }); return wait();
+      },
+      async premiumRefund(charge, note, end) {
+        for (const r of DB.premium.tutors) { const c = (r.charges || []).find((x) => String(x.id) === String(charge)); if (c) { c.refunded_at = new Date().toISOString(); if (end) Object.assign(r, { status: "expired", premium: false, auto_renew: false }); } }
+        return wait(note);
+      },
+      async premiumEnd(tutor) { const r = DB.premium.tutors.find((x) => x.tutor_id === tutor); Object.assign(r, { status: "expired", premium: false, auto_renew: false }); return wait(); },
       async groupMessages() { return wait([]); },
       async releaseLesson(id, note) {
         find("lessons", id).status = "delivered";
@@ -485,6 +499,7 @@
       groups: () => sb.rpc("admin_group_lessons", {}), // Feature 6 (21 Dec)
       recordings: () => sb.rpc("admin_lesson_recordings", {}), // Feature 7 (21 Dec)
       aiassist: () => sb.rpc("admin_ai_assistant_usage", {}), // Feature 8 (22 Dec)
+      premium: () => sb.rpc("admin_premium_list", {}), // Feature 9 (22 Dec)
     };
     return {
       async load(name) {
@@ -550,6 +565,9 @@
       refundLesson: (id, note) => rpc("admin_refund_lesson", { p_lesson: id, p_note: note || null }),
       cancelGroup: (id, note) => rpc("admin_cancel_group_lesson", { p_group: id, p_note: note || null }), // Feature 6 (21 Dec)
       deleteRecording: (id, note) => rpc("admin_delete_lesson_recording", { p_recording: id, p_note: note || null }), // Feature 7 (21 Dec)
+      premiumGrant: (tutor, days) => rpc("admin_premium_grant", { p_tutor: tutor, p_days: days }), // Feature 9 (22 Dec)
+      premiumRefund: (charge, note, end) => rpc("admin_premium_refund", { p_charge: Number(charge), p_note: note || null, p_end_plan: !!end }),
+      premiumEnd: (tutor) => rpc("admin_premium_end", { p_tutor: tutor }),
       groupMessages: (id) => rpc("admin_group_messages", { p_group: id }),
       // Build 83: the lesson number and the amount that goes back, for the refund box (null before the database step)
       refundPreview: (id) => rpc("admin_lesson_refund_preview", { p_lesson: id }).catch(() => null),
@@ -604,7 +622,7 @@
     today: ["today", "subjects"], problems: ["problems"], export: [], overview: ["stats", "subjects"], tutors: ["tutors", "subjects", "settings"], students: ["students", "levels", "deletions", "agechanges", "settings", "packages"], lessons: ["lessons", "subjects", "settings"],
     live: ["live_requests", "subjects"], payments: ["payments", "settings"], payouts: ["payouts", "settings"], reviews: ["reviews"], reports: ["reports"],
     library: ["lib_pending", "lib_approved", "lib_dars", "lib_reported", "subjects"],
-    leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], groups: ["groups", "settings", "subjects", "levels"], recordings: ["recordings", "settings"], aiassist: ["aiassist", "settings", "tutors"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
+    leads: ["leads", "subjects", "levels"], invites: ["invites", "settings"], groups: ["groups", "settings", "subjects", "levels"], recordings: ["recordings", "settings"], aiassist: ["aiassist", "settings", "tutors"], premium: ["premium", "settings", "tutors"], catalog: ["subjects", "levels"], config: ["settings", "settings_changes", "curricula"],
     chats: ["conversations", "flags"], alerts: ["flags"],
   };
   // Batch 3-fix (E.7): requests other people send while the dashboard is open (year-of-birth changes, account
@@ -1248,6 +1266,12 @@
     ["ai_assistant_provider", "s_aia_provider", "text", "s_aia_provider_h"], ["ai_assistant_model", "s_aia_model", "text", "s_aia_model_h"],
     ["ai_assistant_daily_per_tutor", "s_aia_daily", "int", "s_aia_daily_h"], ["ai_assistant_monthly_budget_usd", "s_aia_budget", "num", "s_aia_budget_h"],
     ["ai_assistant_price_in", "s_aia_pin", "num", "s_aia_pin_h"], ["ai_assistant_price_out", "s_aia_pout", "num", "s_aia_pout_h"],
+    // Feature 9 (22 Dec): the premium tutor plan — three separate switches, all off to start, then its numbers
+    ["premium_enabled", "s_pr_on", "bool", "s_pr_on_h"], ["premium_search_lift_enabled", "s_pr_lift", "bool", "s_pr_lift_h"], ["premium_wallet_charges_enabled", "s_pr_charges", "bool", "s_pr_charges_h"],
+    ["premium_price_usd", "s_pr_price", "num", "s_pr_price_h"], ["premium_period_days", "s_pr_period", "int", "s_pr_period_h"], ["premium_grace_days", "s_pr_grace", "int", "s_pr_grace_h"],
+    ["premium_lift_points", "s_pr_points", "num", "s_pr_points_h"], ["premium_lift_min_rating", "s_pr_minr", "num", "s_pr_minr_h"], ["premium_lift_min_reviews", "s_pr_minc", "int", "s_pr_minc_h"],
+    ["premium_item_limit", "s_pr_items", "int", "s_pr_items_h"], ["premium_ai_access", "s_pr_ai", "bool", "s_pr_ai_h"], ["premium_ai_extra_daily", "s_pr_ai_extra", "int", "s_pr_ai_extra_h"],
+    ["premium_commission_rate", "s_pr_comm", "pct", "s_pr_comm_h"],
     // Batch 4: e-mails (off until the Resend key is set), website link, chat nudge
     ["email_enabled", "s_email_on", "bool", "s_email_on_h"], ["email_from", "s_email_from", "text", "s_email_from_h"], ["site_url", "s_site_url", "text", "s_site_url_h"], ["nudge_enabled", "s_nudge_on", "bool", "s_nudge_on_h"],
   ];
@@ -1351,6 +1375,43 @@
           <td class="hide-sm">${r.last_at ? fmtDateTime(r.last_at) : "—"}</td>
           <td class="actions">${aiTutorButton(r.tutor_id)}</td>
         </tr>`)) : `<div class="empty">${esc(t("ai_none"))}</div>`}</section>`}`;
+  }
+
+  // Feature 9 (22 Dec): the premium tutor plan — the switches, who is premium, charges, give days, refund, end.
+  const PR_TONE = { active: "good", grace: "warn", expired: "" };
+  function pagePremium() {
+    const u = S.data.premium && !Array.isArray(S.data.premium) ? S.data.premium : {};
+    const st = (S.data.settings || {});
+    const isOn = (v) => v === true || v === "true";
+    const sw = (k, label) => `<span class="pill ${isOn(st[k]) ? "good" : ""}">${esc(label)}: ${esc(t(isOn(st[k]) ? "pr_on" : "pr_off_short"))}</span>`;
+    const rows = Array.isArray(u.tutors) ? u.tutors : [];
+    const listed = rows.map((r) => String(r.tutor_id));
+    const others = (S.data.tutors || []).filter((r) => !listed.includes(String(r.user_id)));
+    const status = (r) => r.status === "active" && r.premium && r.period_end && new Date(r.period_end) < new Date() ? t("pr_paused") : t("pr_st_" + r.status);
+    const charges = (r) => (Array.isArray(r.charges) ? r.charges : []).map((c) => `<div class="small">${fmtDateTime(c.at)} · <b class="num">${money(c.amount)}</b> ${c.refunded_at
+      ? `<span class="pill">${esc(t("pr_refunded"))}</span>` : `<button class="btn" data-act="premium-refund" data-id="${esc(c.id)}" data-tutor="${esc(r.tutor_id)}">${t("pr_refund")}</button>`}</div>`).join("") || "—";
+    return `${isOn(st.premium_enabled) ? "" : `<div class="panel"><div class="panel-body muted">${esc(t("pr_off"))}</div></div>`}
+      <div class="panel"><div class="panel-body small muted">${esc(t("pr_note"))}</div></div>
+      <div class="panel"><div class="panel-body" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>${t("pr_switches")}</b>
+        ${sw("premium_enabled", t("pr_sw_all"))}${sw("premium_search_lift_enabled", t("pr_sw_lift"))}${sw("premium_wallet_charges_enabled", t("pr_sw_charges"))}</div></div>
+      ${S.err.premium ? loadErr("premium") : `<div class="panel"><div class="panel-body" style="display:flex;gap:24px;flex-wrap:wrap">
+        <div><small class="muted">${t("pr_now")}</small><div class="num" style="font-size:1.4em;font-weight:700">${esc(u.premium_now ?? 0)}</div></div>
+        <div><small class="muted">${t("pr_income")}</small><div class="num" style="font-size:1.4em;font-weight:700">${money(u.month_income)}</div><small class="muted">${t("pr_refunds")}: ${money(u.month_refunds)}</small></div>
+        <div><small class="muted">${t("pr_price")}</small><div class="num" style="font-size:1.4em;font-weight:700">${money(u.price_usd)}</div></div>
+      </div></div>
+      <section class="panel"><div class="panel-head"><h2>${t("premium")}</h2><span style="flex:1"></span>
+        <select class="input" id="pr-pick" aria-label="${esc(t("pr_pick"))}"><option value="">${esc(t("pr_pick"))}</option>${others.map((r) => `<option value="${esc(r.user_id)}">${esc(r.full_name || "—")}</option>`).join("")}</select>
+        <button class="btn primary" data-act="premium-grant">${t("pr_grant")}</button></div>
+      ${rows.length ? table([{ label: t("tutor") }, { label: t("status") }, { label: t("pr_until") }, { label: t("pr_renew"), cls: "hide-sm" }, { label: t("pr_paid"), cls: "hide-sm" }, { label: t("pr_charges") }, { label: "" }],
+        rows.map((r) => `<tr>
+          <td>${esc(r.full_name || "—")}${r.granted ? ` <span class="pill">${esc(t("pr_granted"))}</span>` : ""}</td>
+          <td><span class="pill ${PR_TONE[r.status] || ""}">${esc(status(r))}</span></td>
+          <td>${r.status === "grace" && r.grace_until ? `${esc(t("pr_grace_until"))} ${fmtDateTime(r.grace_until)}` : r.period_end ? fmtDateTime(r.period_end) : "—"}</td>
+          <td class="hide-sm">${r.auto_renew ? "✓" : "—"}</td>
+          <td class="hide-sm num">${money(r.paid_total)}</td>
+          <td>${charges(r)}</td>
+          <td class="actions"><button class="btn" data-act="premium-grant" data-id="${esc(r.tutor_id)}">${t("pr_grant")}</button>${r.status !== "expired" ? `<button class="btn bad" data-act="premium-end" data-id="${esc(r.tutor_id)}">${t("pr_end")}</button>` : ""}</td>
+        </tr>`)) : `<div class="empty">${esc(t("pr_none"))}</div>`}</section>`}`;
   }
 
   // ------------------------------------------------------------------ safety: chat monitor + security alerts
@@ -1532,7 +1593,7 @@
     render();
   }
 
-  const RENDER = { today: pageToday, problems: pageProblems, export: pageExport, alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, groups: pageGroups, recordings: pageRecordings, aiassist: pageAiAssist, catalog: pageCatalog, config: pageConfig };
+  const RENDER = { today: pageToday, problems: pageProblems, export: pageExport, alerts: pageAlerts, chats: pageChats, overview: pageOverview, tutors: pageTutors, students: pageStudents, lessons: pageLessons, live: pageLive, payments: pagePayments, payouts: pagePayouts, reviews: pageReviews, reports: pageReports, library: pageLibrary, leads: pageLeads, invites: pageInvites, groups: pageGroups, recordings: pageRecordings, aiassist: pageAiAssist, premium: pagePremium, catalog: pageCatalog, config: pageConfig };
 
   // ------------------------------------------------------------------ shell
   function navCounts() {
@@ -1542,7 +1603,7 @@
   function shell() {
     const c = navCounts();
     const item = (p) => `<button class="nav-item ${S.page === p ? "on" : ""}" data-act="nav" data-page="${p}">${icon(p)}<span>${t(p)}</span>${c[p] ? `<span class="count num">${c[p]}</span>` : ""}</button>`;
-    const groups = [["g_ops", ["today", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "problems"]], ["g_money", ["payments", "payouts", "export"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites", "aiassist"]], ["g_setup", ["catalog", "config"]]];
+    const groups = [["g_ops", ["today", "overview", "tutors", "students", "lessons", "groups", "recordings", "live", "problems"]], ["g_money", ["payments", "payouts", "premium", "export"]], ["g_safety", ["alerts", "chats"]], ["g_quality", ["reviews", "reports", "library", "leads", "invites", "aiassist"]], ["g_setup", ["catalog", "config"]]];
     const body = S.busy && !hasData() ? `<div class="empty">…</div>` : pageErrors() + RENDER[S.page]();
     return `<div class="shell">
       <aside class="side ${S.navOpen ? "open" : ""}" aria-label="${esc(t("menu"))}">
@@ -1732,6 +1793,33 @@
         const info = `<p style="font-size:1.15em"><b>#${esc(r.number)}</b> · ${esc(r.tutor_name || "—")} · ${fmtDateTime(r.starts_at)}</p>`
           + `<p>${esc(t("gr_seats"))}: <b class="num">${esc(r.seats_taken)}</b> (${esc(r.seats_paid)} ${esc(t("gr_paid"))})</p><p class="small muted">${esc(t("gr_cancel_info"))}</p>`;
         ask({ title: t("gr_cancel"), info, label: t("refund_note"), confirm: t("gr_cancel"), danger: true, run: (v) => act(() => api.cancelGroup(id, v), ["groups", "lessons", "payments"]) });
+        break;
+      }
+      case "premium-grant": {
+        // Feature 9 (22 Dec): give a tutor premium days by hand (no charge)
+        const who = id || (document.getElementById("pr-pick") || {}).value;
+        if (!who) break;
+        const name = ((S.data.tutors || []).find((x) => String(x.user_id) === String(who)) || ((S.data.premium || {}).tutors || []).find((x) => String(x.tutor_id) === String(who)) || {}).full_name || "—";
+        ask({ title: t("pr_grant"), info: `<p style="font-size:1.15em"><b>${esc(name)}</b></p><p class="small muted">${esc(t("pr_grant_info"))}</p>`, noText: true, amount: true, amountLabel: t("pr_grant_days"), amountValue: 30,
+          confirm: t("pr_grant"), run: (v, days) => act(() => api.premiumGrant(who, Math.round(days)), ["premium"]) });
+        break;
+      }
+      case "premium-refund": {
+        // Feature 9 (22 Dec): refund one charge to the tutor's balance (once); optionally end the plan too
+        const tutor = ((S.data.premium || {}).tutors || []).find((x) => String(x.tutor_id) === String(el.dataset.tutor)) || {};
+        const c = (tutor.charges || []).find((x) => String(x.id) === String(id));
+        if (!c) break;
+        const info = `<p style="font-size:1.15em"><b>${esc(tutor.full_name || "—")}</b> · ${fmtDateTime(c.at)} · <b class="num">${money(c.amount)}</b></p><p class="small muted">${esc(t("pr_refund_info"))}</p>`;
+        ask({ title: t("pr_refund"), info, label: t("refund_note"), confirm: t("pr_refund"),
+          alt: { label: t("pr_refund_end"), run: (v) => act(() => api.premiumRefund(id, v, true), ["premium"]) },
+          run: (v) => act(() => api.premiumRefund(id, v, false), ["premium"]) });
+        break;
+      }
+      case "premium-end": {
+        const r = ((S.data.premium || {}).tutors || []).find((x) => String(x.tutor_id) === String(id));
+        if (!r) break;
+        ask({ title: t("pr_end"), info: `<p style="font-size:1.15em"><b>${esc(r.full_name || "—")}</b></p><p class="small muted">${esc(t("pr_end_info"))}</p>`, noText: true,
+          confirm: t("pr_end"), danger: true, run: () => act(() => api.premiumEnd(id), ["premium"]) });
         break;
       }
       case "recording-delete": {

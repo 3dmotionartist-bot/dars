@@ -19,6 +19,7 @@ payments webhook, push notifications and scheduled jobs. Runs on **Supabase** (f
 | `supabase/functions/group-call` | Group lessons (21 Dec): checks the caller is in the group, then talks to the Cloudflare Realtime media server (SFU) for the group video; off until the secrets `CF_REALTIME_APP_ID` and `CF_REALTIME_APP_TOKEN` are set |
 | `supabase/functions/recording-cleanup` | Lesson recording (21 Dec): removes recording files from Storage when a recording is deleted or its keep days are over (database webhook on `recording_purge_queue`, header `x-dars-hook`) |
 | `supabase/functions/ai-assistant` | AI assistant for tutors (22 Dec): drafts a lesson plan, game, homework or explanation from what the tutor typed, names and contacts taken out, with DeepSeek or Gemini (setting `ai_assistant_provider`); off until `ai_assistant_enabled` is on, the tutor is chosen and the secret `DEEPSEEK_API_KEY` or `GEMINI_API_KEY` is set |
+| `migrations/20261222000057_premium_plan.sql` | Premium tutor plan (22 Dec): monthly fee from the tutor's Dars balance, «مميز» badge, small search lift, numbers, more items, AI extras; three switches (`premium_enabled`, `premium_search_lift_enabled`, `premium_wallet_charges_enabled`), all off; daily cron job `dars-premium-renew` (09:00 Damascus) does nothing while off |
 | `tests/` | 56 automated checks of the whole flow (booking → payment → lesson → review → payout, live help, chat filter, permissions) |
 
 ### Business rules built in

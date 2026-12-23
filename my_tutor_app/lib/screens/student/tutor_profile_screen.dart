@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:provider/provider.dart';
@@ -14,6 +16,10 @@ import '../../widgets/media.dart';
 import '../shared/edit_profile_screen.dart';
 import '../shared/chat_screen.dart';
 import 'booking_screen.dart';
+import '../../premium/premium_backend.dart';
+import '../../premium/premium_logic.dart';
+import '../../premium/premium_screen.dart' show PremiumBadge;
+import '../../data/backend.dart';
 
 class TutorProfileScreen extends StatefulWidget {
   final Tutor tutor;
@@ -39,6 +45,8 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
   void initState() {
     super.initState();
     final app = context.read<AppState>();
+    // Feature 9 (22 Dec): a visit to a premium tutor's profile counts for their numbers (once a day)
+    if (app.live && widget.tutor.id != app.me.id && PremiumBadges.has(widget.tutor.id)) unawaited(Backend.I.premiumLogView(widget.tutor.id));
     if (app.live && widget.tutor.id != app.me.id) {
       app.tutorDetails(widget.tutor.id).then((t) {
         if (mounted && t != null) setState(() => _full = t);
@@ -150,6 +158,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
                 AvailablePill(t.available),
                 if (t.instantBooking) Pill(context.tr('instant_booking'), icon: Icons.flash_on_rounded, bg: AppColors.accentSoft, fg: const Color(0xFFB7791F)),
                 if (t.isNew) Pill(context.tr('new_tutor'), bg: AppColors.infoSoft, fg: AppColors.info),
+                if (PremiumBadges.has(t.id)) const PremiumBadge(), // Feature 9 (22 Dec)
                 // Batch 6 (9.5): switched on by the Dars team after checking the tutor's record
                 if (t.recordChecked)
                   Tooltip(

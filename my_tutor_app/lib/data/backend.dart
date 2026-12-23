@@ -1047,6 +1047,8 @@ class Backend {
       'payout' => const L('طلب تحويل أرباح', 'Payout request'),
       'top_up' => const L('شحن رصيد', 'Top-up'),
       'referral' => const L('مكافأة دعوة', 'Invite reward'), // Feature 4 (20 Dec)
+      // Feature 9 (22 Dec): a premium plan charge (minus) or its refund (plus)
+      'premium' => _num(r['amount']) < 0 ? const L('الاشتراك المميز', 'Premium plan') : const L('استرداد الاشتراك المميز', 'Premium plan refund'),
       _ => L('تعديل رصيد · $note', 'Balance adjustment · $note'),
     };
     return WalletTx(title, _num(r['amount']), time(r['created_at']), const L('مكتمل', 'Completed'));
