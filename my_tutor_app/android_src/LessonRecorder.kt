@@ -135,38 +135,48 @@ class LessonRecorder private constructor(private val kind: String, private val f
 
     companion object {
         private const val TAG = "DarsRecorder"
-        private val live = HashMap<String, LessonRecorder>()
-        private val hooks = HashMap<String, Any>()
+
+        // Test round 1 (Z.13, 23 Dec): the student left the room while recording and came back: Dars froze (ANR).
+        // stop() held this object's lock while it unhooked from flutter_webrtc (which takes the audio module's
+        // lock), while the audio thread, inside that module's lock, waited for this object's lock in current().
+        // Each waited for the other for ever, and the next start() (on the main thread) waited too.
+        // Now the audio thread never takes a lock here (concurrent maps), the lock [ctl] only guards the short
+        // start / stop bookkeeping, and the file is closed outside it.
+        private val live = java.util.concurrent.ConcurrentHashMap<String, LessonRecorder>()
+        private val hooks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+        private val ctl = Any()
 
         /** The call's microphone is off: "mic" records silence. */
         @Volatile var micMuted = false
 
-        private var getData: Method? = null
-        private var getRate: Method? = null
-        private var getChannels: Method? = null
+        @Volatile private var getData: Method? = null
+        @Volatile private var getRate: Method? = null
+        @Volatile private var getChannels: Method? = null
 
-        @Synchronized
         fun start(kind: String, path: String): String {
             if (kind != "mic" && kind != "peer") return "error"
-            if (live.containsKey(kind)) return "ok"
-            if (!hook(kind)) return "unsupported"
-            live[kind] = LessonRecorder(kind, File(path))
-            return "ok"
+            synchronized(ctl) {
+                if (live.containsKey(kind)) return "ok"
+                if (!hook(kind)) return "unsupported"
+                live[kind] = LessonRecorder(kind, File(path))
+                return "ok"
+            }
         }
 
-        @Synchronized
         fun stop(kind: String): Map<String, Any>? {
-            val r = live.remove(kind) ?: return null
-            unhook(kind)
-            return r.finish()
+            val r = synchronized(ctl) {
+                val r = live.remove(kind) ?: return null
+                unhook(kind)
+                r
+            }
+            return r.finish() // outside [ctl]: closing the file can take a moment
         }
 
-        @Synchronized
         fun stopAll() {
             for (k in live.keys.toList()) stop(k)
         }
 
-        private fun current(kind: String): LessonRecorder? = synchronized(this) { live[kind] }
+        private fun current(kind: String): LessonRecorder? = live[kind]
 
         /** flutter_webrtc's MethodCallHandlerImpl, which holds the audio module's sample hooks. */
         private fun handler(): Any? {

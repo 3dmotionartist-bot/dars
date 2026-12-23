@@ -340,6 +340,10 @@ class BoardReplay {
   }
 }
 
+/// Test round 1 (Z.14, 23 Dec): the photos to show on a replayed page (placed ones with a stored file).
+List<BoardItem> replayImages(Iterable<BoardItem> items) =>
+    [for (final it in items) if (it.kind == ItemKind.image && it.pts.length > 1 && it.src.isNotEmpty) it];
+
 /// "12:05" / "1:02:05" for the player.
 String clockText(int ms) {
   final s = (ms < 0 ? 0 : ms) ~/ 1000;

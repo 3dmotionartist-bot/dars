@@ -31,7 +31,16 @@ import 'chat_logic.dart';
 /// safety banner, "Book a lesson" shortcut and in-app call.
 class ChatScreen extends StatefulWidget {
   final Conversation conversation;
-  const ChatScreen({super.key, required this.conversation});
+
+  /// Test round 1 (R.6, 23 Dec): the chat inside the lesson room. The room has its own call, so the chat's call
+  /// buttons are hidden there.
+  final bool inRoom;
+
+  /// False when the chat is a panel inside another screen (the lesson room's side panel on a wide screen): no back
+  /// or close button, because that button would close the screen around it (the whole lesson).
+  final bool showBack;
+
+  const ChatScreen({super.key, required this.conversation, this.inRoom = false, this.showBack = true});
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -525,9 +534,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: widget.showBack,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        titleSpacing: 0,
+        titleSpacing: widget.showBack ? 0 : 12,
         title: Row(children: [
           Avatar(name: c.name, color: c.color, size: 40, online: c.online, photo: c.photo),
           const SizedBox(width: 10),
@@ -545,6 +555,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ]),
         actions: [
+          if (!widget.inRoom) ...[
           IconButton(
             key: const Key('chatVoiceCall'),
             tooltip: _calls.allowed ? context.tr('voice_call') : callsClosedText(_calls, ar: context.isAr),
@@ -561,6 +572,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 : () => app.live ? app.startCall(c, video: true) : Navigator.push(context, MaterialPageRoute(builder: (_) => CallScreen(name: c.name, color: c.color))),
             icon: Icon(Icons.videocam_outlined, color: _calls.allowed ? AppColors.primary : AppColors.text3),
           ),
+          ],
           PopupMenuButton<String>(
             onSelected: (v) async {
               if (v == 'meeting') {

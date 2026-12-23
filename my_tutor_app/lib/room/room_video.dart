@@ -37,6 +37,17 @@ String noPlayerText({required bool ar, required bool noWebView}) => noWebView
 /// after this long with no word from the player, the message and "Open on YouTube" show over it.
 const playerStuckAfter = Duration(seconds: 25);
 
+/// Test round 1 (J.11, 23 Dec): the address the phone's player says it is on. YouTube now refuses to play inside
+/// an app whose player gives no real site (the Redmi showed "Error 152-4" while the web played the same videos):
+/// the player was on youtube.com's own address, which is not where it really is. Dars's own site is.
+const youtubePlayerOrigin = 'https://3dmotionartist-bot.github.io';
+
+/// J.11: YouTube refused to play the video here (or the video can't be played inside an app): the message shown
+/// with "Open on YouTube".
+String playerRefusedText({required bool ar}) => ar
+    ? 'يوتيوب لم يسمح بتشغيل هذا الفيديو داخل Dars على هذا الجهاز. افتحه في يوتيوب، والمعلّم يتابع معك من هنا.'
+    : "YouTube didn't let this video play inside Dars on this device. Open it on YouTube; the tutor goes on with you from here.";
+
 /// Batch 7 (14.2): a YouTube video playing in sync on both sides. The tutor's player leads: when the tutor
 /// plays, pauses or jumps, the student's player follows (and every few seconds while playing, so the two
 /// stay within [videoDriftSeconds]). In weak-internet mode the video is paused here (owner question 11).
@@ -67,6 +78,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
   bool? _webView; // Session 1 (13): null while the Android check runs
   Timer? _stuckTimer; // Build 83: started with the player, stopped by its first word
   bool _heard = false, _stuck = false;
+  bool _refused = false; // J.11: the player reported an error for this video
 
   /// The player can run here: web, iPhone, or Android once the device is known to have a WebView.
   bool get _inApp => youtubeInApp && (kIsWeb || defaultTargetPlatform != TargetPlatform.android || _webView == true);
@@ -97,7 +109,14 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
   YoutubePlayerController? _player() {
     if (!_inApp || !widget.video.isSet) return _c;
     if (_c == null) {
-      _c = YoutubePlayerController(params: const YoutubePlayerParams(showControls: true, showFullscreenButton: false, strictRelatedVideos: true));
+      _c = YoutubePlayerController(
+        params: const YoutubePlayerParams(
+          showControls: true,
+          showFullscreenButton: false,
+          strictRelatedVideos: true,
+          origin: youtubePlayerOrigin, // J.11 (the web uses its own address by itself)
+        ),
+      );
       _sub = _c!.stream.listen(_onPlayer);
       if (!kIsWeb) {
         _stuckTimer = Timer(playerStuckAfter, () {
@@ -114,6 +133,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
     try {
       if (_loaded != v.id) {
         _loaded = v.id;
+        _refused = false;
         if (v.playing && !widget.weak) {
           await c.loadVideoById(videoId: v.id, startSeconds: v.posAt(_now));
         } else {
@@ -139,6 +159,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
     _stuck = false;
     final was = _state;
     _state = value.playerState;
+    _refused = value.hasError; // J.11: shown with "Open on YouTube" instead of the player's own error
     if (mounted) setState(() {});
     if (!widget.leader || !widget.video.isSet) return;
     if (was != _state && (_state == PlayerState.playing || _state == PlayerState.paused || _state == PlayerState.ended)) _heartbeat();
@@ -242,6 +263,14 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
                     const Center(child: CircularProgressIndicator())
                   else
                     Center(child: _noPlayer(ar, v)),
+                  if (_inApp && _refused && !_stuck)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        key: const Key('room-yt-refused'),
+                        color: const Color(0xF00B1220),
+                        child: Center(child: SingleChildScrollView(child: _noPlayer(ar, v, refused: true))),
+                      ),
+                    ),
                   if (_inApp && _stuck)
                     Positioned.fill(
                       child: ColoredBox(
@@ -272,7 +301,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
     );
   }
 
-  Widget _noPlayer(bool ar, RoomVideo v, {bool noWebView = false}) => Padding(
+  Widget _noPlayer(bool ar, RoomVideo v, {bool noWebView = false, bool refused = false}) => Padding(
         padding: const EdgeInsets.all(20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.smart_display_rounded, color: Color(0xFFEF4444), size: 48),
@@ -283,7 +312,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
           ),
           const SizedBox(height: 6),
           Text(
-            noPlayerText(ar: ar, noWebView: noWebView || (youtubeInApp && _webView == false)),
+            refused ? playerRefusedText(ar: ar) : noPlayerText(ar: ar, noWebView: noWebView || (youtubeInApp && _webView == false)),
             key: const Key('room-yt-no-player'),
             textAlign: TextAlign.center,
             style: const TextStyle(color: Color(0xFF9FB0C8)),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
@@ -21,6 +23,9 @@ class VoicePiece {
 class VoiceDevice {
   static const _ch = MethodChannel('dars/ring');
 
+  /// The longest the room waits for the phone's recorder to start (stop: twice this).
+  static const recorderWait = Duration(seconds: 5);
+
   /// Whether this device can record its own voice in a lesson.
   static bool get canRecord => Caps.kind == AppKind.web || Caps.android;
 
@@ -31,7 +36,8 @@ class VoiceDevice {
       if (kIsWeb) return await web.start(kind, kind == 'mic' ? localStream : remoteStream);
       final dir = await files.piecesDir();
       if (dir.isEmpty) return 'error';
-      return (await _ch.invokeMethod<String>('lrecStart', {'kind': kind, 'path': '$dir/$name.m4a'})) ?? 'error';
+      // Z.13 (23 Dec): never wait for ever on the phone's recorder (a stuck recorder must not hold up the room)
+      return (await _ch.invokeMethod<String>('lrecStart', {'kind': kind, 'path': '$dir/$name.m4a'}).timeout(recorderWait)) ?? 'error';
     } catch (_) {
       return 'error';
     }
@@ -43,7 +49,7 @@ class VoiceDevice {
         final r = await web.stop(kind);
         return r == null ? null : VoicePiece(bytes: r.$1, ms: r.$2, ext: r.$3);
       }
-      final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('lrecStop', {'kind': kind});
+      final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('lrecStop', {'kind': kind}).timeout(recorderWait * 2);
       if (m == null || m['path'] is! String) return null;
       return VoicePiece(file: m['path'] as String, ms: (m['ms'] as num?)?.toInt() ?? 0, ext: 'm4a');
     } catch (_) {
