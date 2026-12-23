@@ -86,24 +86,38 @@ class GroupLessonsScreen extends StatefulWidget {
   State<GroupLessonsScreen> createState() => _GroupLessonsScreenState();
 }
 
+/// Y.5: how often the open «Group lessons» list loads again by itself.
+const groupListReloadEvery = Duration(seconds: 60);
+
 class _GroupLessonsScreenState extends State<GroupLessonsScreen> {
   List<GroupLesson>? _list;
   String? _error;
   String? _subject;
+  Timer? _again;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // Test round 1 (Y.5, 23 Dec): a group lesson the tutor adds while this list is open shows without pulling down
+    _again = Timer.periodic(groupListReloadEvery, (_) {
+      if (mounted && _error == null) _load(quiet: true);
+    });
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
+  @override
+  void dispose() {
+    _again?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool quiet = false}) async {
+    if (!quiet) setState(() => _error = null);
     try {
       final rows = await Backend.I.openGroupLessons(subject: _subject);
       if (mounted) setState(() => _list = [for (final r in rows) GroupLesson(r)]);
     } catch (e) {
-      if (mounted) setState(() => _error = Backend.errorText(e));
+      if (mounted && !quiet) setState(() => _error = Backend.errorText(e)); // a quiet reload keeps what is shown
     }
   }
 
