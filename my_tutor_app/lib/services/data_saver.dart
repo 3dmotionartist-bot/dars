@@ -49,6 +49,15 @@ class DataSaver {
   /// Picture height for [m] (normal limit [h]): low sends at most 240 lines.
   static int capHeight(DataSaverMode m, int h) => m == DataSaverMode.low ? (h < 240 ? h : 240) : h;
 
+  /// Test round 1 (X.16, 23 Dec): how much to shrink the camera picture before it is sent, so it has at most [cap]
+  /// lines. [width] x [height] is what the camera really gives (some cameras ignore the size the app asks for:
+  /// the tablet gave 640x360 with «lower video» on). 1.0 = send as it is.
+  static double downScale(int width, int height, int cap) {
+    final lines = width <= 0 || height <= 0 ? 0 : (width < height ? width : height);
+    if (cap <= 0 || lines <= cap) return 1.0;
+    return lines / cap;
+  }
+
   static String label(DataSaverMode m, bool ar) => switch (m) {
         DataSaverMode.off => ar ? 'إيقاف' : 'Off',
         DataSaverMode.low => ar ? 'فيديو بجودة أقل' : 'Lower video quality',

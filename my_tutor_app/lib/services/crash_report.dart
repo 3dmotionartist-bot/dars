@@ -48,6 +48,25 @@ class CrashReport {
     } catch (_) {}
   }
 
+  /// Test round 1 (T.5, 23 Dec): a call's "reconnecting" moments, one line at the end of a call that had any.
+  /// Kept apart from failed calls (context "call-reconnects", so Admin → Today does not count it as a failure).
+  static void reportCallReconnects(String line) {
+    final msg = crashMessage(line);
+    if (msg.isEmpty) return;
+    if (!_sent.add('reconnects|$msg') || ++_count > 20) return;
+    final f = send;
+    if (f == null) return;
+    try {
+      unawaited(f({
+        'p_message': msg,
+        'p_stack': '',
+        'p_build': build,
+        'p_platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
+        'p_context': 'call-reconnects',
+      }).catchError((_) {}));
+    } catch (_) {}
+  }
+
   static void report(Object error, StackTrace? stack, {String context = ''}) {
     final msg = crashMessage('$error');
     if (msg.isNotEmpty) lastError = msg;

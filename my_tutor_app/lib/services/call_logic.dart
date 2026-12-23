@@ -342,3 +342,57 @@ double callButtonsHeight(double width, int buttons) {
   final rows = (buttons / perRow).ceil();
   return 28 + rows * 58 + (rows - 1) * 12;
 }
+
+
+/// Test round 1 (T.5, 23 Dec): the tester saw "Reconnecting" about 6 times in an hour and could not tell whether the
+/// internet or the app was the cause. Each moment is kept with its cause, how long it lasted and the route the call
+/// came back on, and sent once at the end of the call.
+/// Causes: "ice" (the connection dropped), "peer" (the other side rebuilt the call), "signal" (the call room's
+/// line came back after a drop), "offline" (this device's internet was off).
+class ReconnectLog {
+  final List<({String cause, int secs, String route, bool done})> entries = [];
+  String? _cause;
+  DateTime? _since;
+
+  bool get open => _since != null;
+
+  /// A reconnect starts (a second start while one is open keeps the first cause; "offline" wins, it is the clearest).
+  void start(String cause, DateTime at) {
+    if (_since == null) {
+      _since = at;
+      _cause = cause;
+    } else if (cause == 'offline') {
+      _cause = cause;
+    }
+  }
+
+  /// The call is back; [route] e.g. "relay → srflx".
+  void end(DateTime at, {String route = ''}) {
+    final since = _since;
+    if (since == null) return;
+    entries.add((cause: _cause ?? '?', secs: at.difference(since).inSeconds, route: route, done: true));
+    _since = null;
+    _cause = null;
+  }
+
+  /// The call ended while still reconnecting.
+  void close(DateTime at) {
+    final since = _since;
+    if (since == null) return;
+    entries.add((cause: _cause ?? '?', secs: at.difference(since).inSeconds, route: '', done: false));
+    _since = null;
+    _cause = null;
+  }
+
+  /// e.g. "3 reconnects, 74 s: ice 12s (relay → srflx), peer 50s, offline 12s (not back)". Empty when none.
+  String summary() {
+    if (entries.isEmpty) return '';
+    final total = entries.fold<int>(0, (a, e) => a + e.secs);
+    final parts = [
+      for (final e in entries.take(12))
+        '${e.cause} ${e.secs}s${!e.done ? ' (not back)' : (e.route.isEmpty ? '' : ' (${e.route})')}',
+    ];
+    final more = entries.length > 12 ? ', +${entries.length - 12} more' : '';
+    return '${entries.length} reconnect${entries.length == 1 ? '' : 's'}, $total s: ${parts.join(', ')}$more';
+  }
+}

@@ -69,6 +69,13 @@ object LessonAlarm {
         )
     }
 
+    /**
+     * Test round 1 (I.6, 23 Dec): a tap on the alert's text did the same as the old alerts (opened the Notifications
+     * list) while only the Join button opened the lesson. An alert with a Join button (your lesson starts now) joins from a tap anywhere on it now.
+     */
+    private fun tapExtras(open: String, lessonId: String, joinLabel: String): Map<String, String> =
+        if (lessonId.isNotEmpty() && joinLabel.isNotEmpty()) mapOf("dars_open" to "join_lesson", "lesson_id" to lessonId) else mapOf("dars_open" to open)
+
     /** Shows the alarm now: the sound repeats until it is seen (at most a minute). */
     @Suppress("DEPRECATION")
     fun alert(c: Context, id: Int, title: String, body: String, sound: String, open: String, lessonId: String = "", joinLabel: String = "") {
@@ -82,7 +89,7 @@ object LessonAlarm {
             .setPriority(Notification.PRIORITY_MAX)
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setContentIntent(DarsNotify.openApp(c, id, false, mapOf("dars_open" to open)))
+            .setContentIntent(DarsNotify.openApp(c, id, false, tapExtras(open, lessonId, joinLabel)))
             .setAutoCancel(true)
         addJoin(c, b, id, lessonId, joinLabel)
         if (lessonId.isNotEmpty()) b.addExtras(android.os.Bundle().apply { putString("dars_lesson", lessonId) })
@@ -102,7 +109,7 @@ object LessonAlarm {
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(Notification.BigTextStyle().bigText(body))
-                    .setContentIntent(DarsNotify.openApp(c, id, false, mapOf("dars_open" to open)))
+                    .setContentIntent(DarsNotify.openApp(c, id, false, tapExtras(open, lessonId, joinLabel)))
                     .setOnlyAlertOnce(true)
                     .setAutoCancel(true)
                 addJoin(c, again, id, lessonId, joinLabel)

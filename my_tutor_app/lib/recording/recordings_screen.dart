@@ -160,6 +160,21 @@ class _RecordingPlayerScreenState extends State<RecordingPlayerScreen> {
   int _lastTick = 0;
   final Map<String, VideoPlayerController> _players = {};
   final Set<String> _opening = {};
+  // Test round 1 (Z.14, 23 Dec): photos on the board, by their stored path (signed links, fetched once)
+  final Map<String, String> _imageUrls = {};
+  final Set<String> _imageFetching = {};
+
+  String? _imageUrl(String stored) {
+    final have = _imageUrls[stored];
+    if (have != null || stored.isEmpty || _imageFetching.contains(stored)) return have;
+    _imageFetching.add(stored);
+    Backend.I.fileUrl(stored).then((u) {
+      if (u.isEmpty) return;
+      _imageUrls[stored] = u;
+      if (mounted) setState(() {});
+    }).catchError((_) {});
+    return null;
+  }
 
   @override
   void initState() {
@@ -331,6 +346,8 @@ class _RecordingPlayerScreenState extends State<RecordingPlayerScreen> {
           borderRadius: BorderRadius.circular(8),
           child: Stack(children: [
             Positioned.fill(child: CustomPaint(key: const Key('rec-board'), painter: PaperPainter(paper, true))),
+            // Z.14: the photos (the painter below draws the writing only, as in the room)
+            for (final it in replayImages(items)) _picture(it, scale),
             Positioned.fill(child: CustomPaint(painter: ItemsPainter(items, scale))),
             if (isFile)
               PositionedDirectional(
@@ -342,6 +359,21 @@ class _RecordingPlayerScreenState extends State<RecordingPlayerScreen> {
           ]),
         );
       }),
+    );
+  }
+
+  Widget _picture(BoardItem it, double scale) {
+    final r = it.bounds;
+    final url = _imageUrl(it.src);
+    return Positioned(
+      key: ValueKey('rec-image-${it.id}'),
+      left: r.left * scale,
+      top: r.top * scale,
+      width: r.width * scale,
+      height: r.height * scale,
+      child: url == null
+          ? const ColoredBox(color: Color(0x11000000), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+          : Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0x11000000), child: Icon(Icons.broken_image_outlined))),
     );
   }
 

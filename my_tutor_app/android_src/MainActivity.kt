@@ -364,9 +364,15 @@ class MainActivity : FlutterActivity() {
                         result.success(l)
                     }
                     // Feature 7 (21 Dec): lesson recording, the call's own sound (LessonRecorder.kt)
-                    "lrecStart" -> result.success(
-                        LessonRecorder.start(call.argument<String>("kind") ?: "", call.argument<String>("path") ?: "")
-                    )
+                    // Z.13 (23 Dec): started off the main thread too, so a slow start can never freeze Dars
+                    "lrecStart" -> {
+                        val kind = call.argument<String>("kind") ?: ""
+                        val path = call.argument<String>("path") ?: ""
+                        Thread {
+                            val r = try { LessonRecorder.start(kind, path) } catch (e: Exception) { "error" }
+                            Handler(Looper.getMainLooper()).post { result.success(r) }
+                        }.start()
+                    }
                     "lrecStop" -> {
                         val kind = call.argument<String>("kind") ?: ""
                         Thread {

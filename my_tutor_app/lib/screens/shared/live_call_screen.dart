@@ -192,6 +192,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   String _chStatus = '…';
   String _lastError = '';
   final IceDiag _diag = IceDiag();
+  final ReconnectLog _reconnects = ReconnectLog(); // T.5: each «Reconnecting» with its cause
   bool _showDiag = false;
 
   // Round D (D3): rebuilding the connection on both sides; automatic retries for a minute
@@ -243,6 +244,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
           if (_phase == _Phase.offline) _set(_Phase.waiting);
           _sayHello();
         } else if (_phase != _Phase.connected) {
+          _reconnects.start('signal', DateTime.now());
           _set(_Phase.reconnecting);
           _retryTimer?.cancel();
           unawaited(_restartCall());
@@ -505,7 +507,10 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
           break;
         case RTCPeerConnectionState.RTCPeerConnectionStateDisconnected:
           if (_pc != pc) break;
-          if (_phase == _Phase.connected) _set(_Phase.reconnecting);
+          if (_phase == _Phase.connected) {
+            _reconnects.start('ice', DateTime.now());
+            _set(_Phase.reconnecting);
+          }
           // Still down after 5 s: rebuild instead of waiting for "failed" (which can take half a minute).
           _discTimer?.cancel();
           _discTimer = Timer(const Duration(seconds: 5), () {
@@ -780,7 +785,10 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     await _newPeer();
     _takeFutureIce();
     _diag.attempts++;
-    if (_phase != _Phase.connected) _set(_Phase.reconnecting);
+    if (_phase != _Phase.connected) {
+      if (_everConnected) _reconnects.start('peer', DateTime.now());
+      _set(_Phase.reconnecting);
+    }
     _armConnectTimer(seconds: 15);
     if (_me.compareTo(_peer!) < 0) await _makeOffer();
   }
@@ -884,6 +892,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       final online = await _online();
       if (_closing || _peer == null) return;
       if (reconnectReason(deviceOnline: online, relayWarn: false) == ReconnectReason.internetOff) {
+        if (_everConnected) _reconnects.start('offline', DateTime.now());
         _netOff = true;
         _relayWarn = false;
         _failStart = null;
@@ -985,6 +994,10 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     _relayWarn = false;
     _everConnected = true;
     _connectedAt ??= DateTime.now();
+    if (_reconnects.open) {
+      // T.5: the route it came back on, once the statistics have it
+      Future<void>.delayed(const Duration(seconds: 3), () => _reconnects.end(DateTime.now(), route: _diag.selected));
+    }
     _usageStart ??= _connectedAt;
     Future<void>.delayed(const Duration(seconds: 2), _collectStats);
     if (_weak || _peerWeak) _applyWeak();
@@ -1383,7 +1396,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
             // Camera: capped at call_video_kbps (600 kbit/s), stepped down on a bad link.
             e.maxBitrate = _camSteps[_camStep] * 1000;
             e.maxFramerate = 24;
-            e.scaleResolutionDownBy = 1.0;
+            // X.16: a camera that ignored the asked size is shrunk here (1.0 when it already fits the limit)
+            e.scaleResolutionDownBy = _camScale();
           } else {
             final l = _levels[level];
             e.maxBitrate = l.bitrate;
@@ -1412,6 +1426,14 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   num? _camBytes;
   DateTime? _camBytesAt;
   int _sendKbps = 0; // measured, shown in the debug line
+  double _sentScale = 1.0; // the camera shrink last set on the sender (X.16)
+
+  /// Test round 1 (X.16): the shrink that keeps the sent camera picture within [_capHeight] lines, from the size
+  /// the camera really gives (the local preview's frame size; 0 until the first frame).
+  double _camScale() {
+    _sentScale = DataSaver.downScale(_local.videoWidth, _local.videoHeight, _capHeight);
+    return _sentScale;
+  }
 
   Future<void> _loadVideoCap() async {
     if (_cachedKbps == null || _cachedHeight == null) {
@@ -1435,6 +1457,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   void _setDataSaver(DataSaverMode m) {
     final k = _cachedKbps ?? 600;
     _camSteps = DataSaver.cameraSteps(m, k);
+    _capHeight = DataSaver.capHeight(m, _cachedHeight ?? 480); // X.16: a change during the call shrinks the picture too
     _camStep = 0;
     final weak = m == DataSaverMode.voice;
     if (weak != _weak) {
@@ -1467,6 +1490,15 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     } catch (_) {
       return 0;
     }
+  }
+
+  /// T.5: once per call that had any «Reconnecting», one line (causes, seconds, routes; no names or numbers).
+  void _reportReconnects() {
+    _reconnects.close(DateTime.now());
+    final line = _reconnects.summary();
+    if (line.isEmpty) return;
+    final mins = _connectedAt == null ? 0 : DateTime.now().difference(_connectedAt!).inMinutes;
+    CrashReport.reportCallReconnects('call reconnects (${_video ? 'video' : 'voice'}, $mins min): $line · relay ${_diag.relayHost.isEmpty ? 'none' : _diag.relayHost}');
   }
 
   Future<void> _saveLessonData() async {
@@ -1510,6 +1542,9 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       _camBytes = sentBytes;
       _camBytesAt = now;
       if (_sharing) return; // screen share has its own levels
+      // X.16: the camera's real size is known once frames arrive (or changes after a camera switch)
+      final wantScale = DataSaver.downScale(_local.videoWidth, _local.videoHeight, _capHeight);
+      if ((wantScale - _sentScale).abs() > 0.01) await _applyQuality(null);
       final bad = (loss != null && loss > 0.08) || (rtt != null && rtt > 0.7);
       var next = _camStep;
       if (bad) {
@@ -1925,6 +1960,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     if (ch != null) Backend.I.closeChannel(ch);
     _usedBytes += await _bytesOf(_pc);
     unawaited(_saveLessonData());
+    _reportReconnects();
     try {
       await _pc?.close();
     } catch (_) {}

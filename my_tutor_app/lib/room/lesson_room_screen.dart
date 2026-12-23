@@ -1186,7 +1186,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
               ),
             );
           }
-          return ChatScreen(conversation: c);
+          return ChatScreen(key: const Key('room-chat-panel'), conversation: c, inRoom: true, showBack: false);
         },
       );
 
@@ -1201,7 +1201,7 @@ class _LessonRoomScreenState extends State<LessonRoomScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (s) => FractionallySizedBox(heightFactor: 0.88, child: ChatScreen(conversation: c)),
+      builder: (s) => FractionallySizedBox(heightFactor: 0.88, child: ChatScreen(conversation: c, inRoom: true)),
     );
   }
 
