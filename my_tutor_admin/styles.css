@@ -227,6 +227,7 @@ tr.row-alert td { background: color-mix(in srgb, var(--bad-soft) 60%, transparen
 .td-tile:hover { background: var(--surface-2); }
 .td-tile strong.hot { color: var(--bad, #c0392b); }
 .td-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.td-list li { padding-bottom: 8px; border-bottom: 1px solid var(--line); line-height: 1.5; }
+.td-list li { padding-bottom: 8px; border-bottom: 1px solid var(--line); line-height: 1.5; overflow-wrap: anywhere; }
+.td-msg { white-space: pre-wrap; } /* test round 1: long reports wrap instead of running off the panel */
 .td-list li:last-child { border-bottom: 0; padding-bottom: 0; }
 button.link { border: 0; background: none; padding: 0; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }

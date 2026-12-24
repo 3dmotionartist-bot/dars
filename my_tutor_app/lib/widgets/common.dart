@@ -191,16 +191,21 @@ class Pill extends StatelessWidget {
   final Color fg;
   final IconData? icon;
   final bool dot;
-  const Pill(this.text, {super.key, this.bg = AppColors.lavender, this.fg = AppColors.lavenderInk, this.icon, this.dot = false});
+
+  /// Build 100 (24 Dec): a long label (e.g. «بانتظار موافقة المعلّم» on the Redmi) wraps inside the pill instead of
+  /// running out of it over the next box. Only where the pill's width is bounded (a Wrap or a Column).
+  final bool wrap;
+  const Pill(this.text, {super.key, this.bg = AppColors.lavender, this.fg = AppColors.lavenderInk, this.icon, this.dot = false, this.wrap = false});
   @override
   Widget build(BuildContext context) {
+    final label = Text(text, softWrap: wrap, style: TextStyle(color: fg, fontSize: 12.5, fontWeight: FontWeight.w600));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (dot) ...[Container(width: 7, height: 7, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)), const SizedBox(width: 6)],
         if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
-        Text(text, style: TextStyle(color: fg, fontSize: 12.5, fontWeight: FontWeight.w600)),
+        if (wrap) Flexible(child: label) else label,
       ]),
     );
   }

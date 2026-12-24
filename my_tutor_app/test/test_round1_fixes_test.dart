@@ -87,9 +87,10 @@ void main() {
   });
 
   group('J.11 YouTube in the lesson room', () {
-    test('the phone player says it is on Dars\'s site, not youtube.com', () {
+    test('the phone player page opens from Dars\'s site (build 100 fix: never as the video\'s origin)', () {
       expect(youtubePlayerOrigin, 'https://3dmotionartist-bot.github.io');
-      expect(_src('lib/room/room_video.dart'), contains('origin: youtubePlayerOrigin'));
+      expect(_src('lib/room/room_video.dart'), isNot(contains('origin: youtubePlayerOrigin')));
+      expect(playerPageAddress(web: false), youtubePlayerOrigin);
     });
     test('a refused video shows "Open on YouTube" instead of the player\'s error', () {
       expect(playerRefusedText(ar: false), startsWith("YouTube didn't let this video play inside Dars"));

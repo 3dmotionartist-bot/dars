@@ -266,7 +266,7 @@ class LessonCard extends StatelessWidget {
               Text('${context.tr('with')} ${who.of(context)}', style: const TextStyle(color: AppColors.text2, fontSize: 13)),
               const SizedBox(height: 4),
               Wrap(spacing: 6, runSpacing: 4, children: [
-                Pill(st, bg: sbg, fg: sfg),
+                Pill(st, key: Key('lesson-status-${l.id}'), bg: sbg, fg: sfg, wrap: true), // build 100: never over the date box
                 Pill('${l.minutes} ${context.tr('min')}', bg: AppColors.surface, fg: AppColors.text2, icon: Icons.timer_outlined),
                 Pill(l.online ? context.tr('online') : context.tr('in_person'), bg: AppColors.surface, fg: AppColors.text2, icon: l.online ? Icons.videocam_outlined : Icons.home_outlined),
                 if (l.childName.isNotEmpty) Pill('${context.tr('for_child')} ${l.childName}', bg: AppColors.accentSoft, fg: AppColors.accent, icon: Icons.child_care_rounded),
