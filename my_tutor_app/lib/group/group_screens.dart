@@ -57,8 +57,13 @@ class GroupLessonCard extends StatelessWidget {
           Expanded(
             child: Text(g.title.isNotEmpty ? g.title : _subjectOf(context, g),
                 textDirection: directionOf(g.title.isNotEmpty ? g.title : 'a'),
+                // 24 Dec (A.5): keep the title on the app's start side, never against the price
+                textAlign: Directionality.of(context) == TextDirection.rtl ? TextAlign.right : TextAlign.left,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
           ),
+          const SizedBox(width: 12),
           Text(money(g.price), style: const TextStyle(fontWeight: FontWeight.w800)),
         ]),
         const SizedBox(height: 4),
@@ -449,7 +454,8 @@ class _PaySheetState extends State<_PaySheet> {
     final fromBalance = _use ? (widget.balance.clamp(0, widget.price)).toDouble() : 0.0;
     final due = widget.price - fromBalance;
     final methods = transferMethodKeys.where((k) => (widget.accounts[k] ?? '').isNotEmpty).toList();
-    final canPay = due <= 0 || methods.isEmpty || _method != null;
+    // 24 Dec (B.3): no transfer account set up = no way to pay the rest, so no seat is booked
+    final canPay = due <= 0 || _method != null;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
@@ -468,7 +474,11 @@ class _PaySheetState extends State<_PaySheet> {
             if (due > 0) ...[
               Text('${ar ? 'المتبقي بالتحويل' : 'Left to pay by transfer'}: ${money(due)}', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              TransferMethodTiles(accounts: widget.accounts, selected: _method, onSelect: (k) => setState(() => _method = k)),
+              if (methods.isEmpty)
+                Text(ar ? 'الدفع بالتحويل غير متاح حالياً، فلا يمكن حجز المقعد الآن.' : 'Payment by transfer is not available right now, so the seat cannot be booked yet.',
+                    key: const Key('group-pay-unavailable'), style: const TextStyle(color: AppColors.text2))
+              else
+                TransferMethodTiles(accounts: widget.accounts, selected: _method, onSelect: (k) => setState(() => _method = k)),
             ],
             const SizedBox(height: 12),
             ElevatedButton(
@@ -566,6 +576,7 @@ class GroupLessonFormScreen extends StatefulWidget {
 
 class _GroupLessonFormScreenState extends State<GroupLessonFormScreen> {
   String? _subject;
+  String? _level; // 24 Dec (A.6): optional; empty = any study level may book
   DateTime? _day;
   TimeOfDay? _time;
   int _minutes = 60;
@@ -626,7 +637,7 @@ class _GroupLessonFormScreenState extends State<GroupLessonFormScreen> {
     setState(() => _busy = true);
     try {
       await Backend.I.createGroupLesson(
-          subject: _subject!, start: _start!, minutes: _minutes, capacity: _capacity, minStudents: _min, price: price, title: _title.text, notes: _notes.text);
+          subject: _subject!, start: _start!, minutes: _minutes, capacity: _capacity, minStudents: _min, price: price, level: _level, title: _title.text, notes: _notes.text);
       if (mounted) {
         toast(context, ar ? 'نُشر الدرس الجماعي' : 'Group lesson published');
         Navigator.pop(context, true);
@@ -651,6 +662,12 @@ class _GroupLessonFormScreenState extends State<GroupLessonFormScreen> {
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final id in app.me.subjectIds)
             ChoiceChip(label: Text(MockData.subject(id).name.of(context)), selected: _subject == id, onSelected: (_) => setState(() => _subject = id)),
+        ]),
+        label(ar ? 'المرحلة الدراسية (اختياري)' : 'Study level (optional)'),
+        Wrap(key: const Key('group-level'), spacing: 6, runSpacing: 6, children: [
+          ChoiceChip(label: Text(ar ? 'كل المراحل' : 'Any level'), selected: _level == null, onSelected: (_) => setState(() => _level = null)),
+          for (final lv in MockData.levels)
+            ChoiceChip(label: Text(lv.name.of(context)), selected: _level == lv.id, onSelected: (_) => setState(() => _level = lv.id)),
         ]),
         label(ar ? 'الموعد' : 'Time'),
         Row(children: [

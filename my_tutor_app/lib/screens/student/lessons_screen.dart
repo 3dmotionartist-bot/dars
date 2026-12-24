@@ -180,6 +180,9 @@ class LessonsScreen extends StatelessWidget {
   }
 }
 
+/// 24 Dec (B.5): how early a group lesson seat shows Join.
+const groupJoinLeadMinutes = 15;
+
 /// Build 83: minutes after the start before "Student no-show" may be reported (the server's rule).
 const noShowAfterMinutes = 15;
 
@@ -193,7 +196,8 @@ const noShowAfterMinutes = 15;
   final started = !now.isBefore(l.start);
   final confirmed = l.status == LessonStatus.upcoming && !l.awaitingTutor;
   return (
-    join: confirmed && !lessonEnded(l, now),
+    // 24 Dec (B.5): a group seat opens the room 15 minutes before the start, like the group screen
+    join: confirmed && !lessonEnded(l, now) && (l.groupId.isEmpty || !now.isBefore(l.start.subtract(const Duration(minutes: groupJoinLeadMinutes)))),
     reschedule: confirmed && !started,
     cancel: l.status == LessonStatus.upcoming && !started,
     pay: l.status == LessonStatus.pending && !started,
