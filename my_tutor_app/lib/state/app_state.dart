@@ -22,6 +22,7 @@ import '../room/room_state.dart' show useLessonRoom;
 import '../screens/shared/notifications_screen.dart';
 import '../screens/shared/transfer_screens.dart';
 import '../services/after_lesson.dart';
+import '../services/age_rules.dart';
 import '../services/batch5_backend.dart';
 import '../services/local_alarms.dart';
 import '../services/call_logic.dart';
@@ -1926,7 +1927,26 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Live mode: send the sign-in code by SMS/WhatsApp. Throws with a readable message on failure.
-  Future<void> sendCode(String phoneNumber, UserRole asRole) => _b.sendPhoneCode(phoneNumber, asRole);
+  Future<void> sendCode(String phoneNumber, UserRole asRole) => _b.sendPhoneCode(phoneNumber, asRole, birthYear: signUpBirthYear);
+
+  /// 24 Dec: the year chosen on the age step, sent when a new account is created (null = signing in only).
+  int? signUpBirthYear;
+
+  /// 24 Dec: an under-age sign-up the age step refused, for Admin → Today (no personal data). Never blocks the screen.
+  void noteSignUpRefusal(UserRole asRole, AgeRefusal why) {
+    if (!live || why == AgeRefusal.none) return;
+    unawaited(_b.noteSignUpRefusal(asRole.name, why == AgeRefusal.under13 ? 'under_13' : 'adult_only').catchError((Object _) {}));
+  }
+
+  /// 24 Dec: an account made before the age step has no year yet: saved before anything else (the server checks it).
+  Future<void> saveBirthYear(int year) async {
+    if (live && birthYear == null) {
+      await _b.updateProfile({'birth_year': year});
+      await refreshFamily();
+    }
+    birthYear = year;
+    notifyListeners();
+  }
 
   /// Live mode: check the code. Returns true when the account is already set up (go straight in).
   Future<bool> verifyCode(String phoneNumber, String code) async {
@@ -1936,7 +1956,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Live mode: email + password sign-in / sign-up. Returns true when the account is already set up.
   Future<bool> emailAuth(String email, String password, UserRole asRole, {required bool create}) async {
-    await _b.emailSignIn(email, password, asRole, create: create);
+    await _b.emailSignIn(email, password, asRole, create: create, birthYear: create ? signUpBirthYear : null);
     return _afterSignIn();
   }
 
@@ -2058,18 +2078,19 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
     notifyListeners();
     if (live) {
+      // Round E3: the year of birth is saved once (the server refuses under 13 and later changes).
+      // 24 Dec: saved first, so a refused year no longer leaves a finished profile behind.
+      if (birthYear != null && this.birthYear == null) {
+        await _b.updateProfile({'birth_year': birthYear});
+        this.birthYear = birthYear;
+        await refreshFamily();
+      }
       await _b.updateProfile({
         if (name.isNotEmpty) 'full_name': name,
         'level_id': levelId,
         'curriculum_id': curriculumId,
         'locale': locale.languageCode,
       });
-      // Round E3: the year of birth is saved once (the server refuses under 13 and later changes).
-      if (birthYear != null && this.birthYear == null) {
-        await _b.updateProfile({'birth_year': birthYear});
-        this.birthYear = birthYear;
-        await refreshFamily();
-      }
     }
   }
 

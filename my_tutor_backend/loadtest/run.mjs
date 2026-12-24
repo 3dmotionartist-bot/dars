@@ -112,7 +112,7 @@ async function accounts() {
   const res = await pool(bots, 10, async (b) => timed(async () => {
     const id = existing.get(b.email);
     if (id) { b.id = id; return admin.auth.admin.updateUserById(id, { password }); }
-    const r = await admin.auth.admin.createUser({ email: b.email, password, email_confirm: true, user_metadata: { role: b.role, full_name: b.name } });
+    const r = await admin.auth.admin.createUser({ email: b.email, password, email_confirm: true, user_metadata: { role: b.role, full_name: b.name, birth_year: 1995 } }); // 24 Dec: sign-up needs a year (migration 059)
     b.id = r.data?.user?.id; return r;
   }));
   report.phases.accounts = { created: bots.filter((b) => !existing.has(b.email)).length, reused: bots.filter((b) => existing.has(b.email)).length, ...summarize(res) };

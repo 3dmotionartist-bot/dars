@@ -7,6 +7,7 @@ import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../auth/login_screen.dart';
+import 'age_screen.dart';
 
 /// Language switch + "Who is going to use the application?" (student / parent / tutor).
 class WelcomeScreen extends StatefulWidget {
@@ -66,13 +67,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           onTap: () => setState(() => _role = UserRole.tutor),
         ),
         const Spacer(),
+        // 24 Dec: a new account gives its year of birth first (every account type), then the e-mail / phone step.
         ElevatedButton(
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LoginScreen(role: _role))),
+          key: const Key('get-started'),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AgeScreen(
+                role: _role,
+                onYear: (c, y) async {
+                  app.signUpBirthYear = y;
+                  await Navigator.push(c, MaterialPageRoute(builder: (_) => LoginScreen(role: _role)));
+                },
+              ),
+            ),
+          ),
           child: Text(context.tr('get_started')),
         ),
         const SizedBox(height: 8),
         TextButton(
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LoginScreen(role: _role))),
+          onPressed: () {
+            app.signUpBirthYear = null; // signing in to an existing account: no new account without the age step
+            Navigator.push(context, MaterialPageRoute(builder: (_) => LoginScreen(role: _role)));
+          },
           child: Text(context.tr('have_account')),
         ),
       ]),

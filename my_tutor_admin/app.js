@@ -12,7 +12,7 @@
     ar: {
       brand: "درس", console: "لوحة الإدارة", demo: "وضع تجريبي — بيانات نموذجية", live: "متصل بـ Supabase",
       seen: "تمت المشاهدة", problems: "بلاغات المشاكل", export: "تصدير للمحاسب", start_pct: "جاهزية الملف", pr_place_account: "الحساب", pr_place_lesson_room: "غرفة الدرس", pr_shot: "صورة الشاشة", pr_device: "الجهاز", pr_network: "الشبكة", pr_build: "النسخة", pr_error: "آخر خطأ", pr_seen: "تمت المشاهدة", pr_done: "تم الحل", pr_new: "جديد", td_problems: "بلاغات المشاكل", ex_month: "الشهر", ex_hint: "ملف CSV لكل قائمة، بتوقيت دمشق. المبالغ بالدولار كما تُحفظ، وبجانبها بالليرة على سعر اليوم (عمود usd_to_syp).", ex_bookings: "الحجوزات", ex_payments: "المدفوعات", ex_earnings: "أرباح المدرسين", ex_refunds: "المبالغ المستردّة", ex_download: "تنزيل CSV", ex_empty: "لا توجد صفوف في هذا الشهر", ex_done: "تم تنزيل الملف",
-      today: "اليوم", td_hint: "آخر 24 ساعة، للقراءة فقط", td_pay: "مدفوعات تنتظر", td_refused: "حجوزات رفضها المدرس", td_expired: "حجوزات انتهت مهلتها", td_calls_failed: "مكالمات فشلت", td_calls_missed: "مكالمات فائتة", td_crashes: "تقارير أعطال", td_flags: "تنبيهات فلتر أرقام التواصل", td_reports: "بلاغات المستخدمين", td_live: "مساعدة فورية تنتظر", td_invites: "تنبيهات رموز الدعوة", td_open: "فتح", td_full: "اعرض كاملاً", td_now: "الآن", td_new: "جديد", td_nothing: "لا شيء خلال آخر 24 ساعة", td_failed: "فشلت", td_missed: "فائتة", td_refused_k: "رفض", td_expired_k: "انتهت المهلة",
+      today: "اليوم", td_hint: "آخر 24 ساعة، للقراءة فقط", td_pay: "مدفوعات تنتظر", td_refused: "حجوزات رفضها المدرس", td_expired: "حجوزات انتهت مهلتها", td_calls_failed: "مكالمات فشلت", td_calls_missed: "مكالمات فائتة", td_crashes: "تقارير أعطال", td_flags: "تنبيهات فلتر أرقام التواصل", td_reports: "بلاغات المستخدمين", td_live: "مساعدة فورية تنتظر", td_invites: "تنبيهات رموز الدعوة", td_open: "فتح", td_full: "اعرض كاملاً", td_now: "الآن", td_new: "جديد", td_nothing: "لا شيء خلال آخر 24 ساعة", td_failed: "فشلت", td_missed: "فائتة", td_refused_k: "رفض", td_expired_k: "انتهت المهلة", td_age: "تسجيلات رُفضت بسبب العمر", td_age_last: "آخرها", td_age_under_13: "تحت 13 سنة", td_age_adult_only: "حساب للبالغين وعمره أقل من 18", td_age_no_birth_year: "بلا سنة ميلاد",
       g_ops: "التشغيل", g_money: "المال", g_quality: "الجودة والنمو", g_setup: "الإعداد",
       overview: "نظرة عامة", tutors: "المدرسون", students: "الطلاب وأولياء الأمور", lessons: "الدروس", live: "المساعدة الفورية",
       payments: "المدفوعات", payouts: "تحويلات المدرسين", reviews: "التقييمات", reports: "البلاغات", leads: "طلبات المساعدة",
@@ -122,7 +122,7 @@
     en: {
       brand: "Dars", console: "Admin console", demo: "Demo mode — sample data", live: "Connected to Supabase",
       seen: "Seen", problems: "Problem reports", export: "Export for the accountant", start_pct: "Profile ready", pr_place_account: "Account", pr_place_lesson_room: "Lesson room", pr_shot: "Screenshot", pr_device: "Device", pr_network: "Network", pr_build: "Build", pr_error: "Last error", pr_seen: "Seen", pr_done: "Solved", pr_new: "New", td_problems: "Problem reports", ex_month: "Month", ex_hint: "One CSV file per list, Damascus time. Amounts in dollars as stored, and next to them in pounds at today's rate (column usd_to_syp).", ex_bookings: "Bookings", ex_payments: "Payments", ex_earnings: "Tutor earnings", ex_refunds: "Refunds", ex_download: "Download CSV", ex_empty: "No rows in this month", ex_done: "File downloaded",
-      today: "Today", td_hint: "Last 24 hours, read only", td_pay: "Payments waiting", td_refused: "Bookings refused by the tutor", td_expired: "Booking requests expired", td_calls_failed: "Failed calls", td_calls_missed: "Missed calls", td_crashes: "Crash reports", td_flags: "Contact-filter flags", td_reports: "User reports", td_live: "Live help waiting", td_invites: "Invite-code flags", td_open: "Open", td_full: "Show all", td_now: "now", td_new: "new", td_nothing: "Nothing in the last 24 hours", td_failed: "failed", td_missed: "missed", td_refused_k: "refused", td_expired_k: "expired",
+      today: "Today", td_hint: "Last 24 hours, read only", td_pay: "Payments waiting", td_refused: "Bookings refused by the tutor", td_expired: "Booking requests expired", td_calls_failed: "Failed calls", td_calls_missed: "Missed calls", td_crashes: "Crash reports", td_flags: "Contact-filter flags", td_reports: "User reports", td_live: "Live help waiting", td_invites: "Invite-code flags", td_open: "Open", td_full: "Show all", td_now: "now", td_new: "new", td_nothing: "Nothing in the last 24 hours", td_failed: "failed", td_missed: "missed", td_refused_k: "refused", td_expired_k: "expired", td_age: "Sign-ups refused for age", td_age_last: "last", td_age_under_13: "under 13", td_age_adult_only: "adult account, under 18", td_age_no_birth_year: "no year of birth",
       g_ops: "Operations", g_money: "Money", g_quality: "Quality & growth", g_setup: "Setup",
       overview: "Overview", tutors: "Tutors", students: "Students & parents", lessons: "Lessons", live: "Live help",
       payments: "Payments", payouts: "Tutor payouts", reviews: "Reviews", reports: "Reports", leads: "Help requests",
@@ -329,7 +329,7 @@
         counts: { payments_waiting: pay.length, bookings_refused: 0, bookings_expired: 0, calls_failed: 0, calls_missed: 0, crashes: 0,
           contact_flags: fl.length, contact_flags_new: fl.length, user_reports: rep.length, user_reports_open: rep.length, live_waiting: lv.length, invite_flags: 0 },
         payments: pay.slice(0, 5).map((p) => ({ id: p.id, created_at: p.created_at, amount: p.amount, method: p.method, status: p.status, who: p.user_name })),
-        bookings: [], calls: [], crashes: [], invites: [],
+        bookings: [], calls: [], crashes: [], invites: [], age_refusals: { count: 0, list: [] },
         flags: fl.slice(0, 5).map((f) => ({ id: f.id, at: f.created_at, kind: f.kind, sender: f.sender_name || "", excerpt: f.excerpt || "", status: f.status })),
         reports: rep.slice(0, 5).map((r) => ({ id: r.id, at: r.created_at, target_type: r.target_type, reason: r.reason, status: r.status, reporter: r.reporter_name || "" })),
         live: lv.slice(0, 5).map((r) => ({ id: r.id, at: r.created_at, student: r.student_name || "", subject_id: r.subject_id, body: r.body || "" })),
@@ -546,7 +546,11 @@
         if (name === "calls_history") {
           try { return await rpc("admin_setting_history", { p_key: "chat_calls_anytime", p_limit: 1 }); } catch (_) { return []; } // before the Round I1b database step
         }
-        if (name === "today") return rpc("admin_today", { p_hours: 24 }); // 20 Dec (4): read only
+        if (name === "today") { // 20 Dec (4): read only
+          const [d, ages] = await Promise.all([rpc("admin_today", { p_hours: 24 }),
+            rpc("admin_today_age_refusals", { p_hours: 24 }).catch(() => null)]); // 24 Dec: null before migration 059
+          return ages ? { ...d, age_refusals: ages } : d;
+        }
         if (name === "problems") return rpc("admin_problem_reports", { p_limit: 300 }); // 20 Dec (10)
         if (name === "settings") {
           const rows = must(await sb.from("app_settings").select("*"));
@@ -760,6 +764,7 @@
         ${tile(c.live_waiting, "td_live", "live", "open", t("td_now"))}
         ${tile(c.invite_flags, "td_invites", "invites")}
         ${d.problems ? tile(d.problems.count, "td_problems", "problems", "new", `${Number(d.problems.new) || 0} ${t("td_new")}`) : ""}
+        ${d.age_refusals ? tile(d.age_refusals.count, "td_age", "today", "", (d.age_refusals.list || [])[0] ? `${t("td_age_last")} ${fmtDateTime(d.age_refusals.list[0].at)}` : "") : ""}
       </div>
       <div class="grid-2">
         ${box("td_pay", d.payments, "payments", "under_review", (r) => `${esc(r.who || "—")} · <b class="num">${money(r.amount)}</b> · ${pill(r.status)} ${when(r.created_at)}`)}
@@ -770,6 +775,7 @@
         ${box("td_reports", d.reports, "reports", "open", (r) => `${esc(r.reporter || "—")} · ${esc(r.target_type)} · ${esc(r.reason)} ${pill(r.status)} ${when(r.at)}`)}
         ${box("td_live", d.live, "live", "open", (r) => `${esc(r.student || "—")} · ${esc(subjName(r.subject_id))} · <span class="muted">${esc(r.body)}</span> ${when(r.at)}`)}
         ${d.problems ? box("td_problems", d.problems.list, "problems", "new", (r) => `${esc(r.who || "—")} · ${esc(r.body)} <span class="muted small">${esc(t("pr_place_" + r.place))} ${esc(r.platform || "")} ${esc(r.build || "")}</span> ${pill(r.status)} ${when(r.at)}`) : ""}
+        ${d.age_refusals ? box("td_age", d.age_refusals.list, "", "", (r) => `${esc(roleName(r.role))} · ${esc(t("td_age_" + r.reason))} ${when(r.at)}`) : ""}
         ${box("td_invites", d.invites, "invites", "", (r) => `${esc(r.inviter || "—")} → ${esc(r.friend || "—")} · <span class="pill warn">${esc((r.flags || []).join(", ") || t("inv_flags"))}</span> ${when(r.at)}`)}
       </div>`;
   }
