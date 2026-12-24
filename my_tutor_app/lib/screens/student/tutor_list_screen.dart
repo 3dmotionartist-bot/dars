@@ -117,6 +117,31 @@ class _TutorListScreenState extends State<TutorListScreen> {
     _page();
   }
 
+  /// 24 Dec (premium test, note 3): pull to refresh — the badges, then the first page again.
+  Future<void> _pullRefresh() async {
+    final app = context.read<AppState>();
+    if (!_server) {
+      setState(() {});
+      return;
+    }
+    await app.loadPremium();
+    if (!mounted) return;
+    _items.clear();
+    _total = 0;
+    await _page();
+  }
+
+  /// 24 Dec (premium test, note 5): back from a profile, the card takes the fresher rating and numbers the
+  /// profile loaded (the list keeps the rows it loaded, which can be a step behind).
+  void _freshen(String id) {
+    if (!mounted || !_server) return;
+    final i = _items.indexWhere((x) => x.id == id);
+    if (i < 0) return;
+    final fresh = context.read<AppState>().tutors.where((x) => x.id == id).firstOrNull;
+    if (fresh == null) return;
+    setState(() => _items[i] = _items[i].withNumbersFrom(fresh));
+  }
+
   void _onQueryChanged() {
     setState(() {});
     if (!_server) return;
@@ -255,13 +280,20 @@ class _TutorListScreenState extends State<TutorListScreen> {
           favorite: app.favorites.contains(t.id),
           onFavorite: () => app.toggleFavorite(t.id),
           badges: [for (final b in app.tutorExtras[t.id]?.badges ?? const <TutorBadge>[]) badgeName(b.code, app.reviewBadges).of(context)],
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TutorProfileScreen(tutor: t))),
+          onTap: () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => TutorProfileScreen(tutor: t)));
+            _freshen(t.id);
+          },
         );
 
     return SafeArea(
       child: MaxWidth(
         max: 1240,
-        child: CustomScrollView(controller: _scroll, slivers: [
+        // 24 Dec (premium test, note 3): pull down to search again (new ratings, badges and order)
+        child: RefreshIndicator(
+          key: const Key('tutor-search-refresh'),
+          onRefresh: _pullRefresh,
+          child: CustomScrollView(controller: _scroll, physics: const AlwaysScrollableScrollPhysics(), slivers: [
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -374,6 +406,7 @@ class _TutorListScreenState extends State<TutorListScreen> {
               ),
             ),
         ]),
+        ),
       ),
     );
   }

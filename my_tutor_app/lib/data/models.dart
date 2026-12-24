@@ -116,6 +116,43 @@ class Tutor {
 
   bool get hasPackages => maxDiscount > 0;
 
+  /// 24 Dec (premium test, notes 4-5): this tutor with the rating, reviews, students, hours and "available now"
+  /// of a fresher copy of the same tutor; everything else (my level's price, the match order) stays.
+  Tutor withNumbersFrom(Tutor f) => Tutor(
+        id: id,
+        name: name,
+        headline: headline,
+        about: about,
+        subjectIds: subjectIds,
+        tags: tags,
+        rating: f.rating,
+        reviewCount: f.reviewCount,
+        hoursTaught: f.hoursTaught,
+        students: f.students,
+        pricePerHour: pricePerHour,
+        maxDiscount: maxDiscount,
+        available: f.available,
+        instantBooking: instantBooking,
+        isNew: isNew,
+        gender: gender,
+        country: country,
+        languages: languages,
+        years: years,
+        matchScore: matchScore,
+        color: color,
+        teachesOnline: teachesOnline,
+        teachesInPerson: teachesInPerson,
+        cancelHours: cancelHours,
+        reviews: reviews,
+        photoUrl: photoUrl,
+        videoUrl: videoUrl,
+        trialPrice: trialPrice,
+        levelPrice: levelPrice,
+        firstLessonText: firstLessonText,
+        recordChecked: recordChecked,
+        stub: stub,
+      );
+
   /// Batch 3-fix2: the price an hour shown on lists and cards — my level's when known, else the base price.
   double get priceForMe => levelPrice ?? pricePerHour.toDouble();
 }

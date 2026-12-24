@@ -632,7 +632,8 @@
   // deletions) are loaded again every time their page is opened, and when the dashboard tab comes back to the front.
   // Test round 1 (Z.11, 23 Dec): a recording that started or ended while the dashboard was open needed Refresh:
   // the recordings list loads again each time its page opens too.
-  const FRESH = ["agechanges", "deletions", "recordings"];
+  // 24 Dec (premium test, note 6): the Premium plan list loads again each time its page is opened
+  const FRESH = ["agechanges", "deletions", "recordings", "premium"];
   async function loadPage(force, fresh, quiet) {
     const need = NEEDS[S.page] || [];
     const missing = need.filter((n) => force || S.data[n] === undefined || (fresh && FRESH.includes(n)));
@@ -1702,8 +1703,9 @@
   });
   setInterval(() => { if (document.visibilityState === "visible" && idle()) loadPage(true, false, true); }, AUTO_REFRESH_MS);
   // Z.11: on the recordings page the list follows faster (every 15 s), so "Recording now" and "Ready" show on time.
+  // 24 Dec (premium test, note 6): the Premium plan page too, so a tutor who just joined shows within 15 s.
   const RECORDINGS_REFRESH_MS = 15000;
-  setInterval(() => { if (S.page === "recordings" && document.visibilityState === "visible" && idle()) loadPage(true, false, true); }, RECORDINGS_REFRESH_MS);
+  setInterval(() => { if ((S.page === "recordings" || S.page === "premium") && document.visibilityState === "visible" && idle()) loadPage(true, false, true); }, RECORDINGS_REFRESH_MS);
 
   // 20 Dec (11): keep the month picked on the Export page across redraws
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "export-month") S.exportMonth = e.target.value; });

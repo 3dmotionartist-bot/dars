@@ -51,6 +51,12 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
       app.tutorDetails(widget.tutor.id).then((t) {
         if (mounted && t != null) setState(() => _full = t);
       });
+    } else if (app.live) {
+      // 24 Dec (premium test, note 4): my own public profile — the numbers students see (students, rating);
+      // my own copy is built from my tutor row, which has no student count. The rest stays my own.
+      app.tutorDetails(widget.tutor.id).then((t) {
+        if (mounted && t != null) setState(() => _full = widget.tutor.withNumbersFrom(t));
+      });
     }
     // Round H3: the tutor opening his own profile sees his reviews too, to answer them.
     if (app.live) WidgetsBinding.instance.addPostFrameCallback((_) => _loadReviews());
