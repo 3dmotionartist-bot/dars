@@ -37,10 +37,42 @@ String noPlayerText({required bool ar, required bool noWebView}) => noWebView
 /// after this long with no word from the player, the message and "Open on YouTube" show over it.
 const playerStuckAfter = Duration(seconds: 25);
 
-/// Test round 1 (J.11, 23 Dec): the address the phone's player says it is on. YouTube now refuses to play inside
-/// an app whose player gives no real site (the Redmi showed "Error 152-4" while the web played the same videos):
-/// the player was on youtube.com's own address, which is not where it really is. Dars's own site is.
+/// Test round 1 (J.11): YouTube refuses to play inside an app whose player page gives no real site (the Redmi
+/// showed "Error 152-4"). The phone's player page now opens from Dars's own site address, so YouTube sees where
+/// it really is.
+/// Build 100 (24 Dec): this address must never be the player's `origin` setting, because the player library also
+/// uses `origin` as the address it fetches the video from: build 100 asked Dars's site for the video and showed
+/// a "404" page, on phones and on the web. Only the page's address changes now ([DarsYoutubeController]).
 const youtubePlayerOrigin = 'https://3dmotionartist-bot.github.io';
+
+/// J.11 (24 Dec): the phone player's page opens from [youtubePlayerOrigin]; the video still comes from youtube.com.
+/// The web player is on Dars's own page already and is left as it is.
+class DarsYoutubeController extends YoutubePlayerController {
+  DarsYoutubeController({super.params, super.onWebResourceError});
+
+  @override
+  Future<void> load({required YoutubePlayerParams params, String? baseUrl, String id = 'player'}) =>
+      super.load(params: params, baseUrl: playerPageAddress(web: kIsWeb, given: baseUrl), id: id);
+}
+
+/// The address the player page opens from: the web keeps its own; phones use Dars's site.
+String? playerPageAddress({required bool web, String? given}) => web ? given : youtubePlayerOrigin;
+
+/// The player's settings. `origin` stays empty: it is where the video comes from (youtube.com), not the page.
+const darsPlayerParams = YoutubePlayerParams(
+  showControls: true,
+  showFullscreenButton: false,
+  strictRelatedVideos: true,
+  origin: null,
+);
+
+/// Build 100 (24 Dec): the player page did not answer on a device whose WebView works: no "WebView missing" here.
+String playerNotLoadingText({required bool ar}) => ar
+    ? 'لم يفتح مشغّل يوتيوب داخل Dars على هذا الجهاز. افتح الفيديو في يوتيوب، والمعلّم يتابع معك من هنا.'
+    : "The YouTube player didn't open inside Dars on this device. Open the video on YouTube; the tutor goes on with you from here.";
+
+/// The width the "can't play here" message may use inside a panel [width] wide (never wider than the panel).
+double noPlayerWidth(double width) => width.isFinite ? (width < 560 ? width : 560) : 560;
 
 /// J.11: YouTube refused to play the video here (or the video can't be played inside an app): the message shown
 /// with "Open on YouTube".
@@ -109,13 +141,12 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
   YoutubePlayerController? _player() {
     if (!_inApp || !widget.video.isSet) return _c;
     if (_c == null) {
-      _c = YoutubePlayerController(
-        params: const YoutubePlayerParams(
-          showControls: true,
-          showFullscreenButton: false,
-          strictRelatedVideos: true,
-          origin: youtubePlayerOrigin, // J.11 (the web uses its own address by itself)
-        ),
+      _c = DarsYoutubeController(
+        params: darsPlayerParams,
+        // J.11 (24 Dec): the player page could not load: «Open on YouTube» shows at once, not after [playerStuckAfter]
+        onWebResourceError: (e) {
+          if (mounted && e.isForMainFrame == true) setState(() => _refused = true);
+        },
       );
       _sub = _c!.stream.listen(_onPlayer);
       if (!kIsWeb) {
@@ -275,7 +306,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
                     Positioned.fill(
                       child: ColoredBox(
                         color: const Color(0xF00B1220),
-                        child: Center(child: SingleChildScrollView(child: _noPlayer(ar, v, noWebView: true))),
+                        child: Center(child: SingleChildScrollView(child: _noPlayer(ar, v, noWebView: _webView == false, stuck: true))),
                       ),
                     ),
                   if (widget.weak && !widget.leader)
@@ -301,7 +332,12 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
     );
   }
 
-  Widget _noPlayer(bool ar, RoomVideo v, {bool noWebView = false, bool refused = false}) => Padding(
+  // Build 100 (24 Dec): the message ran off the screen edge on the Redmi: it now keeps inside the panel's width and
+  // wraps, in Arabic and English.
+  Widget _noPlayer(bool ar, RoomVideo v, {bool noWebView = false, bool refused = false, bool stuck = false}) => LayoutBuilder(
+        builder: (context, box) => ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: noPlayerWidth(box.maxWidth)),
+          child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.smart_display_rounded, color: Color(0xFFEF4444), size: 48),
@@ -312,9 +348,13 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
           ),
           const SizedBox(height: 6),
           Text(
-            refused ? playerRefusedText(ar: ar) : noPlayerText(ar: ar, noWebView: noWebView || (youtubeInApp && _webView == false)),
+            refused
+                ? playerRefusedText(ar: ar)
+                : (stuck && !noWebView ? playerNotLoadingText(ar: ar) : noPlayerText(ar: ar, noWebView: noWebView || (youtubeInApp && _webView == false))),
             key: const Key('room-yt-no-player'),
             textAlign: TextAlign.center,
+            softWrap: true,
+            textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
             style: const TextStyle(color: Color(0xFF9FB0C8)),
           ),
           const SizedBox(height: 12),
@@ -332,5 +372,7 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
             OutlinedButton.icon(onPressed: _openOnYouTube, icon: const Icon(Icons.open_in_new_rounded), label: Text(ar ? 'افتح في يوتيوب' : 'Open on YouTube')),
           ]),
         ]),
+          ),
+        ),
       );
 }

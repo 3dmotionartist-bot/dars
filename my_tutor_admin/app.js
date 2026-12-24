@@ -12,7 +12,7 @@
     ar: {
       brand: "درس", console: "لوحة الإدارة", demo: "وضع تجريبي — بيانات نموذجية", live: "متصل بـ Supabase",
       seen: "تمت المشاهدة", problems: "بلاغات المشاكل", export: "تصدير للمحاسب", start_pct: "جاهزية الملف", pr_place_account: "الحساب", pr_place_lesson_room: "غرفة الدرس", pr_shot: "صورة الشاشة", pr_device: "الجهاز", pr_network: "الشبكة", pr_build: "النسخة", pr_error: "آخر خطأ", pr_seen: "تمت المشاهدة", pr_done: "تم الحل", pr_new: "جديد", td_problems: "بلاغات المشاكل", ex_month: "الشهر", ex_hint: "ملف CSV لكل قائمة، بتوقيت دمشق. المبالغ بالدولار كما تُحفظ، وبجانبها بالليرة على سعر اليوم (عمود usd_to_syp).", ex_bookings: "الحجوزات", ex_payments: "المدفوعات", ex_earnings: "أرباح المدرسين", ex_refunds: "المبالغ المستردّة", ex_download: "تنزيل CSV", ex_empty: "لا توجد صفوف في هذا الشهر", ex_done: "تم تنزيل الملف",
-      today: "اليوم", td_hint: "آخر 24 ساعة، للقراءة فقط", td_pay: "مدفوعات تنتظر", td_refused: "حجوزات رفضها المدرس", td_expired: "حجوزات انتهت مهلتها", td_calls_failed: "مكالمات فشلت", td_calls_missed: "مكالمات فائتة", td_crashes: "تقارير أعطال", td_flags: "تنبيهات فلتر أرقام التواصل", td_reports: "بلاغات المستخدمين", td_live: "مساعدة فورية تنتظر", td_invites: "تنبيهات رموز الدعوة", td_open: "فتح", td_now: "الآن", td_new: "جديد", td_nothing: "لا شيء خلال آخر 24 ساعة", td_failed: "فشلت", td_missed: "فائتة", td_refused_k: "رفض", td_expired_k: "انتهت المهلة",
+      today: "اليوم", td_hint: "آخر 24 ساعة، للقراءة فقط", td_pay: "مدفوعات تنتظر", td_refused: "حجوزات رفضها المدرس", td_expired: "حجوزات انتهت مهلتها", td_calls_failed: "مكالمات فشلت", td_calls_missed: "مكالمات فائتة", td_crashes: "تقارير أعطال", td_flags: "تنبيهات فلتر أرقام التواصل", td_reports: "بلاغات المستخدمين", td_live: "مساعدة فورية تنتظر", td_invites: "تنبيهات رموز الدعوة", td_open: "فتح", td_full: "اعرض كاملاً", td_now: "الآن", td_new: "جديد", td_nothing: "لا شيء خلال آخر 24 ساعة", td_failed: "فشلت", td_missed: "فائتة", td_refused_k: "رفض", td_expired_k: "انتهت المهلة",
       g_ops: "التشغيل", g_money: "المال", g_quality: "الجودة والنمو", g_setup: "الإعداد",
       overview: "نظرة عامة", tutors: "المدرسون", students: "الطلاب وأولياء الأمور", lessons: "الدروس", live: "المساعدة الفورية",
       payments: "المدفوعات", payouts: "تحويلات المدرسين", reviews: "التقييمات", reports: "البلاغات", leads: "طلبات المساعدة",
@@ -122,7 +122,7 @@
     en: {
       brand: "Dars", console: "Admin console", demo: "Demo mode — sample data", live: "Connected to Supabase",
       seen: "Seen", problems: "Problem reports", export: "Export for the accountant", start_pct: "Profile ready", pr_place_account: "Account", pr_place_lesson_room: "Lesson room", pr_shot: "Screenshot", pr_device: "Device", pr_network: "Network", pr_build: "Build", pr_error: "Last error", pr_seen: "Seen", pr_done: "Solved", pr_new: "New", td_problems: "Problem reports", ex_month: "Month", ex_hint: "One CSV file per list, Damascus time. Amounts in dollars as stored, and next to them in pounds at today's rate (column usd_to_syp).", ex_bookings: "Bookings", ex_payments: "Payments", ex_earnings: "Tutor earnings", ex_refunds: "Refunds", ex_download: "Download CSV", ex_empty: "No rows in this month", ex_done: "File downloaded",
-      today: "Today", td_hint: "Last 24 hours, read only", td_pay: "Payments waiting", td_refused: "Bookings refused by the tutor", td_expired: "Booking requests expired", td_calls_failed: "Failed calls", td_calls_missed: "Missed calls", td_crashes: "Crash reports", td_flags: "Contact-filter flags", td_reports: "User reports", td_live: "Live help waiting", td_invites: "Invite-code flags", td_open: "Open", td_now: "now", td_new: "new", td_nothing: "Nothing in the last 24 hours", td_failed: "failed", td_missed: "missed", td_refused_k: "refused", td_expired_k: "expired",
+      today: "Today", td_hint: "Last 24 hours, read only", td_pay: "Payments waiting", td_refused: "Bookings refused by the tutor", td_expired: "Booking requests expired", td_calls_failed: "Failed calls", td_calls_missed: "Missed calls", td_crashes: "Crash reports", td_flags: "Contact-filter flags", td_reports: "User reports", td_live: "Live help waiting", td_invites: "Invite-code flags", td_open: "Open", td_full: "Show all", td_now: "now", td_new: "new", td_nothing: "Nothing in the last 24 hours", td_failed: "failed", td_missed: "missed", td_refused_k: "refused", td_expired_k: "expired",
       g_ops: "Operations", g_money: "Money", g_quality: "Quality & growth", g_setup: "Setup",
       overview: "Overview", tutors: "Tutors", students: "Students & parents", lessons: "Lessons", live: "Live help",
       payments: "Payments", payouts: "Tutor payouts", reviews: "Reviews", reports: "Reports", leads: "Help requests",
@@ -404,6 +404,7 @@
       },
       async cancelGroup(id) { const g = find("groups", id); g.status = "cancelled"; return wait(); },
       async deleteRecording(id) { const r = find("recordings", id); r.status = "deleted"; return wait(); },
+      async crashFull(id) { return wait((((S.data.today || {}).crashes) || []).find((x) => x.id === id)?.message || ""); },
       async premiumGrant(tutor, days) {
         const P = DB.premium; let r = P.tutors.find((x) => x.tutor_id === tutor);
         if (!r) { const tt = DB.tutors.find((x) => x.user_id === tutor) || {}; r = { tutor_id: tutor, full_name: tt.full_name, status: "expired", auto_renew: false, paid_total: 0, charges: [] }; P.tutors.push(r); }
@@ -565,6 +566,8 @@
       refundLesson: (id, note) => rpc("admin_refund_lesson", { p_lesson: id, p_note: note || null }),
       cancelGroup: (id, note) => rpc("admin_cancel_group_lesson", { p_group: id, p_note: note || null }), // Feature 6 (21 Dec)
       deleteRecording: (id, note) => rpc("admin_delete_lesson_recording", { p_recording: id, p_note: note || null }), // Feature 7 (21 Dec)
+      // Test round 1 (23 Dec): Today shows the first 200 characters of a report; this reads the whole line (admins only, by RLS)
+      crashFull: async (id) => must(await sb.from("app_errors").select("message").eq("id", id).single()).message || "",
       premiumGrant: (tutor, days) => rpc("admin_premium_grant", { p_tutor: tutor, p_days: days }), // Feature 9 (22 Dec)
       premiumRefund: (charge, note, end) => rpc("admin_premium_refund", { p_charge: Number(charge), p_note: note || null, p_end_plan: !!end }),
       premiumEnd: (tutor) => rpc("admin_premium_end", { p_tutor: tutor }),
@@ -761,7 +764,7 @@
         ${box("td_pay", d.payments, "payments", "under_review", (r) => `${esc(r.who || "—")} · <b class="num">${money(r.amount)}</b> · ${pill(r.status)} ${when(r.created_at)}`)}
         ${box("td_refused", d.bookings, "lessons", "cancelled", (r) => `${lessonLink(r)} ${esc(r.student || "")} ← ${esc(r.tutor || "")} · ${t(r.kind === "refused" ? "td_refused_k" : "td_expired_k")}${r.reason ? ` · <span class="muted">${esc(r.reason)}</span>` : ""} ${when(r.at)}`)}
         ${box("td_calls_failed", d.calls, "", "", (r) => `${esc(r.who || "—")} · ${t(r.kind === "failed" ? "td_failed" : "td_missed")}${r.detail ? ` · <span class="muted small">${esc(r.detail)}</span>` : ""}${r.build ? ` <span class="muted small">(${esc(r.platform || "")} ${esc(r.build)})</span>` : ""} ${when(r.at)}`)}
-        ${box("td_crashes", d.crashes, "", "", (r) => `<span class="small">${esc(r.message)}</span> <span class="muted small">${esc(r.who || "")} ${esc(r.platform || "")} ${esc(r.build || "")}</span> ${when(r.at)}`)}
+        ${box("td_crashes", d.crashes, "", "", (r) => `<span class="small td-msg">${esc(r.message)}</span>${!r.full && String(r.message || "").length >= 200 ? ` <button class="link small" data-act="crash-full" data-id="${esc(r.id)}">${t("td_full")}</button>` : ""} <span class="muted small">${esc(r.who || "")} ${esc(r.platform || "")} ${esc(r.build || "")}</span> ${when(r.at)}`)}
         ${box("td_flags", d.flags, "alerts", "new", (r) => `${esc(r.sender || "—")} · ${esc(r.kind)} · <span class="muted">${esc(r.excerpt)}</span> ${pill(r.status)} ${when(r.at)}`)}
         ${box("td_reports", d.reports, "reports", "open", (r) => `${esc(r.reporter || "—")} · ${esc(r.target_type)} · ${esc(r.reason)} ${pill(r.status)} ${when(r.at)}`)}
         ${box("td_live", d.live, "live", "open", (r) => `${esc(r.student || "—")} · ${esc(subjName(r.subject_id))} · <span class="muted">${esc(r.body)}</span> ${when(r.at)}`)}
@@ -1728,6 +1731,13 @@
       case "nav-close": S.navOpen = false; render(); break;
       case "tab": S.tab[el.dataset.key] = el.dataset.val; render(); break;
       case "refresh": loadPage(true); break;
+      case "crash-full": {
+        // Test round 1 (23 Dec): the reconnect line was cut at 200 characters in Today; show the whole report in place
+        const r = ((((S.data.today || {}).crashes) || [])).find((x) => String(x.id) === String(id));
+        if (!r) break;
+        api.crashFull(r.id).then((m) => { if (m) { r.message = m; r.full = true; render(); } }).catch((e) => toast(e.message || t("error"), true));
+        break;
+      }
       case "lang": S.lang = S.lang === "ar" ? "en" : "ar"; store.set("lang", S.lang); render(); break;
       case "close": S.drawer = null; S.thread = null; render(); break;
       case "chat": openChat(id, el.dataset.msg); break;

@@ -1498,7 +1498,10 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     _reconnects.close(DateTime.now());
     final line = _reconnects.summary();
     if (line.isEmpty) return;
-    final mins = _connectedAt == null ? 0 : DateTime.now().difference(_connectedAt!).inMinutes;
+    // Build 100 (24 Dec): the line said "0 min" when the other side left first ([_peerLeft] clears _connectedAt);
+    // the call's first connection time ([_usageStart]) is kept for the whole call.
+    final from = _usageStart ?? _connectedAt;
+    final mins = from == null ? 0 : DateTime.now().difference(from).inMinutes;
     CrashReport.reportCallReconnects('call reconnects (${_video ? 'video' : 'voice'}, $mins min): $line · relay ${_diag.relayHost.isEmpty ? 'none' : _diag.relayHost}');
   }
 

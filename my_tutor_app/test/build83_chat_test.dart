@@ -173,7 +173,7 @@ void main() {
       final src = _src('lib/room/room_video.dart');
       expect(src, contains('_stuckTimer = Timer(playerStuckAfter'));
       expect(src, contains('if (_inApp && _stuck)'));
-      expect(src, contains('_noPlayer(ar, v, noWebView: true)'));
+      expect(src, contains('_noPlayer(ar, v, noWebView: _webView == false, stuck: true)')); // build 100: says WebView only when it is missing
       expect(src, contains('_heard = true;'));
     });
   });
