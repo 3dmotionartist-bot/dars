@@ -71,9 +71,9 @@ void main() {
       final i = sql.indexOf('create table if not exists signup_refusals');
       expect(i, greaterThan(0));
       final table = sql.substring(i, sql.indexOf(');', i));
-      for (final c in ['user_id', 'email', 'phone', 'name', 'birth_year', 'ip']) {
-        expect(table, isNot(contains(c)), reason: c);
-      }
+      // no column for a person: only id, at, role, reason, source
+      final cols = RegExp(r'^\s+(\w+)\s', multiLine: true).allMatches(table).map((m) => m.group(1)).toSet();
+      expect(cols, {'id', 'at', 'role', 'reason', 'source'});
       expect(sql, contains(">= 30 then return"));
       expect(sql, contains('grant execute on function note_signup_refusal(text, text) to anon, authenticated'));
     });
