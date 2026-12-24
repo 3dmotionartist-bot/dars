@@ -26,9 +26,9 @@ void main() {
   group('Z.11 the admin recordings list', () {
     test('loads again each time its page opens and every 15 s while it is open', () {
       final js = _src('../my_tutor_admin/app.js');
-      expect(js, contains('const FRESH = ["agechanges", "deletions", "recordings"];'));
+      expect(js, contains('const FRESH = ["agechanges", "deletions", "recordings", "premium"];'), reason: '24 Dec: the Premium plan page too');
       expect(js, contains('const RECORDINGS_REFRESH_MS = 15000;'));
-      expect(js, contains('S.page === "recordings" && document.visibilityState === "visible" && idle()'));
+      expect(js, contains('(S.page === "recordings" || S.page === "premium") && document.visibilityState === "visible" && idle()'));
     });
   });
 

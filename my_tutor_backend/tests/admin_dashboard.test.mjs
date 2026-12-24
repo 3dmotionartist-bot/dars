@@ -47,7 +47,7 @@ ok(/\["app_font", "s_font", "font", "s_font_h"\]/.test(app) && /\["hidden_curric
   && (app.match(/s_font: "/g) || []).length === 2 && (app.match(/s_curricula: "/g) || []).length === 2,
   "Batch 3: Settings → App font (Tajawal / IBM Plex Sans Arabic) and the curricula offered, each with the last change");
 // Batch 3-fix
-ok(/const FRESH = \["agechanges", "deletions"\]/.test(app) && /\(fresh && FRESH\.includes\(n\)\)/.test(app) && /loadPage\(false, true\);\n  \}/.test(app),
+ok(/const FRESH = \["agechanges", "deletions"(?:, "[a-z_]+")*\]/.test(app) && /\(fresh && FRESH\.includes\(n\)\)/.test(app) && /loadPage\(false, true\);\n  \}/.test(app),
   "Batch 3-fix (E.7): year-of-birth changes and deletion requests load again every time the Students page opens");
 ok(/addEventListener\("visibilitychange"[\s\S]{0,200}FRESH\.includes\(n\)\)\) loadPage\(false, true\)/.test(app),
   "…and when the dashboard tab comes back to the front");
@@ -273,4 +273,6 @@ ok(/case "premium-refund"/.test(app) && /alt: \{ label: t\("pr_refund_end"\)/.te
 ok(/c\.refunded_at\s*\? `<span class="pill">\$\{esc\(t\("pr_refunded"\)\)\}<\/span>`/.test(app), "…a refunded charge shows Refunded and has no second Refund button");
 ok(["premium", "pr_off", "pr_note", "pr_refund_info", "pr_end_info", "pr_grant_info", "s_pr_on", "s_pr_lift", "s_pr_charges", "s_pr_comm_h"].every((k) => (app.match(new RegExp(`\\b${k}: "`, "g")) || []).length === 2),
   "…every premium plan word in Arabic and English");
+ok(/const FRESH = \[[^\]]*"premium"\]/.test(app) && /S\.page === "recordings" \|\| S\.page === "premium"/.test(app),
+  "24 Dec (premium test, note 6): the Premium plan page loads again when opened and every 15 s while open");
 console.log(`${n} dashboard checks passed`);

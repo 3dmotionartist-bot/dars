@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_tutor_app/data/backend.dart';
 import 'package:my_tutor_app/data/mock_data.dart';
+import 'package:my_tutor_app/screens/shared/wallet_screen.dart' show WalletTxRow;
 import 'package:my_tutor_app/premium/premium_logic.dart';
 import 'package:my_tutor_app/premium/premium_screen.dart';
 import 'package:my_tutor_app/widgets/common.dart';
@@ -199,6 +202,48 @@ void main() {
           home: PremiumPlanScreen(initial: PremiumInfo.fromJson(server()))));
       expect(find.text('الاشتراك المميز'), findsOneWidget);
       expect(find.text('شغّل الاشتراك المميز'), findsOneWidget);
+    });
+  });
+
+  group('24 Dec: notes from the premium plan test', () {
+    test('note 5: a card takes the fresher rating and numbers, keeping my level\'s price', () {
+      final old = MockData.tutors.first;
+      final listed = Backend.tutorFromRow({'id': old.id, 'full_name': 'A', 'hourly_price': 10, 'rating_avg': 3.3, 'rating_count': 3, 'students': 0, 'level_price': 12.5});
+      final fresh = Backend.tutorFromRow({'id': old.id, 'full_name': 'A', 'hourly_price': 10, 'rating_avg': 3.4, 'rating_count': 4, 'students': 3});
+      final t = listed.withNumbersFrom(fresh);
+      expect([t.rating, t.reviewCount, t.students], [3.4, 4, 3]);
+      expect(t.levelPrice, 12.5, reason: 'the price at my level stays');
+      expect(t.priceForMe, listed.priceForMe);
+    });
+
+    testWidgets('note 2: wallet charges off: the plan screen says renewal is paused, not "Renews on"', (tester) async {
+      final end = DateTime.now().add(const Duration(days: 20));
+      await tester.pumpWidget(MaterialApp(
+          home: PremiumPlanScreen(initial: PremiumInfo.fromJson(server(status: 'active', premium: true, autoRenew: true, chargesOn: false, end: end.toUtc().toIso8601String())))));
+      expect(find.textContaining('Renewal is paused by Dars'), findsOneWidget);
+      expect(find.textContaining('Renews on'), findsNothing);
+    });
+
+    testWidgets('note 1: a premium charge and its refund read as such in the balance history', (tester) async {
+      final charge = Backend.txFromRow({'kind': 'premium', 'amount': -5, 'created_at': '2027-01-02T09:00:00Z'});
+      final refund = Backend.txFromRow({'kind': 'premium', 'amount': 5, 'created_at': '2027-01-03T09:00:00Z'});
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Column(children: [WalletTxRow(charge), WalletTxRow(refund)]))));
+      expect(find.text('Premium plan'), findsOneWidget);
+      expect(find.text('Premium plan refund'), findsOneWidget);
+      expect(find.text('-\$5'), findsOneWidget);
+      expect(find.text('+\$5'), findsOneWidget);
+    });
+
+    test('wiring: Earnings lists the balance history; search pulls to refresh and freshens a card; own profile loads its numbers', () {
+      final earn = File('lib/screens/tutor/tutor_dashboard_screen.dart').readAsStringSync();
+      expect(earn, contains("SectionTitle(context.isAr ? 'سجل الرصيد' : 'Balance history')"));
+      expect(earn, contains('for (final tx in app.transactions) WalletTxRow(tx)'));
+      final list = File('lib/screens/student/tutor_list_screen.dart').readAsStringSync();
+      expect(list, contains('onRefresh: _pullRefresh'));
+      expect(list, contains('await app.loadPremium();'));
+      expect(list, contains('_freshen(t.id);'));
+      final prof = File('lib/screens/student/tutor_profile_screen.dart').readAsStringSync();
+      expect(prof, contains('_full = widget.tutor.withNumbersFrom(t)'));
     });
   });
 }

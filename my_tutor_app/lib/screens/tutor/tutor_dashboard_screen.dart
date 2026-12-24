@@ -15,6 +15,7 @@ import '../../widgets/busy_button.dart';
 import '../../widgets/common.dart';
 import '../shared/call_setup_screen.dart';
 import '../shared/notifications_screen.dart';
+import '../shared/wallet_screen.dart' show WalletTxRow;
 import 'my_students_screen.dart';
 import '../../room/lesson_room_screen.dart';
 import '../../services/duty_hours.dart' as duty;
@@ -608,6 +609,18 @@ class _EarningsScreenState extends State<EarningsScreen> {
                 : const Icon(Icons.send_rounded),
             label: Text('${context.tr('pay_me')} · ${money(app.tutorConfirmed)}'),
           ),
+          // 24 Dec (premium test, note 1): tutors have no wallet screen, so every line that changed the balance
+          // (lesson earnings, payouts, premium plan charges and refunds, Dars adjustments) is listed here.
+          const SizedBox(height: 18),
+          SectionTitle(context.isAr ? 'سجل الرصيد' : 'Balance history'),
+          if (app.transactions.isEmpty)
+            Padding(
+              key: const Key('balance-history-empty'),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(context.isAr ? 'لا حركات بعد.' : 'Nothing yet.', style: const TextStyle(color: AppColors.text3)),
+            )
+          else
+            for (final tx in app.transactions) WalletTxRow(tx),
         ]),
       ),
     );

@@ -265,7 +265,8 @@ class _PremiumPlanScreenState extends State<PremiumPlanScreen> {
         line = ar
             ? 'رصيدك لم يكفِ للتجديد. تبقى المزايا حتى ${premiumDate(i.graceUntil ?? DateTime.now())}، ونجدّد وحدنا عندما يكفي رصيدك.'
             : 'Your balance was not enough to renew. The extras stay until ${premiumDate(i.graceUntil ?? DateTime.now())}, and we renew by ourselves once your balance is enough.';
-      case 'active' when i.premium && i.autoRenew && i.periodEnd != null && i.periodEnd!.isBefore(DateTime.now()):
+      // 24 Dec (premium test, note 2): wallet charges switched off by Dars = renewal paused, before or after the end date
+      case 'active' when i.premium && i.autoRenew && (!i.chargesOn || (i.periodEnd != null && i.periodEnd!.isBefore(DateTime.now()))):
         head = ar ? 'اشتراكك المميز شغّال' : 'Your premium plan is on';
         line = ar ? 'التجديد متوقف مؤقتاً من درس، ولا يُخصم شيء الآن. يبقى اشتراكك شغّالاً.' : 'Renewal is paused by Dars and nothing is taken now. Your plan keeps working.';
       case 'active' when i.premium && i.autoRenew:

@@ -77,33 +77,40 @@ class _WalletScreenState extends State<WalletScreen> {
             for (final p in app.topUps) TopUpTile(p: p),
           ],
           SectionTitle(context.tr('transactions')),
-          for (final tx in app.transactions)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: AppCard(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Row(children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(color: tx.amount >= 0 ? AppColors.successSoft : AppColors.surface, borderRadius: BorderRadius.circular(14)),
-                    child: Icon(tx.amount >= 0 ? Icons.south_west_rounded : Icons.north_east_rounded, color: tx.amount >= 0 ? AppColors.success : AppColors.ink),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(tx.title.of(context), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text('${tx.date.day}/${tx.date.month}/${tx.date.year} · ${tx.status.of(context)}', style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),
-                    ]),
-                  ),
-                  Text('${tx.amount >= 0 ? '+' : '-'}${money(tx.amount.abs())}',
-                      style: TextStyle(fontWeight: FontWeight.w800, color: tx.amount >= 0 ? AppColors.success : AppColors.ink)),
-                ]),
-              ),
-            ),
+          for (final tx in app.transactions) WalletTxRow(tx),
         ]),
         ),
       ),
     );
   }
+}
+
+/// One line of the balance history (wallet screen, and the tutor's Earnings screen — 24 Dec).
+class WalletTxRow extends StatelessWidget {
+  const WalletTxRow(this.tx, {super.key});
+  final WalletTx tx;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(color: tx.amount >= 0 ? AppColors.successSoft : AppColors.surface, borderRadius: BorderRadius.circular(14)),
+              child: Icon(tx.amount >= 0 ? Icons.south_west_rounded : Icons.north_east_rounded, color: tx.amount >= 0 ? AppColors.success : AppColors.ink),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tx.title.of(context), style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text('${tx.date.day}/${tx.date.month}/${tx.date.year} · ${tx.status.of(context)}', style: const TextStyle(color: AppColors.text3, fontSize: 12.5)),
+              ]),
+            ),
+            Text('${tx.amount >= 0 ? '+' : '-'}${money(tx.amount.abs())}',
+                style: TextStyle(fontWeight: FontWeight.w800, color: tx.amount >= 0 ? AppColors.success : AppColors.ink)),
+          ]),
+        ),
+      );
 }
