@@ -293,7 +293,8 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
                   else if (youtubeInApp && _webView == null)
                     const Center(child: CircularProgressIndicator())
                   else
-                    Center(child: _noPlayer(ar, v)),
+                    // Night session 24 Dec (4): scrolls, so "Open on YouTube" is never cut off on a small panel
+                    Center(child: SingleChildScrollView(child: _noPlayer(ar, v))),
                   if (_inApp && _refused && !_stuck)
                     Positioned.fill(
                       child: ColoredBox(
@@ -346,6 +347,15 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
             '${v.playing ? (ar ? 'يعمل' : 'Playing') : (ar ? 'متوقف' : 'Paused')} · ${timerText((v.posAt(_now) * 1000).round())}',
             style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
           ),
+          if (!widget.leader) ...[
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              key: const Key('room-yt-open-first'),
+              onPressed: _openOnYouTube,
+              icon: const Icon(Icons.open_in_new_rounded),
+              label: Text(ar ? 'افتح في يوتيوب' : 'Open on YouTube'),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(
             refused
@@ -369,7 +379,8 @@ class _RoomVideoPanelState extends State<RoomVideoPanel> {
               ),
               OutlinedButton.icon(onPressed: () => _remote(jump: 10), icon: const Icon(Icons.forward_10_rounded), label: const Text('10')),
             ],
-            OutlinedButton.icon(onPressed: _openOnYouTube, icon: const Icon(Icons.open_in_new_rounded), label: Text(ar ? 'افتح في يوتيوب' : 'Open on YouTube')),
+            if (widget.leader)
+              OutlinedButton.icon(onPressed: _openOnYouTube, icon: const Icon(Icons.open_in_new_rounded), label: Text(ar ? 'افتح في يوتيوب' : 'Open on YouTube')),
           ]),
         ]),
           ),

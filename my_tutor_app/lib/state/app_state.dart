@@ -61,7 +61,7 @@ import '../services/duty_hours.dart' as duty;
 import '../services/net_retry.dart';
 import '../services/tutor_counts.dart';
 import '../services/cancel_rule.dart';
-import '../services/reminder_plan.dart' show nextUpcomingLesson, lessonIdOfRoom, inLessonUntil;
+import '../services/reminder_plan.dart' show nextUpcomingLesson, lessonIdOfRoom, inLessonUntil, lessonStartText;
 import '../screens/shared/chat_logic.dart' show placeFailedByTime;
 import '../services/password_rules.dart';
 import '../services/url_fragment.dart';
@@ -1707,9 +1707,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
             final inThatLesson = data['type'] == 'lesson_start' && !shouldOfferLessonStart(lessonId: lessonId, callRoom: _inCall ? _callRoomNow : '');
             // Session 1 (6): the phone already rings for the start by itself (a planned alarm): don't ring twice.
             if (!inThatLesson && !(data['type'] == 'lesson_start' && LocalAlarms.plannedHere(lessonId, 'start'))) {
+              // Night session 24 Dec (5): "starts now" only when it does, by this device's clock
+              final startsAt = data['type'] == 'lesson_start' ? DateTime.tryParse('${data['starts_at'] ?? ''}')?.toLocal() : null;
+              final early = startsAt == null ? null : lessonStartText(startsAt, DateTime.now(), ar: locale.languageCode == 'ar');
               unawaited(LocalAlarms.alert(
-                title: _t(n.title.ar, n.title.en),
-                body: _t(n.body.ar, n.body.en),
+                title: early?.title ?? _t(n.title.ar, n.title.en),
+                body: early == null || startsAt!.difference(DateTime.now()).inSeconds <= 60 ? _t(n.body.ar, n.body.en) : early.body,
                 key: '$lessonId${data['type']}${data['by_user'] ?? ''}',
                 open: data['type'] == 'nudge' ? 'notifications' : 'lessons',
               ));
@@ -2842,7 +2845,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       builder: (d) => AlertDialog(
         key: const Key('lesson-start-ring'),
         icon: const Icon(Icons.notifications_active_rounded, color: Color(0xFF0E8F7E), size: 44),
-        title: Text(_t('درسك يبدأ الآن', 'Your lesson starts now'), textAlign: TextAlign.center),
+        title: Text(lessonStartText(l.start, DateTime.now(), ar: locale.languageCode == 'ar').title, textAlign: TextAlign.center), // night 24 Dec (5)
         content: Text(_t('الدرس مع ${who.ar}', 'Lesson with ${who.en}'), textAlign: TextAlign.center),
         actionsAlignment: MainAxisAlignment.spaceEvenly,
         actions: [

@@ -92,7 +92,10 @@ class DarsMessagingService : FirebaseMessagingService() {
                 // Tester 18 Dec: already inside this lesson on this phone
             } else if (!open && (d["event"] == "nudge" || d["event"] == "lesson_start")) LessonAlarm.alert(
                 this, 40000 + ((d["lesson_id"] ?: "") + (d["event"] ?: "") + (d["by_user"] ?: "")).hashCode().and(0xffff),
-                title, body, LessonAlarm.ringSound(this), if (d["event"] == "nudge") "notifications" else "lessons",
+                // Night session 24 Dec (5): "starts now" only when it does by this phone's clock
+                if (d["event"] == "lesson_start") startTitle(d["starts_at"], ar) ?: title else title,
+                if (d["event"] == "lesson_start") startBody(d["starts_at"], ar) ?: body else body,
+                LessonAlarm.ringSound(this), if (d["event"] == "nudge") "notifications" else "lessons",
                 // Session 2 (I.6): "your lesson starts now" has a Join button that opens the lesson
                 if (d["event"] == "lesson_start") (d["lesson_id"] ?: "") else "",
                 if (d["event"] == "lesson_start") (if (ar) "انضم" else "Join") else "",
@@ -102,6 +105,23 @@ class DarsMessagingService : FirebaseMessagingService() {
                 title, body, d["urgent"] == "true", mapOf("dars_open" to "notifications", "dars_notification" to (d["notification_id"] ?: "")),
             )
         }
+    }
+
+    /** Night session 24 Dec (5): minutes until [startsAt] (ISO) when more than a minute away, else null. */
+    private fun minutesLeft(startsAt: String?): Long? {
+        if (startsAt.isNullOrEmpty() || android.os.Build.VERSION.SDK_INT < 26) return null
+        return try {
+            val ms = java.time.OffsetDateTime.parse(startsAt.replace(" ", "T")).toInstant().toEpochMilli() - System.currentTimeMillis()
+            if (ms > 60_000L) (ms + 30_000L) / 60_000L else null
+        } catch (e: Exception) { null }
+    }
+
+    private fun startTitle(startsAt: String?, ar: Boolean): String? = minutesLeft(startsAt)?.let {
+        if (ar) "درسك يبدأ بعد $it ${if (it <= 10) "دقائق" else "دقيقة"}" else "Your lesson starts in $it minutes"
+    }
+
+    private fun startBody(startsAt: String?, ar: Boolean): String? = minutesLeft(startsAt)?.let {
+        if (ar) "افتح درس للدخول عندما يبدأ." else "Open Dars to join when it starts."
     }
 
     /** Batch 3-fix2: older than [maxMs] by the server's send time (sent_at, ISO) or Firebase's (ms). */
