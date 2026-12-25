@@ -38,7 +38,7 @@ const ar = {
     title: 'كيف يعمل درس؟',
     steps: [
       { t: 'ابحث واختر', d: 'فلتر حسب المادة والمرحلة والمنهج والسعر، وشاهد تقييمات الطلاب الحقيقية ونسبة التطابق.' },
-      { t: 'احجز وادفع بأمان', d: 'درس منفرد أو باقة ساعات بخصم يصل إلى 25%. ادفع بالبطاقة أو Apple Pay أو قسّطها.' },
+      { t: 'احجز وادفع بأمان', d: 'درس منفرد أو باقة ساعات بخصم يصل إلى 25%. ادفع من رصيدك أو بتحويل عبر شام كاش أو سيريتل كاش أو MTN كاش أو البنك.' },
       { t: 'تعلّم وتقدّم', d: 'ادخل الصف الافتراضي بالفيديو والسبورة، واحصل على ملخص وواجب بعد كل درس.' },
     ],
   },
@@ -57,8 +57,8 @@ const ar = {
     sort: 'الترتيب', best: 'الأنسب لك', price: 'الأقل سعراً', rating: 'الأعلى تقييماً', availableNow: 'متاح الآن', instantOnly: 'حجز فوري',
     gender: 'الجنس', male: 'ذكر', female: 'أنثى', maxPrice: 'أقصى سعر للساعة', results: 'نتيجة', empty: 'لا يوجد مدرسون مطابقون', emptyCta: 'دع مستشارنا يساعدك',
   },
-  guarantee: { title: 'ضمان الرضا', body: 'إن لم تكن راضياً عن الساعة الأولى مع أي مدرس، نعيد لك المبلغ كاملاً — بلا أسئلة.' },
-  safety: { title: 'آمن وموثوق', items: ['كل المدرسين يمرون بتحقق من الهوية والشهادات', 'المحادثات والمكالمات داخل التطبيق ومسجلة للجودة', 'الدفع عبر المنصة فقط — أموالك محمية حتى إتمام الدرس'] },
+  guarantee: { title: 'ضمان الرضا', body: 'إن لم يكن درسك الأول مع مدرس جديد مناسباً، نعيد لك المبلغ كاملاً إلى رصيدك إذا طلبته خلال 24 ساعة.' },
+  safety: { title: 'آمن وموثوق', items: ['كل المدرسين يمرون بتحقق من الهوية والشهادات', 'المحادثات والمكالمات داخل التطبيق، ولا يُسجَّل أي درس إلا بموافقة المدرس والطالب', 'الدفع عبر المنصة فقط — أموالك محمية حتى إتمام الدرس'] },
   testimonials: {
     title: 'ماذا يقول الطلاب وأولياء الأمور',
     items: [
@@ -99,7 +99,7 @@ const ar = {
     ],
     popular: 'الأكثر طلباً', perMonth: '/شهرياً', subscribe: 'اشترك الآن',
     payTitle: 'طرق دفع محلية وآمنة',
-    pays: ['بطاقات Visa / Mastercard / مدى', 'Apple Pay و Google Pay', 'قسّطها على 3 دفعات (تمارا / تابي)', 'تحويل بنكي', 'رصيد المحفظة'],
+    pays: ['شام كاش', 'سيريتل كاش', 'MTN كاش', 'تحويل بنكي', 'رصيد المحفظة'],
   },
   about: {
     title: 'من نحن',
@@ -113,8 +113,9 @@ const ar = {
       { q: 'كيف أختار المدرس المناسب؟', a: 'استخدم البحث والفلاتر حسب المادة والمرحلة والمنهج والسعر. نرتّب لك المدرسين حسب التقييم والتوفر والمواد التي تدرسها، مع تقييمات الطلاب الحقيقيين. وإن احترت، يساعدك المستشار الأكاديمي عبر واتساب.' },
       { q: 'ما هي المساعدة الفورية؟', a: 'ترسل سؤالك نصاً أو صوتاً أو صورة، فيصل لكل المدرسين المتاحين الآن. تظهر لك قائمة من قبلوا طلبك خلال دقائق لتبدأ المحادثة أو المكالمة.' },
       { q: 'كيف تعمل الباقات؟', a: 'عند حجز 4 ساعات أو أكثر مع نفس المدرس تحصل على خصم يحدده المدرس (حتى 25% عادةً). تبقى الساعات في رصيدك وتحجز منها متى شئت.' },
-      { q: 'ماذا لو لم أكن راضياً؟', a: 'إن لم تكن راضياً عن الساعة الأولى مع أي مدرس، نعيد لك المبلغ كاملاً. ويمكنك الإبلاغ عن عدم حضور المدرس لاسترداد المبلغ.' },
-      { q: 'ما طرق الدفع المتاحة؟', a: 'البطاقات البنكية ومدى، Apple Pay، التقسيط على 3 دفعات، التحويل البنكي، ورصيد المحفظة.' },
+      { q: 'ماذا لو لم أكن راضياً؟', a: 'إن لم يكن درسك الأول مع مدرس جديد مناسباً، تستطيع طلب استرداد المبلغ كاملاً خلال 24 ساعة بعده. ويمكنك الإبلاغ عن عدم حضور المدرس لاسترداد المبلغ بعد التحقق. يعود كل مبلغ مسترد إلى رصيدك في درس.' },
+      { q: 'ما طرق الدفع المتاحة؟', a: 'تدفع من رصيدك في درس أولاً، والباقي بتحويل إلى أحد حسابات درس الظاهرة في التطبيق (شام كاش، سيريتل كاش، MTN كاش أو تحويل بنكي) مع صورة الإيصال. يراجع فريق درس الإيصال، ويتأكد الحجز بعد قبوله. الدفع بالبطاقة غير متاح حالياً.' },
+      { q: 'هل تُسجَّل الدروس؟', a: 'لا يُسجَّل أي درس إلا إذا وافق المدرس والطالب على تسجيل هذا الدرس، وللطالب من 13 إلى 17 سنة يلزم إذن ولي أمره أيضاً. يُحفظ صوت الدرس واللوح فقط (بدون الكاميرا)، ويشاهده الطالب وولي أمره والمدرس داخل التطبيق فقط، ويُحذف بعد 30 يوماً. الدروس الجماعية لا تُسجَّل.' },
       { q: 'هل يمكنني إلغاء الدرس أو تغيير موعده؟', a: 'نعم، من صفحة "دروسي". الإلغاء مجاني قبل المدة التي يحددها المدرس (من 2 إلى 72 ساعة)، ويعود المبلغ لرصيدك.' },
       { q: 'كيف أصبح مدرساً على درس؟', a: 'سجّل من صفحة "انضم كمدرس"، أكمل ملفك وأسعارك وارفع سيرتك الذاتية. نراجع الملف خلال 24–48 ساعة.' },
     ],
@@ -168,7 +169,7 @@ const en: Dict = {
     title: 'How Dars works',
     steps: [
       { t: 'Search & choose', d: 'Filter by subject, level, curriculum and price, and see real reviews from students.' },
-      { t: 'Book & pay safely', d: 'Single lessons or hour packages with up to 25% off. Pay by card, Apple Pay or in 3 instalments.' },
+      { t: 'Book & pay safely', d: 'Single lessons or hour packages with up to 25% off. Pay from your balance or by transfer with Sham Cash, Syriatel Cash, MTN Cash or a bank.' },
       { t: 'Learn & progress', d: 'Join the virtual classroom with video and whiteboard, and get a summary and homework after every lesson.' },
     ],
   },
@@ -187,8 +188,8 @@ const en: Dict = {
     sort: 'Sort', best: 'Best match for you', price: 'Lowest price', rating: 'Top rated', availableNow: 'Available now', instantOnly: 'Instant booking',
     gender: 'Gender', male: 'Male', female: 'Female', maxPrice: 'Max price per hour', results: 'results', empty: 'No matching tutors', emptyCta: 'Let our advisor help',
   },
-  guarantee: { title: 'Satisfaction guarantee', body: 'Not happy with your first hour with any tutor? We refund you in full — no questions asked.' },
-  safety: { title: 'Safe & trusted', items: ['Every tutor passes ID and credential checks', 'Chats and calls stay in the app and are recorded for quality', 'Payments go through Dars only — your money is protected until the lesson happens'] },
+  guarantee: { title: 'Satisfaction guarantee', body: 'If your first lesson with a new tutor was not right for you, ask within 24 hours and the full amount goes back to your balance.' },
+  safety: { title: 'Safe & trusted', items: ['Every tutor passes ID and credential checks', 'Chats and calls stay in the app, and no lesson is recorded unless the tutor and the student agree', 'Payments go through Dars only — your money is protected until the lesson happens'] },
   testimonials: {
     title: 'What students and parents say',
     items: [
@@ -229,7 +230,7 @@ const en: Dict = {
     ],
     popular: 'Most popular', perMonth: '/month', subscribe: 'Subscribe',
     payTitle: 'Local, secure payment methods',
-    pays: ['Visa / Mastercard / Mada', 'Apple Pay & Google Pay', 'Split in 3 (Tamara / Tabby)', 'Bank transfer', 'Wallet credit'],
+    pays: ['Sham Cash', 'Syriatel Cash', 'MTN Cash', 'Bank transfer', 'Wallet credit'],
   },
   about: {
     title: 'About us',
@@ -243,8 +244,9 @@ const en: Dict = {
       { q: 'How do I choose the right tutor?', a: 'Use search and filters for subject, level, curriculum and price. We order tutors by rating, availability and your subjects, with reviews from real students. If you are unsure, our academic advisor can help on WhatsApp.' },
       { q: 'What is live help?', a: 'Send your question as text, voice or a photo and it reaches every tutor who is online. Within minutes you see who accepted and can start chatting or calling.' },
       { q: 'How do packages work?', a: 'Book 4+ hours with the same tutor to get a discount the tutor sets (usually up to 25%). The hours stay in your balance and you book from them anytime.' },
-      { q: 'What if I am not satisfied?', a: 'If you are not happy with your first hour with any tutor, we refund you in full. You can also report a tutor no-show for a refund.' },
-      { q: 'Which payment methods are available?', a: 'Bank cards and Mada, Apple Pay, split-in-3 instalments, bank transfer and wallet credit.' },
+      { q: 'What if I am not satisfied?', a: 'If your first lesson with a new tutor was not right for you, you can ask for a full refund within 24 hours after it. You can also report a tutor no-show for a refund after it is checked. Every refund goes back to your Dars balance.' },
+      { q: 'Which payment methods are available?', a: 'You pay from your Dars balance first, and the rest by transfer to one of the Dars accounts shown in the app (Sham Cash, Syriatel Cash, MTN Cash or bank transfer) with a photo of the receipt. The Dars team checks the receipt and the booking is confirmed once it is accepted. Card payment is not available at present.' },
+      { q: 'Are lessons recorded?', a: 'No lesson is recorded unless the tutor and the student agree to record that lesson, and a student aged 13–17 also needs the parent\'s permission. Only the lesson\'s sound and the board are kept (not the camera), only the student, the parent and the tutor can watch it inside the app, and it is deleted after 30 days. Group lessons are not recorded.' },
       { q: 'Can I cancel or reschedule?', a: 'Yes, from "My lessons". Cancelling is free before the tutor’s notice period (2 to 72 hours) and the amount returns to your balance.' },
       { q: 'How do I become a tutor on Dars?', a: 'Apply on the "Become a tutor" page, complete your profile and fees and upload your CV. We review profiles within 24–48 hours.' },
     ],

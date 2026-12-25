@@ -56,7 +56,7 @@ export default function Pricing({ params }: { params: { lang: Lang } }) {
           <div className="pay-row">
             {d.pays.map((p, i) => (
               <span key={p} className="card pay">
-                <Icon name={['card', 'apple', 'wallet', 'chart', 'gift'][i] ?? 'card'} size={22} /> {p}
+                <Icon name={['phone', 'phone', 'phone', 'shield', 'wallet'][i] ?? 'wallet'} size={22} /> {p}
               </span>
             ))}
           </div>
