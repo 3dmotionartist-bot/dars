@@ -1,0 +1,58 @@
+# 25 Dec (launch): the owner's approval step. Builds (build.yml) make release "Dars N" but never mark it
+# "latest". Running this workflow marks one build as latest, so the website buttons, the app's update screen
+# and the call page download it (they all use releases/latest/download/...).
+# How: GitHub → Actions → "Publish a build" → Run workflow → type the build number → Run.
+# Only people with write access to the repository can run it.
+name: Publish a build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Build number to publish (N in "Dars N" / tag build-N)'
+        required: true
+        type: string
+      without_windows:
+        description: 'Publish even if Dars-Setup.exe is not attached (Windows build failed)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dars-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Mark build as latest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the build and mark it latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BUILD: ${{ inputs.build }}
+          NO_WIN: ${{ inputs.without_windows }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$BUILD" =~ ^[0-9]+$ ]]; then echo "::error::Type the build number only, like 105"; exit 1; fi
+          TAG="build-$BUILD"
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "::error::There is no release $TAG. Check the number in Releases."; exit 1
+          fi
+          FILES=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')
+          NEED="Dars-arm64.apk Dars-arm32.apk Dars.apk"
+          [ "$NO_WIN" = "true" ] || NEED="$NEED Dars-Setup.exe"
+          for f in $NEED; do
+            if ! grep -qx "$f" <<<"$FILES"; then
+              echo "::error::$TAG has no $f yet. Wait for the build (Windows comes a few minutes after the APKs) and run this again."; exit 1
+            fi
+          done
+          gh release edit "$TAG" --repo "$REPO" --latest --prerelease=false
+          NOW=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
+          if [ "$NOW" != "$TAG" ]; then echo "::error::GitHub still shows $NOW as latest"; exit 1; fi
+          echo "### Published $TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "The website, the app's update screen and the call page now download Dars $BUILD." >> "$GITHUB_STEP_SUMMARY"

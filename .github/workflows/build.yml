@@ -123,19 +123,22 @@ jobs:
           name: web-app
           path: my_tutor_app/build/web
 
-      # Links: https://github.com/<user>/<repo>/releases/latest/download/Dars-arm64.apk (also -arm32 and Dars.apk)
-      - name: Publish the APKs as a release (easy download on the phone)
+      # 25 Dec (launch): every build still gets its own release "Dars N" (tag build-N), so the tester keeps
+      # https://github.com/<user>/<repo>/releases/download/build-N/Dars-arm64.apk. It is NOT marked "latest":
+      # the website and the app's update screen use releases/latest/download/..., and only the owner's
+      # "Publish a build" run (publish.yml) marks a build as latest.
+      - name: Attach the APKs to release "Dars N" (not yet the website download)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Dars test build ${{ github.run_number }}
-          body: Install Dars-arm64.apk on Android (most phones; allow "install unknown apps"). Older 32-bit phones use Dars-arm32.apk; Dars.apk works on all phones but is larger. Windows computers use Dars-Setup.exe (added a few minutes after the APKs). Website and web app are on GitHub Pages.
+          name: Dars ${{ github.run_number }}
+          body: Install Dars-arm64.apk on Android (most phones; allow "install unknown apps"). Older 32-bit phones use Dars-arm32.apk; Dars.apk works on all phones but is larger. Windows computers use Dars-Setup.exe (added a few minutes after the APKs). The website download changes to this build only after the owner runs "Publish a build" for it.
           files: |
             apks/Dars-arm64.apk
             apks/Dars-arm32.apk
             apks/Dars.apk
           prerelease: false
-          make_latest: true
+          make_latest: false
 
   # Round W: the Windows app (Dars-Setup.exe), attached to the same release after the APKs.
   # Pages does not wait for it, so the APKs and web app are never held up by the Windows build.
