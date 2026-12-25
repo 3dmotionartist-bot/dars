@@ -206,6 +206,12 @@ const noShowAfterMinutes = 15;
   );
 }
 
+/// 24 Dec (owner session, build 103): the Join button on the home "next lesson" card shows from 15 minutes before
+/// the start until the lesson ends, for every lesson (1:1 and group), and opens the lesson itself.
+const homeJoinLeadMinutes = 15;
+bool homeJoinOpen(Lesson l, DateTime now) =>
+    lessonButtons(l, now).join && !now.isBefore(l.start.subtract(const Duration(minutes: homeJoinLeadMinutes)));
+
 /// Build 83: the tutor's reason on a declined or cancelled lesson ('' = none to show).
 String cancelReasonOf(Lesson l) => l.status == LessonStatus.cancelled ? l.cancelReason.trim() : '';
 

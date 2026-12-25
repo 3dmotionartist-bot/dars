@@ -42,6 +42,7 @@ class _BookingScreenState extends State<BookingScreen> {
   String? _method; // transfer method (pay-to key) when credit does not cover the booking
   bool _terms = true;
   bool _processing = false;
+  double? _sentBalanceUsed; // Night session 24 Dec (6): the credit used, kept from the moment Book is pressed
   String? _bookError; // Round I1c: why the last press was refused, shown above the button
   final _notes = TextEditingController();
 
@@ -149,7 +150,10 @@ class _BookingScreenState extends State<BookingScreen> {
     // Feature 4 (20 Dec): the invite discount on the first single lesson (the server takes off the same amount).
     final inviteOff = _package ? 0.0 : app.inviteDiscountFor(original);
     final subtotal = _package ? _r2(_hourly * _hours * (100 - discount) / 100) : original - inviteOff;
-    final balanceUsed = _useBalance ? (app.walletBalance < subtotal ? app.walletBalance : subtotal) : 0.0;
+    // Night session 24 Dec (6): once Book is pressed the amounts stay as they were. The booking takes the credit from
+    // the wallet before the success screen covers this one, and the smaller balance made "X still due" show
+    // under "Booking request sent" for a lesson paid in full from credit.
+    final balanceUsed = _sentBalanceUsed ?? (_useBalance ? (app.walletBalance < subtotal ? app.walletBalance : subtotal) : 0.0);
     final total = subtotal - balanceUsed;
 
     final methods = transferMethodKeys.where((k) => (app.payTo[k] ?? '').isNotEmpty).toList();
@@ -552,6 +556,7 @@ class _BookingScreenState extends State<BookingScreen> {
                           setState(() {
                             _processing = true;
                             _bookError = null;
+                            _sentBalanceUsed = balanceUsed;
                           });
                           if (!app.live) await Future.delayed(const Duration(milliseconds: 1600));
                           if (!mounted) return;
@@ -580,6 +585,7 @@ class _BookingScreenState extends State<BookingScreen> {
                               setState(() {
                                 _processing = false;
                                 _bookError = why;
+                                _sentBalanceUsed = null;
                               });
                             }
                             app.say(why, bad: true);

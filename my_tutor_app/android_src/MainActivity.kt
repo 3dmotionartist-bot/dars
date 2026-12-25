@@ -202,7 +202,8 @@ class MainActivity : FlutterActivity() {
                         // app shows a message instead of a blank tab.
                         result.success(
                             try {
-                                if (Build.VERSION.SDK_INT >= 26) android.webkit.WebView.getCurrentWebViewPackage() != null
+                                // Night session 24 Dec (4): the provider package must also be switched on.
+                                if (Build.VERSION.SDK_INT >= 26) android.webkit.WebView.getCurrentWebViewPackage()?.applicationInfo?.enabled == true
                                 else { android.webkit.CookieManager.getInstance(); true }
                             } catch (e: Throwable) { false },
                         )

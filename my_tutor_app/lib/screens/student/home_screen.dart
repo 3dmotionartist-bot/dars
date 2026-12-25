@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/mock_data.dart';
+import '../../data/models.dart';
 import '../../l10n.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
@@ -14,6 +17,7 @@ import '../shared/notifications_screen.dart';
 import '../../teach/teach_screens.dart' show LevelTestsScreen, LibraryScreen;
 import '../../group/group_screens.dart' show GroupLessonsScreen;
 import 'help_me_find_screen.dart';
+import 'lessons_screen.dart' show homeJoinOpen;
 import 'student_shell.dart';
 import 'tutor_profile_screen.dart';
 
@@ -104,11 +108,8 @@ class HomeScreen extends StatelessWidget {
                             style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13)),
                       ]),
                     ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.ink, minimumSize: const Size(0, 42)),
-                      onPressed: () => shell?.go(3),
-                      child: Text(context.tr('join')),
-                    ),
+                    // 24 Dec: Join only from 15 minutes before the start, and it opens the lesson (not the list)
+                    _NextLessonJoin(lesson: next, onJoin: () => app.live ? app.joinLesson(next) : shell?.go(3)),
                   ]),
                 ),
               ],
@@ -376,3 +377,41 @@ class AdvisorCard extends StatelessWidget {
 
 /// The card is at least this wide (inside its padding) for the button to sit beside the text.
 const advisorSideBySide = 420.0;
+
+/// 24 Dec: the home card's Join button. It appears by itself 15 minutes before the start (checked every 20 seconds).
+class _NextLessonJoin extends StatefulWidget {
+  final Lesson lesson;
+  final VoidCallback onJoin;
+  const _NextLessonJoin({required this.lesson, required this.onJoin});
+  @override
+  State<_NextLessonJoin> createState() => _NextLessonJoinState();
+}
+
+class _NextLessonJoinState extends State<_NextLessonJoin> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!homeJoinOpen(widget.lesson, DateTime.now())) return const SizedBox.shrink();
+    return ElevatedButton(
+      key: const Key('home-join'),
+      style: ElevatedButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.ink, minimumSize: const Size(0, 42)),
+      onPressed: widget.onJoin,
+      child: Text(context.tr('join')),
+    );
+  }
+}

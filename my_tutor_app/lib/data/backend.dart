@@ -168,10 +168,12 @@ class Backend {
       ? OtpChannel.whatsapp
       : OtpChannel.sms;
 
-  Future<void> sendPhoneCode(String phone, UserRole role) => _own(() => db.auth.signInWithOtp(
+  /// 24 Dec: a new number needs [birthYear] (the age step); without it the code is only sent to an existing account.
+  Future<void> sendPhoneCode(String phone, UserRole role, {int? birthYear}) => _own(() => db.auth.signInWithOtp(
         phone: e164(phone),
         channel: _otpChannel,
-        data: {'role': role.name},
+        shouldCreateUser: birthYear != null,
+        data: {'role': role.name, if (birthYear != null) 'birth_year': birthYear},
       ));
 
   /// Round E5: add a phone number to the signed-in account (a code is sent to it; then [verifyLinkedPhone]).
@@ -186,9 +188,11 @@ class Backend {
   }
 
   /// Email + password (handy for testers before WhatsApp/SMS is connected).
-  Future<void> emailSignIn(String email, String password, UserRole role, {required bool create}) async {
+  /// 24 Dec: a new account sends its year of birth; the server refuses the account without an allowed one.
+  Future<void> emailSignIn(String email, String password, UserRole role, {required bool create, int? birthYear}) async {
     if (create) {
-      final r = await _own(() => db.auth.signUp(email: email.trim(), password: password, data: {'role': role.name}));
+      final r = await _own(() => db.auth.signUp(
+          email: email.trim(), password: password, data: {'role': role.name, if (birthYear != null) 'birth_year': birthYear}));
       if (r.session == null) {
         throw AuthException('Check your inbox to confirm your email, then sign in. (Admins can turn off "Confirm email" in Supabase → Authentication.)');
       }
@@ -231,6 +235,10 @@ class Backend {
 
   /// Phone-only accounts: add an email first (Supabase sends a confirmation link to it).
   Future<void> addEmail(String email) => _own(() => db.auth.updateUser(UserAttributes(email: email.trim())));
+
+  /// 24 Dec: an under-age sign-up the age step refused: only the account type, the reason and the time are kept.
+  Future<void> noteSignUpRefusal(String role, String reason) =>
+      db.rpc('note_signup_refusal', params: {'p_role': role, 'p_reason': reason});
 
   // ---- Batch 3 (3.3): year of birth ----
   Future<Map<String, dynamic>> changeBirthYear(int year) async =>

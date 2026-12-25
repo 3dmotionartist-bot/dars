@@ -392,6 +392,11 @@ const Map<String, List<String>> _strings = {
   'birth_year_required': ['اختر سنة ميلادك', 'Choose your year of birth'],
   'under13_t': ['اطلب من ولي أمرك', 'Ask your parent'],
   'under13_b': ['الطلاب تحت 13 سنة يستخدمون درس من حساب ولي الأمر. اطلب من أحد والديك إنشاء حساب "ولي أمر" وإضافتك كطفل.', 'Students under 13 use Dars through a parent\'s account. Ask a parent to create a "Parent" account and add you as a child.'],
+  // 24 Dec: the age step, first for every new account
+  'age_step_t': ['ما سنة ميلادك؟', 'What year were you born?'],
+  'age_step_sub': ['نسألها لكل حساب جديد. الطلاب تحت 13 سنة يستخدمون درس من حساب ولي الأمر، وحسابات أولياء الأمور والمعلمين للبالغين (18+).', 'We ask every new account. Students under 13 use Dars through a parent\'s account; parent and tutor accounts are for adults (18+).'],
+  'adult_only_t': ['هذا الحساب للبالغين', 'This account is for adults'],
+  'adult_only_b': ['حسابات أولياء الأمور والمعلمين لمن عمره 18 سنة فأكثر. إن كنت طالباً فارجع واختر «طالب».', 'Parent and tutor accounts are for people aged 18 or over. If you are a student, go back and choose "Student".'],
   'parent_needed_t': ['موافقة ولي الأمر مطلوبة', 'A parent needs to approve your account'],
   'parent_needed_b': ['لأنك تحت 18 سنة: أعطِ هذا الرمز لأحد والديك. يدخله من حسابه في درس (حساب → أبنائي → ربط حساب ابني). بعد الموافقة يمكنك الحجز والمراسلة.', 'Because you are under 18: give this code to a parent. They enter it in their Dars account (Account → My children → Link my child\'s account). After that you can book and chat.'],
   'parent_approval': ['موافقة ولي الأمر', 'Parent approval'],

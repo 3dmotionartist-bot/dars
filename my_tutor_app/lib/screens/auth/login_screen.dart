@@ -16,6 +16,7 @@ import '../../services/password_rules.dart';
 import '../../widgets/password_field.dart';
 import '../shared/account_security.dart';
 import '../shared/legal_screens.dart';
+import '../onboarding/age_screen.dart';
 import '../onboarding/student_wizard_screen.dart';
 import '../tutor/tutor_registration_screen.dart';
 
@@ -393,10 +394,24 @@ void afterSignIn(BuildContext context, {required bool ready, required UserRole r
   }
   // The account type stored on the server wins (it was chosen when the account was created).
   final app = context.read<AppState>();
-  Navigator.pushReplacement(
-    context,
-    MaterialPageRoute(builder: (_) => app.role == UserRole.tutor ? TutorRegistrationScreen(phone: phone) : StudentWizardScreen(role: app.role, phone: phone)),
-  );
+  Widget next() => app.role == UserRole.tutor ? TutorRegistrationScreen(phone: phone) : StudentWizardScreen(role: app.role, phone: phone);
+  // 24 Dec: an account made before the age step (no year saved yet) gives it before anything else.
+  if (app.live && app.birthYear == null) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AgeScreen(
+          role: app.role,
+          onYear: (c, y) async {
+            await app.saveBirthYear(y);
+            if (c.mounted) Navigator.pushReplacement(c, MaterialPageRoute(builder: (_) => next()));
+          },
+        ),
+      ),
+    );
+    return;
+  }
+  Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => next()));
 }
 
 /// Live mode: email + password (for testing before SMS / WhatsApp codes are connected).
@@ -422,6 +437,12 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
 
   Future<void> _submit() async {
     final app = context.read<AppState>();
+    // 24 Dec: "create account" after "I have an account": the age step first (there is no account without it).
+    if (_create && app.live && app.signUpBirthYear == null) {
+      final y = await AgeScreen.pick(context, widget.role);
+      if (y == null || !mounted) return;
+      app.signUpBirthYear = y;
+    }
     setState(() => _busy = true);
     try {
       final ready = await app.emailAuth(_email.text, _password.text, widget.role, create: _create);

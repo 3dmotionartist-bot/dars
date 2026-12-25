@@ -110,6 +110,29 @@ String soundLabel(String s, bool ar) => switch (s) {
       _ => ar ? 'صوت المنبّه' : 'Alarm sound',
     };
 
+/// Night session 24 Dec (5): the "lesson starts" line matches the time left on this device's clock: "starts now"
+/// only within a minute of the start (or after it), otherwise "starts in 10 minutes". A start alert came up
+/// 10 minutes early saying "starts now".
+({String title, String body}) lessonStartText(DateTime start, DateTime now, {required bool ar, String subject = ''}) {
+  final left = start.difference(now);
+  if (left.inSeconds <= 60) {
+    return (
+      title: ar ? 'درسك يبدأ الآن' : 'Your lesson starts now',
+      body: subject.isEmpty
+          ? (ar ? 'درسك يبدأ الآن. اضغط «انضم» للدخول.' : 'Your lesson starts now. Tap Join to go in.')
+          : (ar ? 'درس $subject يبدأ الآن. اضغط «انضم» للدخول.' : 'Your $subject lesson starts now. Tap Join to go in.'),
+    );
+  }
+  final m = (left.inSeconds / 60).round();
+  final when = reminderLabel(m, ar);
+  return (
+    title: ar ? 'درسك يبدأ بعد $when' : 'Your lesson starts in $when',
+    body: subject.isEmpty
+        ? (ar ? 'درسك يبدأ بعد $when.' : 'Your lesson starts in $when.')
+        : (ar ? 'درس $subject يبدأ بعد $when.' : 'Your $subject lesson starts in $when.'),
+  );
+}
+
 /// One alarm the phone rings by itself (Android) or the open app shows (web, Windows).
 class PlannedAlarm {
   final String lessonId;

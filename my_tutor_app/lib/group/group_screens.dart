@@ -278,7 +278,7 @@ class _GroupLessonScreenState extends State<GroupLessonScreen> {
   List<Widget> _studentPart(BuildContext context, GroupLesson g, DateTime now) {
     final ar = context.isAr;
     final block = bookingBlock(g, now, ar: ar);
-    final roomOpen = g.haveSeat && g.mySeat?['status'] == 'confirmed' && now.isAfter(g.start.subtract(const Duration(minutes: 15))) && now.isBefore(g.end);
+    final roomOpen = g.haveSeat && g.mySeat?['status'] == 'confirmed' && groupRoomOpen(g.start, g.end, now);
     return [
       const SizedBox(height: 16),
       if (roomOpen)
@@ -329,7 +329,7 @@ class _GroupLessonScreenState extends State<GroupLessonScreen> {
   List<Widget> _tutorPart(BuildContext context, GroupLesson g, DateTime now) {
     final ar = context.isAr;
     final started = !now.isBefore(g.start);
-    final roomOpen = g.live && now.isAfter(g.start.subtract(const Duration(minutes: 15))) && now.isBefore(g.end.add(const Duration(hours: 2)));
+    final roomOpen = g.live && groupRoomOpen(g.start, g.end, now); // night session 24 Dec (2): same rule as the student
     return [
       const SizedBox(height: 12),
       AppCard(
@@ -360,14 +360,15 @@ class _GroupLessonScreenState extends State<GroupLessonScreen> {
             icon: const Icon(Icons.videocam_rounded),
             label: Text(ar ? 'فتح غرفة الدرس' : 'Open the lesson room'),
           ),
-        if (started && g.live)
+        // Night session 24 Dec (3): what is already done is hidden (older servers send neither field: as before)
+        if (started && (g.live || g.status == 'done') && !g.summaryWritten)
           OutlinedButton.icon(
             key: const Key('group-summary'),
             onPressed: _busy ? null : () => _summary(context, g),
             icon: const Icon(Icons.edit_note_rounded),
             label: Text(ar ? 'ملخص للمجموعة' : 'Summary for the group'),
           ),
-        if (started && g.live)
+        if (started && g.live && g.seatsToDeliver != 0)
           OutlinedButton.icon(
             key: const Key('group-delivered'),
             onPressed: _busy ? null : () => _run(() async => Backend.I.markGroupDelivered(g.id)),

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { SectionHead } from '@/components/Ui';
 import { getDict, locales, type Lang } from '@/lib/i18n';
-import { legal, legalUpdated, legalVersion } from '@/lib/legal';
+import { legal, legalDraft, legalUpdated, legalVersion } from '@/lib/legal';
 
 const docs = ['terms', 'privacy', 'refund'] as const;
 type Doc = (typeof docs)[number];
@@ -26,6 +26,13 @@ export default function Legal({ params }: { params: { lang: Lang; doc: string } 
         <div className="container narrow-text">
           <SectionHead title={x.t} />
           <div className="card legal">
+            {legalDraft && (
+              <p className="legal-draft" role="note">
+                {params.lang === 'ar'
+                  ? `مسودة — النسخة ${legalVersion}. هذا النص قيد المراجعة من صاحب المنصة ومحامٍ، وقد يتغير قبل الإطلاق.`
+                  : `DRAFT — version ${legalVersion}. This text is being reviewed by the owner and a lawyer and may change before launch.`}
+              </p>
+            )}
             <p>{x.intro}</p>
             {x.s.map((sec) => (
               <div key={sec.h}>
@@ -37,8 +44,8 @@ export default function Legal({ params }: { params: { lang: Lang; doc: string } 
             ))}
             <p className="muted small">
               {params.lang === 'ar'
-                ? `النسخة ${legalVersion} — آخر تحديث: ${legalUpdated.ar} — نص مبدئي يجب مراجعته قانونياً قبل الإطلاق.`
-                : `Version ${legalVersion} — last updated: ${legalUpdated.en} — draft text, to be reviewed by a lawyer before launch.`}
+                ? `النسخة ${legalVersion} — آخر تحديث: ${legalUpdated.ar}${legalDraft ? ' — مسودة' : ''}`
+                : `Version ${legalVersion} — last updated: ${legalUpdated.en}${legalDraft ? ' — draft' : ''}`}
             </p>
           </div>
         </div>
@@ -54,7 +61,7 @@ export default function Legal({ params }: { params: { lang: Lang; doc: string } 
           <ol>
             {d.b.map((p) => (<li key={p}>{p}</li>))}
           </ol>
-          <p className="muted small">{params.lang === 'ar' ? 'آخر تحديث: نوفمبر 2026 — نص مبدئي يجب مراجعته قانونياً.' : 'Last updated: November 2026 — draft text, have it reviewed by a lawyer.'}</p>
+          <p className="muted small">{params.lang === 'ar' ? 'آخر تحديث: ديسمبر 2026 — مسودة، قيد المراجعة القانونية.' : 'Last updated: December 2026 — draft, under legal review.'}</p>
         </div>
       </div>
     </section>

@@ -27,7 +27,6 @@ class _StudentWizardScreenState extends State<StudentWizardScreen> {
   final _name = TextEditingController();
   final _invite = TextEditingController(); // Feature 4 (20 Dec): a friend's invite code (optional)
   bool _inviteUsed = false;
-  int? _birthYear; // Round E3: students only (parents are adults)
   bool _saving = false;
 
   @override
@@ -50,15 +49,10 @@ class _StudentWizardScreenState extends State<StudentWizardScreen> {
       app.say(context.tr('name_required'), bad: true);
       return;
     }
-    final student = widget.role == UserRole.student;
-    if (app.live && student && _birthYear == null && app.birthYear == null) {
-      setState(() => _step = 0);
+    // 24 Dec: the year of birth is the first step of sign-up now (AgeScreen), for every account type; the server
+    // refuses a new account without it. An account without a year never reaches this screen (afterSignIn).
+    if (app.live && app.birthYear == null) {
       app.say(context.tr('birth_year_required'), bad: true);
-      return;
-    }
-    if (student && _birthYear != null && DateTime.now().year - _birthYear! <= 12) {
-      setState(() => _step = 0);
-      _under13();
       return;
     }
     // Feature 4 (20 Dec): the friend's invite code, once, before the profile is saved.
@@ -84,8 +78,7 @@ class _StudentWizardScreenState extends State<StudentWizardScreen> {
     }
     setState(() => _saving = true);
     try {
-      await app.setProfile(fullName: _name.text, level: _level, curriculum: _curriculum, subjects: _subjects.isEmpty ? {'math'} : _subjects,
-          birthYear: student ? _birthYear : null);
+      await app.setProfile(fullName: _name.text, level: _level, curriculum: _curriculum, subjects: _subjects.isEmpty ? {'math'} : _subjects);
     } catch (e) {
       if (mounted) setState(() => _saving = false);
       app.say(Backend.errorText(e), bad: true);
@@ -95,15 +88,6 @@ class _StudentWizardScreenState extends State<StudentWizardScreen> {
     Navigator.of(context).popUntil((r) => r.isFirst);
     app.login(asRole: widget.role, phoneNumber: widget.phone);
   }
-
-  void _under13() => showDialog<void>(
-        context: context,
-        builder: (d) => AlertDialog(
-          title: Text(context.tr('under13_t'), style: const TextStyle(fontWeight: FontWeight.w800)),
-          content: Text(context.tr('under13_b'), style: const TextStyle(height: 1.6)),
-          actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(context.tr('close')))],
-        ),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -118,21 +102,6 @@ class _StudentWizardScreenState extends State<StudentWizardScreen> {
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(hintText: context.tr(widget.role == UserRole.parent ? 'parent_name' : 'your_name'), prefixIcon: const Icon(Icons.person_outline)),
         ),
-        if (widget.role == UserRole.student) ...[
-          const SizedBox(height: 12),
-          DropdownButtonFormField<int>(
-            key: const Key('birth-year'),
-            value: _birthYear,
-            decoration: InputDecoration(hintText: context.tr('birth_year'), prefixIcon: const Icon(Icons.cake_outlined)),
-            items: [
-              for (var y = DateTime.now().year - 5; y >= DateTime.now().year - 70; y--) DropdownMenuItem(value: y, child: Text('$y')),
-            ],
-            onChanged: (v) {
-              setState(() => _birthYear = v);
-              if (v != null && DateTime.now().year - v <= 12) _under13();
-            },
-          ),
-        ],
         if (context.watch<AppState>().inviteOn) ...[
           const SizedBox(height: 12),
           TextField(

@@ -1,6 +1,7 @@
 import 'package:supabase/supabase.dart' show FunctionException;
 
 import '../data/backend.dart';
+import 'group_logic.dart' show groupCallRefusal;
 
 /// Feature 6 (21 Dec 2026): server calls for group lessons, kept here so backend.dart does not grow.
 extension GroupBackend on Backend {
@@ -80,8 +81,7 @@ extension GroupBackend on Backend {
       final r = await db.functions.invoke('group-call', body: body).timeout(const Duration(seconds: 15));
       return _map(r.data);
     } on FunctionException catch (e) {
-      final d = e.details;
-      return d is Map ? Map<String, dynamic>.from(d) : {'error': 'status_${e.status}'};
+      return groupCallRefusal(e.status, e.details);
     }
   }
 }

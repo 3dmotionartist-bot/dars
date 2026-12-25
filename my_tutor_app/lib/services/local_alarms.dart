@@ -110,7 +110,11 @@ class LocalAlarms {
       // The start ring in an open tab: the server's ring opens the Join box; this rings if that one doesn't come.
       _timers.add(Timer(wait, () {
         if (a.kind == 'start' && (inLesson?.call(a.lessonId) ?? false)) return;
-        alert(title: a.title, body: a.body, key: '${a.lessonId}${a.kind}', open: 'lessons', sound: a.sound.isEmpty ? null : a.sound);
+        // Night session 24 Dec (5): a start alert says "starts in N minutes" if it fires early (a timer woken late
+        // fires on time or after, so this only guards a changed clock)
+        final txt = a.kind == 'start' ? lessonStartText(a.at, DateTime.now(), ar: _lastAr) : null;
+        final early = txt != null && a.at.difference(DateTime.now()).inSeconds > 60;
+        alert(title: early ? txt.title : a.title, body: early ? txt.body : a.body, key: '${a.lessonId}${a.kind}', open: 'lessons', sound: a.sound.isEmpty ? null : a.sound);
         if (a.kind == 'start') onStart?.call(a.lessonId);
       }));
     }

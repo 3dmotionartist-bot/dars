@@ -44,6 +44,13 @@ class GroupLesson {
   List<Map<String, dynamic>> get students =>
       [for (final s in (raw['students'] is List ? raw['students'] as List : const [])) if (s is Map) Map<String, dynamic>.from(s)];
 
+  /// Night session 24 Dec (3): seats booked including delivered ones (migration 060; older servers: seats taken).
+  int get seatsBooked => raw['seats_booked'] == null ? seatsTaken : _int(raw['seats_booked']);
+  /// Confirmed seats still to mark delivered (-1 = the server didn't say: older servers).
+  int get seatsToDeliver => raw['seats_confirmed'] == null ? -1 : _int(raw['seats_confirmed']);
+  /// The group summary was already sent (every seat has it).
+  bool get summaryWritten => raw['summary_written'] == true;
+
   int get seatsLeft => (capacity - seatsTaken).clamp(0, capacity);
   bool get full => seatsLeft == 0;
   bool get live => status == 'open' || status == 'confirmed';
@@ -79,7 +86,7 @@ String groupStateText(GroupLesson g, {required bool ar}) {
 
 /// "3 of 6 seats taken".
 String seatsText(GroupLesson g, {required bool ar}) =>
-    ar ? '${g.seatsTaken} من ${g.capacity} مقاعد محجوزة' : '${g.seatsTaken} of ${g.capacity} seats taken';
+    ar ? '${g.seatsBooked} من ${g.capacity} مقاعد محجوزة' : '${g.seatsBooked} of ${g.capacity} seats taken';
 
 /// The tutor's form: the first problem found (Arabic / English), or null when it can be sent.
 /// [lo]..[hi] are the seat limits from Admin settings (2..6 by default); [cutoffHours] the check time.
@@ -178,3 +185,19 @@ int gridColumns(int n, {required bool wide}) {
   if (n <= 4) return 2;
   return wide ? 4 : 2;
 }
+
+
+/// 24 Dec night session (G.5): what a refused call to the group-call function means. A function that is not
+/// deployed answers 404 with the platform's own body (no 'error' key), which read as "could not connect";
+/// it means group video is not set up yet, the same as a deployed function with no Cloudflare SFU keys.
+Map<String, dynamic> groupCallRefusal(int status, Object? details) {
+  if (details is Map && details['error'] != null) return Map<String, dynamic>.from(details);
+  if (status == 404) return {'error': 'not_set_up'};
+  return {'error': 'status_$status'};
+}
+
+/// Night session 24 Dec (2): the group room button shows from 15 minutes before the start until the group's end,
+/// the same for the tutor and the student (the tutor's button stayed for 2 hours after the end).
+const groupRoomLeadMinutes = 15;
+bool groupRoomOpen(DateTime start, DateTime end, DateTime now) =>
+    !now.isBefore(start.subtract(const Duration(minutes: groupRoomLeadMinutes))) && now.isBefore(end);
