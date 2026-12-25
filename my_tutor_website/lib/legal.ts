@@ -25,6 +25,7 @@ export const legal: Record<Lang, Record<LegalKey, LegalDoc>> = {
           'الطلاب دون 13 سنة يستخدمون المنصة فقط من خلال حساب ولي أمر يضيفهم كأطفال ويحجز لهم.',
           'الطلاب من 13 إلى 17 سنة يحتاجون موافقة ولي الأمر (برمز ربط) قبل الحجز أو المراسلة أو طلب المساعدة الفورية، ويستطيع ولي الأمر المرتبط رؤية دروسهم ومحادثاتهم وواجباتهم.',
           'حسابات المدرسين وأولياء الأمور للبالغين فقط (18 سنة فأكثر).',
+          'تُحسب هذه الأعمار من سنة الميلاد فقط (السنة الحالية ناقص سنة الميلاد)، لا من تاريخ الميلاد الكامل.',
         ] },
         { h: '2. المدرسون', p: [
           'يُطلب من المدرس رفع وثيقة هوية وشهادة، ويظهر ملفه للطلاب وعليه علامة "موثّق" بعد مراجعة فريق درس وموافقته فقط.',
@@ -160,6 +161,7 @@ export const legal: Record<Lang, Record<LegalKey, LegalDoc>> = {
           'Students under 13 use Dars only through a parent\'s account, which adds them as children and books for them.',
           'Students aged 13–17 need a parent\'s approval (with a link code) before booking, chatting or asking for live help, and the linked parent can see their lessons, chats and homework.',
           'Tutor and parent accounts are for adults only (18+).',
+          'These ages are worked out from the year of birth only (this year minus the year of birth), not from the full date of birth.',
         ] },
         { h: '2. Tutors', p: [
           'Tutors upload an ID and a certificate. A tutor\'s profile is shown to students, with the "verified" badge, only after the Dars team reviews and approves it.',

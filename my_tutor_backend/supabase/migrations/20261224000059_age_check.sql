@@ -10,7 +10,7 @@
 --    the check with app_metadata {"dars_age_exempt": true} (the load test passes a year instead).
 -- 2. signup_refusals: one row per refused under-age sign-up, with only the account type, the reason and the time
 --    (no name, e-mail, phone, year or device). The app writes it when its age step refuses (note_signup_refusal,
---    callable before sign-in, at most 30 rows a minute). A refusal by the trigger itself can't be written: the
+--    callable before sign-in, at most 20 rows a minute). A refusal by the trigger itself can't be written: the
 --    refused sign-up is rolled back with everything in it.
 -- 3. Admin -> Today: admin_today_age_refusals (count and times in the last N hours).
 -- No existing function signature changes.
@@ -31,8 +31,8 @@ create or replace function note_signup_refusal(p_role text, p_reason text) retur
 language plpgsql volatile security definer set search_path = public as $$
 begin
   if p_reason not in ('under_13', 'adult_only') then return; end if;
-  -- a cap, so a script can't fill the table: at most 30 rows a minute
-  if (select count(*) from signup_refusals where at > now() - interval '1 minute') >= 30 then return; end if;
+  -- a cap, so a script can't inflate the Today count: at most 20 rows a minute (the rest are ignored)
+  if (select count(*) from signup_refusals where at > now() - interval '1 minute') >= 20 then return; end if;
   insert into signup_refusals (role, reason, source)
   values (case when p_role in ('student', 'parent', 'tutor') then p_role else 'unknown' end, p_reason, 'app');
 end $$;

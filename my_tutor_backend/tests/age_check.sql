@@ -60,7 +60,7 @@ begin
   res := res || case when n = 3 then 'PASS' else 'FAIL' end || ' R refusals written: ' || n || ' (bad reason ignored, unknown role kept as unknown)' || E'\n';
   for n in 1..40 loop perform note_signup_refusal('student', 'under_13'); end loop;
   select count(*) into n from signup_refusals;
-  res := res || case when n = 30 then 'PASS' else 'FAIL' end || ' Q cap: ' || n || ' rows after 43 calls' || E'\n';
+  res := res || case when n = 20 then 'PASS' else 'FAIL' end || ' Q cap: ' || n || ' rows after 43 calls' || E'\n';
   res := res || case when has_function_privilege('anon', 'note_signup_refusal(text,text)', 'execute')
                       and not has_table_privilege('anon', 'signup_refusals', 'select')
                       and not has_function_privilege('anon', 'admin_today_age_refusals(int)', 'execute')

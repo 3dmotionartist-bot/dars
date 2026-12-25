@@ -74,9 +74,15 @@ void main() {
       // no column for a person: only id, at, role, reason, source
       final cols = RegExp(r'^\s+(\w+)\s', multiLine: true).allMatches(table).map((m) => m.group(1)).toSet();
       expect(cols, {'id', 'at', 'role', 'reason', 'source'});
-      expect(sql, contains(">= 30 then return"));
+      expect(sql, contains(">= 20 then return"));
       expect(sql, contains('grant execute on function note_signup_refusal(text, text) to anon, authenticated'));
     });
+  });
+
+  test('Terms say ages come from the year of birth (Arabic and English)', () {
+    final t = _src('../my_tutor_website/lib/legal.ts');
+    expect(t, contains('تُحسب هذه الأعمار من سنة الميلاد فقط'));
+    expect(t, contains('These ages are worked out from the year of birth only'));
   });
 
   group('home Join (item 4)', () {
