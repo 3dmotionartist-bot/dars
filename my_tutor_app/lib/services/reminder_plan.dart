@@ -180,8 +180,10 @@ Lesson? nextUpcomingLesson(List<Lesson> lessons, DateTime now) {
 List<PlannedAlarm> planAlarms(List<Lesson> lessons, ReminderSettings s, DateTime now, {required bool ar, String inLessonId = ''}) {
   if (!s.reminders || (!s.alarmOn && !s.startRing)) return const [];
   final out = <PlannedAlarm>[];
+  final groups = <String>{}; // Build 107 (F.2): the tutor of a group lesson gets one set of alarms, not one per seat.
   for (final l in lessons) {
     if (l.status != LessonStatus.upcoming || l.id.isEmpty || l.awaitingTutor) continue;
+    if (l.groupId.isNotEmpty && !groups.add(l.groupId)) continue;
     if (inLessonId.isNotEmpty && l.id == inLessonId) continue;
     if (!l.start.isAfter(now) || l.start.isAfter(now.add(const Duration(days: 8)))) continue;
     if (s.startRing && l.online) {

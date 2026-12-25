@@ -53,7 +53,7 @@ reset role;
 update app_settings set value = jsonb_build_array(:'tut'::text, :'pend'::text) where key = 'ai_assistant_tutors';
 select t_as(:'tut'); set role authenticated;
 select t_ok(ai_assistant_info()->>'enabled' = 'true' and (ai_assistant_info()->>'tries_left')::int = 20 and (ai_assistant_info()->>'daily')::int = 20
-            and ai_assistant_info()->>'paused' = 'false', 'a chosen tutor: on, 20 drafts left today, not paused');
+            and ai_assistant_info()->>'paused' = 'false' and ai_assistant_info()->>'provider' = 'deepseek', 'a chosen tutor: on, 20 drafts left today, not paused, provider named');
 reset role;
 select t_as(:'tut2'); set role authenticated;
 select t_ok(ai_assistant_info()->>'reason' = 'not_chosen', 'another tutor who is not chosen: still hidden');
@@ -63,14 +63,14 @@ select t_service(); set role service_role;
 select ai_assist_start(:'tut', 'quiz') as s1 \gset
 reset role;
 select t_ok((:'s1'::jsonb) ? 'log_id' and (:'s1'::jsonb)->>'provider' = 'deepseek' and (:'s1'::jsonb)->>'model' = 'deepseek-flash'
-            and ((:'s1'::jsonb)->>'max_tokens')::int = 6000, 'a chosen tutor starts a draft: DeepSeek, the default model');
+            and ((:'s1'::jsonb)->>'max_tokens')::int = 8000, 'a chosen tutor starts a draft: DeepSeek, the default model');
 select t_ok((:'s1'::jsonb)->'names'->>'tutor' = 'Samer Al-Halabi' and (:'s1'::jsonb)->'names'->'students' ? 'Layan',
   'the names of the tutor and the tutor''s students come back (only to take them out of the text)');
 select t_ok(((:'s1'::jsonb)->>'tries_left')::int = 19, 'one draft used, 19 left today');
 select t_ok((select tutor_id = :'tut' and kind = 'quiz' and ok is null and cost_usd = 0 from ai_assist_log where id = ((:'s1'::jsonb)->>'log_id')::uuid),
   'the draft is logged with its kind (no text kept)');
-select t_ok(round(ai_assist_month_spent(), 4) = round(ai_assist_reserve_usd(), 4) and round(ai_assist_reserve_usd(), 4) = 0.0084,
-  'a running draft holds its highest cost ($0.0084 at the default prices) against the budget');
+select t_ok(round(ai_assist_month_spent(), 4) = round(ai_assist_reserve_usd(), 4) and round(ai_assist_reserve_usd(), 4) = 0.0108,
+  'a running draft holds its highest cost ($0.0108 at the default prices) against the budget');
 
 select t_service(); set role service_role;
 select ai_assist_finish(((:'s1'::jsonb)->>'log_id')::uuid, null, 1000, 2000);
@@ -99,7 +99,7 @@ update app_settings set value = '"gemini"'::jsonb where key = 'ai_assistant_prov
 select t_service(); set role service_role;
 select ai_assist_start(:'tut', 'homework') as s3 \gset
 reset role;
-select t_ok((:'s3'::jsonb)->>'provider' = 'gemini' and (:'s3'::jsonb)->>'model' = 'gemini-3.5-flash-lite', 'Gemini chosen: its default model');
+select t_ok((:'s3'::jsonb)->>'provider' = 'gemini' and (:'s3'::jsonb)->>'model' = 'gemini-3.8-flash', 'Gemini chosen: its default model');
 update app_settings set value = '"gemini-9-pro"'::jsonb where key = 'ai_assistant_model';
 update app_settings set value = '"openai"'::jsonb where key = 'ai_assistant_provider';
 select t_service(); set role service_role;
@@ -154,13 +154,13 @@ update ai_assist_log set cost_usd = 5 where id = ((:'s2'::jsonb)->>'log_id')::uu
 update ai_assist_log set created_at = ai_assist_month_start() - interval '1 day' where id = ((:'s2'::jsonb)->>'log_id')::uuid;
 select t_ok(ai_assist_month_spent() < 1, 'a $5 draft from last month is not in this month''s spend');
 -- many drafts at once can't pass the budget together: the running ones hold their highest cost
-update app_settings set value = '0.03'::jsonb where key = 'ai_assistant_monthly_budget_usd';
+update app_settings set value = '0.04'::jsonb where key = 'ai_assistant_monthly_budget_usd';
 select t_service(); set role service_role;
 select (ai_assist_start(:'tut', 'plan') ? 'log_id')::int + (ai_assist_start(:'tut', 'plan') ? 'log_id')::int
      + (ai_assist_start(:'tut', 'plan') ? 'log_id')::int + (ai_assist_start(:'tut', 'plan') ? 'log_id')::int
      + (ai_assist_start(:'tut', 'plan') ? 'log_id')::int as started \gset
 reset role;
-select t_ok(:'started'::int = 3, 'budget $0.03: only three drafts may run at once ($0.0084 each held)');
+select t_ok(:'started'::int = 3, 'budget $0.04: only three drafts may run at once ($0.0108 each held)');
 -- a draft that never finished stops holding its cost after 5 minutes
 update ai_assist_log set created_at = now() - interval '6 minutes' where ok is null;
 select t_ok(ai_assist_month_spent() < 0.01, 'drafts that never finished stop counting after 5 minutes');

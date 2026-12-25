@@ -55,6 +55,29 @@ List<TextSpan> moneySpans(num v, TextStyle big) => [
       if (Money.syp) TextSpan(text: ' (${usd(v)})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.text3)),
     ];
 
+/// Build 107 (6): an amount in a narrow card (Earnings, My students): the pounds big on one line and the dollars
+/// small under them, each shrunk to fit. As one wrapping text it broke inside "(\$0.14)" and left ")" alone.
+class MoneyAmount extends StatelessWidget {
+  final num value;
+  final TextStyle style;
+  final bool center;
+  const MoneyAmount(this.value, {super.key, required this.style, this.center = false});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(fit: BoxFit.scaleDown, child: Text(moneyMain(value), maxLines: 1, softWrap: false, style: style)),
+          if (Money.syp)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('(${usd(value)})', maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.text3)),
+            ),
+        ],
+      );
+}
+
 /// An amount the user typed (pounds when pounds are shown) → dollars for the server.
 double toUsd(num typed) => Money.syp ? typed / Money.sypPerUsd : typed.toDouble();
 

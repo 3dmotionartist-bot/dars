@@ -37,7 +37,7 @@ class MyStudentsScreen extends StatelessWidget {
                   const SizedBox(width: 10),
                   _total(context, '$active', context.tr('students_active'), AppColors.success),
                   const SizedBox(width: 10),
-                  _total(context, money(list.fold(0.0, (s, x) => s + x.earned).round()), context.tr('earned'), AppColors.accent),
+                  _total(context, '', context.tr('earned'), AppColors.accent, amount: list.fold(0.0, (s, x) => s + x.earned).round()),
                 ]),
                 const SizedBox(height: 14),
                 for (final s in list) ...[_StudentCard(s: s), const SizedBox(height: 10)],
@@ -46,11 +46,15 @@ class MyStudentsScreen extends StatelessWidget {
     );
   }
 
-  Widget _total(BuildContext context, String v, String label, Color c) => Expanded(
+  // Build 107 (6): the money total uses MoneyAmount, so ")" no longer falls alone onto its own line.
+  Widget _total(BuildContext context, String v, String label, Color c, {num? amount}) => Expanded(
         child: AppCard(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
           child: Column(children: [
-            Text(v, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c)),
+            if (amount != null)
+              MoneyAmount(amount, key: const Key('students-earned-total'), center: true, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c))
+            else
+              FittedBox(fit: BoxFit.scaleDown, child: Text(v, maxLines: 1, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c))),
             const SizedBox(height: 2),
             Text(label, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.text2, fontSize: 12.5)),
           ]),

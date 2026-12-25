@@ -28,9 +28,11 @@ Future<bool> openAiAssistant(BuildContext context, {required AiAssistInfo info, 
     await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => AiAssistantScreen(info: info, initialKind: kind))) == true;
 
 class AiAssistantScreen extends StatefulWidget {
-  const AiAssistantScreen({super.key, required this.info, this.initialKind = 'quiz'});
+  const AiAssistantScreen({super.key, required this.info, this.initialKind = 'quiz', this.run});
   final AiAssistInfo info;
   final String initialKind;
+  /// Tests only: answers in place of the server (null = the server when live, the demo draft otherwise).
+  final Future<AiAssistResult> Function(AiAsk ask, bool ar)? run;
 
   @override
   State<AiAssistantScreen> createState() => _AiAssistantScreenState();
@@ -48,6 +50,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   late int _left = widget.info.triesLeft;
   bool _busy = false;
   bool _saved = false;
+
+  /// Build 107 (2): why the last try gave no draft, shown under the button with Try again (a toast went unseen).
+  String? _error;
 
   // homework / explanation: the draft to edit and copy
   AiAssistResult? _text;
@@ -80,16 +85,19 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     final live = _live(context);
-    final r = live ? await Backend.I.aiAssist(ask, ar: ar) : demoAiDraft(ask, ar: ar);
+    final r = widget.run != null ? await widget.run!(ask, ar) : live ? await Backend.I.aiAssist(ask, ar: ar) : demoAiDraft(ask, ar: ar);
     if (!mounted) return;
     setState(() {
       _busy = false;
       if (r.triesLeft != null) _left = r.triesLeft!;
     });
     if (r.draft == null) {
-      toast(context, aiAssistMessage(r.error ?? 'ai_failed', ar: ar), icon: Icons.error_outline);
+      setState(() => _error = r.error ?? 'ai_failed');
       return;
     }
     if (_kind == 'plan' || _kind == 'quiz') {
@@ -128,24 +136,40 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         if (!did) Navigator.pop(context, _saved);
       },
       child: Scaffold(
+        // Build 107 (4): the title was cut on the Redmi ("مساعد الذ…"): the title alone in the bar, shrunk to fit,
+        // and the drafts left today moved into the page.
         appBar: AppBar(
-          title: Text(ar ? 'مساعد الذكاء الاصطناعي' : 'AI assistant', style: const TextStyle(fontWeight: FontWeight.w800)),
-          actions: [
-            Center(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(end: 16),
-                child: Text(
-                  ar ? 'متبقٍ اليوم: $_left' : 'Left today: $_left',
-                  key: const Key('ai-left'),
-                  style: const TextStyle(color: AppColors.text2),
-                ),
-              ),
-            ),
-          ],
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(ar ? 'مساعد الذكاء الاصطناعي' : 'AI assistant', key: const Key('ai-title'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
         ),
         body: MaxWidth(
           max: 820,
           child: ListView(padding: const EdgeInsets.all(16), children: [
+            // Build 107 (3): a fixed notice, always on top
+            Container(
+              key: const Key('ai-notice'),
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.accentSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.accent),
+              ),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.privacy_tip_outlined, color: AppColors.accent),
+                const SizedBox(width: 8),
+                Expanded(child: Text(aiAssistNotice(widget.info.provider, ar: ar), style: const TextStyle(fontWeight: FontWeight.w700, height: 1.45))),
+              ]),
+            ),
+            Text(
+              ar ? 'متبقٍ اليوم: $_left من ${widget.info.daily}' : 'Left today: $_left of ${widget.info.daily}',
+              key: const Key('ai-left'),
+              style: const TextStyle(color: AppColors.text2),
+            ),
+            const SizedBox(height: 12),
             if (paused)
               Container(
                 key: const Key('ai-paused'),
@@ -227,8 +251,27 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               icon: _busy
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.auto_awesome_rounded),
-              label: Text(_busy ? (ar ? 'يكتب المساعد…' : 'Writing…') : (ar ? 'اكتب مسودة' : 'Write a draft')),
+              label: Text(_busy ? (ar ? 'يكتب المساعد… قد يستغرق حتى دقيقة' : 'Writing… this can take up to a minute') : (ar ? 'اكتب مسودة' : 'Write a draft')),
             ),
+            if (_error != null && !_busy)
+              Container(
+                key: const Key('ai-error'),
+                margin: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.dangerSoft, borderRadius: BorderRadius.circular(12)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(aiAssistMessage(_error!, ar: ar), style: const TextStyle(height: 1.4)),
+                  if (_left > 0 && !paused && !const {'not_configured', 'off', 'not_chosen', 'not_tutor', 'daily_limit', 'budget_limit'}.contains(_error)) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const Key('ai-retry'),
+                      onPressed: _go,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(ar ? 'حاول مجدداً' : 'Try again'),
+                    ),
+                  ],
+                ]),
+              ),
             if (_text != null) ...[
               const SizedBox(height: 20),
               const AiDraftBannerText(),

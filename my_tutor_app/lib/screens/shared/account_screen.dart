@@ -14,6 +14,7 @@ import '../../services/ringer.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/support_whatsapp.dart';
 import '../student/tutor_profile_screen.dart';
 import '../tutor/my_students_screen.dart';
 import '../tutor/tutor_settings_screen.dart';
@@ -56,7 +57,7 @@ class AccountScreen extends StatelessWidget {
                 // Batch 3-fix2: an e-mail stays on one line (it broke mid-word at 360 px); a long one shrinks.
                 AccountContactLine(app.phone.isEmpty ? '+963 9xx xxx xxx' : app.phone),
                 const SizedBox(height: 4),
-                Pill(isTutor ? context.tr('role_tutor') : '${context.tr(app.role == UserRole.parent ? 'role_parent' : 'role_student')} · ${level.name.of(context)}',
+                Pill(accountRoleLine(context, app.role, level.name.of(context)), key: const Key('account-role-line'),
                     bg: AppColors.primarySoft, fg: AppColors.primary),
               ]),
             ),
@@ -191,7 +192,7 @@ class AccountScreen extends StatelessWidget {
               app.switchRole();
               if (Navigator.canPop(context)) Navigator.popUntil(context, (r) => r.isFirst);
             }),
-          MenuRow(icon: Icons.support_agent_rounded, title: context.tr('support'), onTap: () => toast(context, 'wa.me/963000000000', icon: Icons.chat_rounded)),
+          MenuRow(icon: Icons.support_agent_rounded, title: context.tr('support'), onTap: () => openSupportWhatsApp(context)),
           // 20 Dec (10): a line + optional screenshot, build, device, network and the last error go to Admin
           if (app.live)
             MenuRow(
@@ -549,3 +550,10 @@ Future<void> showInviteSheet(BuildContext context) {
     }),
   );
 }
+
+/// Build 107 (15): the line under the name: a parent has no school level (it showed "Parent · Secondary").
+String accountRoleLine(BuildContext context, UserRole role, String levelName) => switch (role) {
+      UserRole.tutor => context.tr('role_tutor'),
+      UserRole.parent => context.tr('role_parent'),
+      _ => '${context.tr('role_student')} · $levelName',
+    };

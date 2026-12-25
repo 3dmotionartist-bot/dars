@@ -630,7 +630,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(color: AppColors.text2)),
           const SizedBox(height: 4),
-          Text(money(v), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: c)),
+          MoneyAmount(v, key: Key('earn-box-$label'), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: c)), // build 107 (6)
         ]),
       );
 

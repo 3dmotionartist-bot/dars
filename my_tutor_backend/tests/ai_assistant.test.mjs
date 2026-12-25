@@ -1,7 +1,7 @@
 // Tests for the ai-assistant edge function's decisions (feature 8), with fake providers and a fake database.
 // Run: node --experimental-strip-types tests/ai_assistant.test.mjs   (Node 22.6+; part of tests/run.sh)
 import {
-  handle, scrub, readAsk, buildPrompt, parseJsonObject, cleanQuestion, draftFrom, namesOf, gradeText, MAX_TOKENS,
+  handle, scrub, readAsk, buildPrompt, parseJsonObject, cleanQuestion, draftFrom, namesOf, gradeText, MAX_TOKENS, GEMINI_DEFAULT,
 } from "../supabase/functions/ai-assistant/logic.ts";
 
 let failed = 0;
@@ -14,7 +14,7 @@ const START = {
   log_id: "log-1",
   provider: "deepseek",
   model: "deepseek-flash",
-  max_tokens: 6000,
+  max_tokens: 8000,
   names: { tutor: "سامر الحلبي", students: ["ليان العلي", "Rami Haddad"] },
   tries_left: 19,
 };
@@ -123,7 +123,7 @@ for (const [code, status] of [["off", 403], ["not_chosen", 403], ["not_tutor", 4
   ok(r.status === status && (await r.json()).error === code && calls.fetch.length === 0, `the database says ${code}: ${status}, nothing sent`);
 }
 {
-  const { d, calls } = deps({ start: async () => ({ ...START, provider: "gemini", model: "gemini-3.5-flash-lite" }) });
+  const { d, calls } = deps({ start: async () => ({ ...START, provider: "gemini", model: "gemini-3.8-flash" }) });
   const r = await handle(req(ASK), d);
   ok(r.status === 503 && calls.finish[0].error === "not_configured" && calls.fetch.length === 0, "Gemini chosen but only a DeepSeek key: not set up, the row is dropped");
 }
@@ -142,11 +142,11 @@ for (const [code, status] of [["off", 403], ["not_chosen", 403], ["not_tutor", 4
 {
   const GEM = { candidates: [{ content: { parts: [{ text: "thinking", thought: true }, { text: JSON.stringify({ title: "خطة", steps: [{ title: "مراجعة", min: 10 }] }) }] } }],
     usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 50, thoughtsTokenCount: 25 } };
-  const { d, calls } = deps({ keys: { deepseek: "", gemini: "g-key" }, start: async () => ({ ...START, provider: "gemini", model: "gemini-3.5-flash-lite" }) }, JSON.stringify(GEM));
+  const { d, calls } = deps({ keys: { deepseek: "", gemini: "g-key" }, start: async () => ({ ...START, provider: "gemini", model: "gemini-3.8-flash" }) }, JSON.stringify(GEM));
   const r = await handle(req({ kind: "plan", topic: "الكسور" }), d);
   const b = await r.json();
   ok(r.status === 200 && b.draft.steps[0].title === "مراجعة", "Gemini: a plan draft (thinking parts skipped)");
-  ok(calls.fetch[0].url.endsWith("/gemini-3.5-flash-lite:generateContent") && calls.fetch[0].init.headers["x-goog-api-key"] === "g-key"
+  ok(calls.fetch[0].url.endsWith("/gemini-3.8-flash:generateContent") && calls.fetch[0].init.headers["x-goog-api-key"] === "g-key"
      && calls.fetch[0].body.generationConfig.responseMimeType === "application/json", "…asked of Gemini in JSON mode");
   ok(calls.finish[0].usage.tokensIn === 100 && calls.finish[0].usage.tokensOut === 75, "…thinking tokens are counted in the cost");
 }
@@ -169,6 +169,25 @@ for (const [code, status] of [["off", 403], ["not_chosen", 403], ["not_tutor", 4
   const { d } = deps({}, dsBody({ title: "x", questions: [{ t: "mc", q: "اتصل بليان العلي على 0944123456", choices: ["a", "b"], answer: 0 }] }));
   const b = await (await handle(req(ASK), d)).json();
   ok(b.draft.questions[0].q === "اتصل بالطالب على [رقم]", "a whole name or a number in the answer is taken out too");
+}
+
+// ---------------------------------------------------------------- build 107: maths self-check, stronger default model
+{
+  const qa = readAsk({ kind: "quiz", lang: "en", topic: "adding fractions", count: 3, types: ["match"] });
+  const pq = buildPrompt(qa, {});
+  ok(/check/i.test(pq.system + pq.user) && /5\/6/.test(pq.system + pq.user), "the quiz prompt asks for a worked check of every answer (1/2 + 1/3 = 5/6)");
+  const qar = buildPrompt(readAsk({ kind: "quiz", lang: "ar", topic: "كسور", count: 3, types: ["mc"] }), {});
+  ok(/check/.test(qar.system + qar.user), "the Arabic quiz prompt asks for the same check field");
+  const q = cleanQuestion({ t: "mc", q: "1/2 + 1/3 = ?", choices: ["5/6", "2/5"], answer: 0, check: "3/6 + 2/6 = 5/6" }, ["mc"], (x) => x);
+  ok(q && !("check" in q), "the model's working is not kept in the draft");
+  ok(GEMINI_DEFAULT === "gemini-3.8-flash" && MAX_TOKENS === 8000, "the default Gemini model is 3.8 Flash, with room for its own checking");
+}
+{
+  const G2 = { candidates: [{ content: { parts: [{ text: JSON.stringify({ title: "خطة", steps: [{ title: "مراجعة", min: 10 }] }) }] } }] };
+  const { d, calls } = deps({ keys: { deepseek: "", gemini: "g-key" }, start: async () => ({ ...START, provider: "gemini", model: "" }) }, JSON.stringify(G2));
+  await handle(req({ kind: "plan", topic: "الكسور" }), d);
+  ok(calls.fetch[0].url.endsWith(`/${GEMINI_DEFAULT}:generateContent`), "no model in Settings: Gemini 3.8 Flash is used");
+  ok(calls.fetch[0].body.generationConfig.temperature <= 0.3, "Gemini is asked for steady, careful answers (low temperature)");
 }
 
 if (failed) { console.log(`${failed} FAILED`); process.exit(1); }

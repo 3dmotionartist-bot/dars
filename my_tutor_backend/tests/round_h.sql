@@ -13,7 +13,7 @@ create temp table h1_raised as
 select distinct replace(replace(m[1], '''''', ''''), '%', '7') as txt
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace,
      regexp_matches(p.prosrc, 'raise exception\s+''((?:[^'']|'''')*)''', 'gi') m
-where n.nspname = 'public' and p.proname not like 't\_%' and m[1] not like 'FAIL%';
+where n.nspname = 'public' and p.proname not like 't\_%' and m[1] not like 'FAIL%' and m[1] <> '%';  -- '%': a message built above (age check), each one listed itself
 select t_ok((select count(*) from h1_raised) >= 90, 'found the server''s refusal texts (90+)');
 select t_ok(not exists (select 1 from h1_raised where server_text_ar(txt) is null),
   'every refusal has Arabic; missing: ' || coalesce((select string_agg(txt, ' | ') from h1_raised where server_text_ar(txt) is null), 'none'));

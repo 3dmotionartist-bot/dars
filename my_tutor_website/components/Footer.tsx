@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type { Lang } from '@/lib/i18n';
 import { getDict } from '@/lib/i18n';
-import { WHATSAPP } from '@/lib/data';
 import { Logo, StoreButtons } from './Ui';
+import { WhatsAppFooterLink } from './WhatsApp';
 
 export default function Footer({ lang }: { lang: Lang }) {
   const d = getDict(lang);
@@ -25,7 +25,7 @@ export default function Footer({ lang }: { lang: Lang }) {
           <h4>{d.footer.company}</h4>
           <Link href={`/${lang}/about/`}>{d.nav.about}</Link>
           <Link href={`/${lang}/contact/`}>{d.nav.contact}</Link>
-          <a href={WHATSAPP}>WhatsApp</a>
+          <WhatsAppFooterLink />
         </div>
         <div>
           <h4>{d.footer.legal}</h4>

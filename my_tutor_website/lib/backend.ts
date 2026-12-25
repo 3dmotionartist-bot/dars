@@ -9,6 +9,7 @@
  * or paste them below. The anon key is public by design — the database rules protect everything.
  */
 import type { T, Tutor } from './data';
+import { whatsAppLink } from './data';
 
 const FILE_URL = 'https://upfaylwpfnqplmqqngoj.supabase.co';
 const FILE_KEY = 'sb_publishable_e4P1x5mV9AWkdWJGJKfvXg_W5_6ex2h';
@@ -138,4 +139,14 @@ export async function submitLead(lead: Lead): Promise<void> {
     body: JSON.stringify(clean),
   });
   if (!r.ok) throw new Error(`Could not send (${r.status})`);
+}
+
+let supportWa: Promise<{ link: string; shown: string } | null> | null = null;
+/** Build 107 (8): the support WhatsApp number set in Admin → Settings, or null (then no WhatsApp link is shown). */
+export function fetchSupportWhatsApp(): Promise<{ link: string; shown: string } | null> {
+  if (!LIVE) return Promise.resolve(null);
+  supportWa ??= get<Array<{ value: unknown }>>('app_settings?select=value&key=eq.support_whatsapp')
+    .then((rows) => whatsAppLink(rows[0]?.value))
+    .catch(() => null);
+  return supportWa;
 }

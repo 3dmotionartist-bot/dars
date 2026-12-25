@@ -30,7 +30,15 @@ class TutorProfileScreen extends StatefulWidget {
 
 class _TutorProfileScreenState extends State<TutorProfileScreen> {
   bool _more = false;
-  late String _level = context.read<AppState>().levelId;
+  // Build 107 (13): a parent with children starts on the first child's level (the price a child's lesson is charged at).
+  late String _level = _startLevel(context.read<AppState>());
+  static String _startLevel(AppState app) {
+    if (app.role == UserRole.parent && app.childProfiles.isNotEmpty) {
+      final c = '${app.childProfiles.first['level_id'] ?? ''}';
+      if (c.isNotEmpty) return c;
+    }
+    return app.levelId;
+  }
 
   // Live app: the full "about" text and the reviews load when the profile opens (Stage 3 B3).
   Tutor? _full;
@@ -133,7 +141,9 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
     final app = context.watch<AppState>();
     // Batch 3-fix2: one price rule. A signed-in student / parent is charged at their own level (the server's
     // rule), so that level's price is shown; visitors may pick a level.
-    final ownFixed = app.live && app.loggedIn && app.role != UserRole.tutor && app.levelId.isNotEmpty && widget.tutor.id != app.me.id;
+    // Build 107 (13, T.4): a parent books for children at their levels, so a parent with children picks the level here.
+    final ownFixed = app.live && app.loggedIn && app.role != UserRole.tutor && app.levelId.isNotEmpty && widget.tutor.id != app.me.id
+        && !(app.role == UserRole.parent && app.childProfiles.isNotEmpty);
     final shownLevel = ownFixed ? app.levelId : _level;
     final level = MockData.levels.firstWhere((l) => l.id == shownLevel, orElse: () => MockData.levels[3]);
     double priceOf(String lv) => hourlyPriceFor(

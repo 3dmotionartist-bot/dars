@@ -84,7 +84,17 @@ export const discountFor = (tutor: Tutor, hours: number) => {
 
 export const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.dars.app';
-export const WHATSAPP = 'https://wa.me/963000000000';
+/**
+ * Build 107 (8): the support WhatsApp number comes from Admin → Settings (support_whatsapp). A missing number or the
+ * old placeholder (+963 000 000 000) gives null, and the site then shows no WhatsApp link at all.
+ */
+export function whatsAppLink(v: unknown): { link: string; shown: string } | null {
+  const raw = typeof v === 'string' ? v : v == null ? '' : String(v);
+  const digits = raw.replace(/\D/g, '').replace(/^00/, '');
+  if (digits.length < 8 || digits.length > 15) return null;
+  if (/^0+$/.test(digits.slice(3)) || /^0+$/.test(digits)) return null; // placeholder
+  return { link: `https://wa.me/${digits}`, shown: `+${digits}` };
+}
 
 /** Round F: a dollar price as shown on the site — Syrian pounds with the dollars small, or dollars when no rate. */
 export function fmtPrice(usd: number, rate: number | undefined, lang: 'ar' | 'en'): string {

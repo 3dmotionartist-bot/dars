@@ -48,7 +48,8 @@ String callsClosedText(CallWindow w, {required bool ar, DateTime? now}) {
   final t = now ?? DateTime.now();
   final today = DateTime(t.year, t.month, t.day);
   final day = DateTime(n.year, n.month, n.day);
-  final hm = '${_two(n.hour)}:${_two(n.minute)}';
+  // Build 107 (16): 12-hour time with AM/PM (ص/م), like the rest of the app; it showed 18:30
+  final hm = '${n.hour % 12 == 0 ? 12 : n.hour % 12}:${_two(n.minute)} ${n.hour < 12 ? (ar ? 'ص' : 'AM') : (ar ? 'م' : 'PM')}';
   final diff = day.difference(today).inDays;
   final when = diff == 0
       ? (ar ? 'اليوم $hm' : 'today $hm')

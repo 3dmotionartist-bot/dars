@@ -1126,6 +1126,8 @@ class Backend {
       }) as Map);
   Future<num> firstLessonRefund(String lessonId) async => (await db.rpc('first_lesson_refund', params: {'p_lesson': lessonId})) as num;
   Future<void> saveLessonSummary(String lessonId, String text) => db.rpc('save_lesson_summary', params: {'p_lesson': lessonId, 'p_text': text});
+  /// Build 107 (F.2): one summary for a whole group lesson, saved on every seat by the server.
+  Future<void> saveGroupSummary(String groupId, String text) => db.rpc('save_group_summary', params: {'p_group': groupId, 'p_text': text});
 
   /// Round H1: the English → Arabic list of server texts (anyone may read it).
   Future<List<Map<String, dynamic>>> serverTexts() async =>

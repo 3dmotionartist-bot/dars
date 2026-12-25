@@ -1071,9 +1071,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Build 107 (8): the support WhatsApp number from Admin → Settings ('' = none set, or the old placeholder).
+  String supportWhatsApp = '';
+
   /// Round F: Syrian pounds for display (rate and display currency from admin Settings).
   Future<void> loadCurrency() async {
     if (!live) return;
+    try {
+      supportWhatsApp = supportWhatsAppDigits(await _b.setting('support_whatsapp'));
+    } catch (_) {}
     try {
       final r = await _b.setting('usd_to_syp');
       final c = await _b.setting('display_currency');
@@ -3150,10 +3156,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// The tutor's short summary of a lesson, for the student (and the parent).
+  /// Build 107 (F.2): a group lesson gets one summary, saved on every seat, so the tutor is asked once per group.
   Future<bool> saveLessonSummary(Lesson l, String text) async {
-    final ok = await _run(() => _b.saveLessonSummary(l.id, text.trim()), ok: _t('تم إرسال الملخص', 'Summary sent'));
+    final group = l.groupId;
+    final ok = await _run(() => group.isEmpty ? _b.saveLessonSummary(l.id, text.trim()) : _b.saveGroupSummary(group, text.trim()),
+        ok: _t('تم إرسال الملخص', 'Summary sent'));
     if (ok) {
       l.summary = text.trim();
+      if (group.isNotEmpty) {
+        for (final s in tutorLessons) {
+          if (s.groupId == group) s.summary = text.trim();
+        }
+      }
       notifyListeners();
     }
     return ok;
@@ -4820,15 +4834,28 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
-  Future<bool> markDelivered(Lesson l) async {
+  /// Build 107 (17): returns null when the server took it, or why it refused (too early, the student did not
+  /// join), which the screen shows in a box. isBusy('delivered:<id>').
+  Future<String?> markDelivered(Lesson l) async {
     if (live) {
-      return _run(() => _b.rpc('mark_lesson_delivered', {'p_lesson': l.id}),
-          ok: _t('تم تسجيل الدرس كمكتمل', 'Lesson marked as delivered'), busy: 'delivered:${l.id}');
+      final key = 'delivered:${l.id}';
+      _busy.add(key);
+      notifyListeners();
+      try {
+        await withNetRetry(() => _b.rpc('mark_lesson_delivered', {'p_lesson': l.id}), retries: 0);
+        say(_t('تم تسجيل الدرس كمكتمل', 'Lesson marked as delivered'));
+        unawaited(refresh());
+        return null;
+      } catch (e) {
+        return isConnectionError(e) ? netFailText(ar: locale.languageCode == 'ar') : Backend.errorText(e);
+      } finally {
+        if (_busy.remove(key)) notifyListeners();
+      }
     }
     l.status = LessonStatus.delivered;
     tutorPending += l.price * 0.85;
     notifyListeners();
-    return true;
+    return null;
   }
 
   /// Build 83: reports that the student did not come. Returns null when the server took it, or the reason it
@@ -4895,4 +4922,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       return false;
     }
   }
+}
+
+/// Build 107 (8): the digits of a WhatsApp number for wa.me, or '' when it is missing or the old placeholder
+/// (+963 000 000 000).
+String supportWhatsAppDigits(Object? v) {
+  var d = '${v ?? ''}'.replaceAll(RegExp(r'\D'), '');
+  if (d.startsWith('00')) d = d.substring(2);
+  if (d.length < 8 || d.length > 15) return '';
+  if (RegExp(r'^0+$').hasMatch(d.substring(3))) return '';
+  return d;
 }
