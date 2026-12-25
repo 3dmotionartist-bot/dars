@@ -142,9 +142,16 @@ class TutorLessonsScreen extends StatelessWidget {
           key: Key('mark-delivered-${l.id}'),
           busy: app.isBusy('delivered:${l.id}'),
           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), foregroundColor: AppColors.success, side: const BorderSide(color: AppColors.line)),
-          onPressed: () => app.markDelivered(l),
+          onPressed: () => _delivered(context, app, l),
           icon: Icons.task_alt_rounded,
           child: Text(context.tr('mark_delivered')),
+        ),
+      // Build 107 (17): started but most of the time not passed yet: say from when
+      if (!b.delivered && l.status == LessonStatus.upcoming && !l.awaitingTutor && !DateTime.now().isBefore(l.start))
+        Padding(
+          key: Key('deliver-from-${l.id}'),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(deliverFromText(context, l.start, l.minutes), style: const TextStyle(color: AppColors.text2, fontSize: 12.5)),
         ),
       if (b.noShow)
         BusyButton.outlined(
@@ -156,6 +163,22 @@ class TutorLessonsScreen extends StatelessWidget {
           child: Text(context.tr('student_no_show')),
         ),
     ];
+  }
+
+  /// Build 107 (17): the server's reason in a box when it refuses (too early, or the student never joined).
+  Future<void> _delivered(BuildContext context, AppState app, Lesson l) async {
+    final refused = await app.markDelivered(l);
+    if (refused == null || !context.mounted) return;
+    final ar = context.isAr;
+    await showDialog<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        key: const Key('delivered-refused'),
+        title: Text(ar ? 'لم يُسجَّل الدرس كمكتمل' : 'Not marked delivered', style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(refused),
+        actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(context.tr('close')))],
+      ),
+    );
   }
 
   /// Build 83: asks first (the student loses this lesson's money), then shows the server's refusal in a box

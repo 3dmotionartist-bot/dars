@@ -125,7 +125,7 @@ void main() {
       expect(TeachDemo.items.single.kind, 'quiz');
       expect(TeachDemo.items.single.questions, hasLength(2));
       expect(find.text('Saved in your teaching tools'), findsOneWidget);
-      expect(find.text('Left today: 19'), findsOneWidget);
+      expect(find.text('Left today: 19 of 20'), findsOneWidget);
 
       await tester.pageBack();
       await tester.pumpAndSettle();

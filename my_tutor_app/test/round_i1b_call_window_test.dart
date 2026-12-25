@@ -43,14 +43,14 @@ void main() {
   group('Round I1b (1.2): the grey button explains when calls open', () {
     test('with the next lesson today', () {
       final w = CallWindow(allowed: false, nextStartsAt: DateTime(2026, 12, 2, 18, 30));
-      expect(callsClosedText(w, ar: false, now: now), 'Calls open at the lesson time. Next lesson: today 18:30');
-      expect(callsClosedText(w, ar: true, now: now), 'المكالمات تُفتح في وقت الدرس. الدرس القادم: اليوم 18:30');
+      expect(callsClosedText(w, ar: false, now: now), 'Calls open at the lesson time. Next lesson: today 6:30 PM');
+      expect(callsClosedText(w, ar: true, now: now), 'المكالمات تُفتح في وقت الدرس. الدرس القادم: اليوم 6:30 م');
     });
     test('tomorrow and later', () {
       expect(callsClosedText(CallWindow(allowed: false, nextStartsAt: DateTime(2026, 12, 3, 9, 5)), ar: false, now: now),
-          'Calls open at the lesson time. Next lesson: tomorrow 09:05');
+          'Calls open at the lesson time. Next lesson: tomorrow 9:05 AM');
       expect(callsClosedText(CallWindow(allowed: false, nextStartsAt: DateTime(2026, 12, 9, 9, 5)), ar: false, now: now),
-          'Calls open at the lesson time. Next lesson: 2026-12-09 09:05');
+          'Calls open at the lesson time. Next lesson: 2026-12-09 9:05 AM');
     });
     test('no booked lesson', () {
       expect(callsClosedText(const CallWindow(allowed: false), ar: false, now: now),

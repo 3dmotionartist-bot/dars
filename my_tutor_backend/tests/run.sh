@@ -11,7 +11,7 @@ sed '/^create role/d;/^grant anon, authenticated, service_role to authenticator/
 for f in "$HERE"/supabase/migrations/*.sql "$HERE/supabase/seed.sql"; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f"; done
 # The older test files were written before Round F: they book tutors that never saved working hours and pay out
 # earnings at once. They run with those two rules relaxed; tests/round_f.sql switches them back and tests them.
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update app_settings set value = 'true' where key = 'bookable_without_hours'; update app_settings set value = '0' where key = 'earnings_hold_hours'; update app_settings set value = 'true' where key = 'chat_calls_anytime'; update app_settings set value = 'true' where key = 'allow_admin_booking';"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update app_settings set value = 'true' where key = 'bookable_without_hours'; update app_settings set value = '0' where key = 'earnings_hold_hours'; update app_settings set value = 'true' where key = 'chat_calls_anytime'; update app_settings set value = 'true' where key = 'allow_admin_booking'; update app_settings set value = '0' where key = 'deliver_after_pct'; update app_settings set value = 'false' where key = 'deliver_needs_join';"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/flows.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/week_fixes.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/retest_fixes.sql"
@@ -58,6 +58,7 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/batch20dec_b.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/group_lessons.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/lesson_recording.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/ai_assistant.sql"
+psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/build107.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/premium_plan.sql"
 # 25 Dec: signed-out lock-down (SQL 061). The block always rolls back; every result line must be PASS.
 # The tests above re-run older migrations, which grant to visitors again, so 061 runs again first (as on live, last).
@@ -120,6 +121,7 @@ psql -v ON_ERROR_STOP=1 -q -1 -d "$DB" -f "$HERE/supabase/migrations/20261222000
 echo "ok   premium plan migration runs twice without error"
 # 25 Dec: signed-out lock-down migration runs twice, in one transaction like the SQL editor
 psql -v ON_ERROR_STOP=1 -q -1 -d "$DB" -f "$HERE/supabase/migrations/20261225000061_anon_function_lockdown.sql" >/dev/null 2>&1 || { echo "FAIL: lock-down migration does not run twice"; exit 1; }
+psql -v ON_ERROR_STOP=1 -q -1 -d "$DB" -f "$HERE/supabase/migrations/20261225000062_build107_fixes.sql" >/dev/null 2>&1 || { echo "FAIL: build 107 migration does not run twice"; exit 1; }
 echo "ok   lock-down migration runs twice without error"
 # Edge functions turn-credentials and push-notifications (fakes for Cloudflare / Firebase / Supabase; Node 22+)
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then

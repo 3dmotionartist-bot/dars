@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Lang } from '@/lib/i18n';
 import { getDict } from '@/lib/i18n';
-import { fmtPrice, subjects, t, WHATSAPP } from '@/lib/data';
+import { fmtPrice, subjects, t } from '@/lib/data';
 import Icon from './Icon';
 import { useTutors } from './LiveTutors';
 import { TutorCard } from './Ui';
+import { WhatsAppOrContact } from './WhatsApp';
 
 /** Client-side search, subject chips, filters and best-match/price/rating sort. */
 export default function TutorBrowser({ lang, initialSubject = '' }: { lang: Lang; initialSubject?: string }) {
@@ -103,9 +104,7 @@ export default function TutorBrowser({ lang, initialSubject = '' }: { lang: Lang
           <div className="card empty">
             <Icon name="search" size={40} />
             <h3>{d.empty}</h3>
-            <a className="btn btn-primary" href={WHATSAPP}>
-              {d.emptyCta}
-            </a>
+            <WhatsAppOrContact lang={lang} label={d.emptyCta} />
           </div>
         ) : (
           <div className="grid-tutors">

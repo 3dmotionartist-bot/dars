@@ -20,8 +20,10 @@ export type Kind = (typeof KINDS)[number];
 export const QTYPES = ["mc", "tf", "match", "fix"] as const;
 export const MAX_TOPIC = 200;
 export const MAX_NOTES = 1000;
-export const MAX_TOKENS = 6000; // the answer; the database holds a running draft at this cost
+export const MAX_TOKENS = 8000; // the answer (and the model's own checking); the database holds a running draft at this cost
 const MODEL_RE = /^[a-z0-9][a-z0-9.\-]{2,60}$/;
+// Build 107 (1): Gemini 3.8 Flash, Google's strongest Flash model with a free tier (3.5 Flash-Lite got fractions wrong)
+export const GEMINI_DEFAULT = "gemini-3.8-flash";
 
 export type Start = {
   error?: string;
@@ -149,10 +151,14 @@ export function buildPrompt(a: Ask, names: Names): { system: string; user: strin
   const common = ar
     ? "أنت مساعد لمعلّم خصوصي في سوريا يدرّس وفق المنهاج السوري. تكتب مسودة يراجعها المعلّم ويعدّلها قبل أن يراها أي طالب. " +
       "اكتب بالعربية الفصحى البسيطة المناسبة لعمر الصف. كن دقيقاً علمياً؛ إن لم تكن متأكداً من معلومة فلا تكتبها. " +
-      "لا تذكر أسماء أشخاص ولا أرقام هواتف ولا روابط. أجب بكائن JSON واحد فقط، بلا أي نص قبله أو بعده، وبلا Markdown."
+      "لا تذكر أسماء أشخاص ولا أرقام هواتف ولا روابط. " +
+      "قبل أن تجيب راجع بنفسك كل معلومة وكل عملية حسابية خطوة بخطوة، وصحّح أي خطأ. " +
+      "أجب بكائن JSON واحد فقط، بلا أي نص قبله أو بعده، وبلا Markdown."
     : "You help a private tutor in Syria who teaches the Syrian curriculum. You write a draft the tutor reviews and edits before any student sees it. " +
       "Write in plain English suited to the school year. Be accurate; leave out anything you are not sure of. " +
-      "Never include people's names, phone numbers or links. Answer with one JSON object only, no text before or after it, no Markdown.";
+      "Never include people's names, phone numbers or links. " +
+      "Before you answer, re-check every fact and every calculation yourself, step by step, and fix any mistake. " +
+      "Answer with one JSON object only, no text before or after it, no Markdown.";
   let task = "";
   switch (a.kind) {
     case "plan":
@@ -171,14 +177,19 @@ export function buildPrompt(a: Ask, names: Names): { system: string; user: strin
           '{"t":"tf","q":"العبارة","answer":true أو false,"why":"..."} ، ' +
           '{"t":"match","q":"وصّل كل عنصر بما يناسبه","pairs":[["يسار","يمين"], ... من 3 إلى 6 أزواج، الأطراف اليمنى كلها مختلفة],"why":"..."} ، ' +
           '{"t":"fix","q":"أين الخطأ في هذا الحل؟","lines":["سطر 1","سطر 2", ... من 3 إلى 6 أسطر، واحد فقط فيه خطأ],"answer":رقم السطر الخاطئ بدءاً من 0,"why":"..."}. ' +
-          "اجعل الخيارات قصيرة (حتى 150 حرفاً)، وفي اختيار من متعدد من 3 إلى 4 خيارات وإجابة صحيحة واحدة فقط."
+          "اجعل الخيارات قصيرة (حتى 150 حرفاً)، وفي اختيار من متعدد من 3 إلى 4 خيارات وإجابة صحيحة واحدة فقط. " +
+          'تحقّق ذاتي إلزامي: لكل سؤال اكتب في الحقل "check" حلّك المختصر خطوة بخطوة (مثلاً 1/2 + 1/3 = 3/6 + 2/6 = 5/6)، ' +
+          'ثم تأكد أن "answer" و"why" وكل زوج في التوصيل يطابق هذا الحل تماماً. إن لم تكن متأكداً 100% من إجابة سؤال فاحذف السؤال.'
+
         : `Write a game of ${a.count} questions of these types only: ${t}. Each has a short explanation of the answer in "why". ` +
           'Shape: {"title": "game title (up to 80 letters)", "questions": [ ... ]} where each question is one of: ' +
           '{"t":"mc","q":"the question","choices":["...","...","...","..."],"answer":index of the right choice from 0,"why":"..."} , ' +
           '{"t":"tf","q":"the statement","answer":true or false,"why":"..."} , ' +
           '{"t":"match","q":"Match each item","pairs":[["left","right"], ... 3 to 6 pairs, all right sides different],"why":"..."} , ' +
           '{"t":"fix","q":"Where is the mistake in this working?","lines":["line 1","line 2", ... 3 to 6 lines, exactly one wrong],"answer":index of the wrong line from 0,"why":"..."}. ' +
-          "Keep choices short (up to 150 letters); multiple choice has 3 or 4 choices and exactly one right answer.";
+          "Keep choices short (up to 150 letters); multiple choice has 3 or 4 choices and exactly one right answer. " +
+          'Required self-check: for each question write your own short step-by-step working in a "check" field (e.g. 1/2 + 1/3 = 3/6 + 2/6 = 5/6), ' +
+          'then make sure "answer", "why" and every matching pair agree with that working exactly. If you are not 100% sure of an answer, leave the question out.';
       break;
     }
     case "homework":
@@ -318,7 +329,7 @@ export async function callProvider(
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: p.system }] },
           contents: [{ role: "user", parts: [{ text: p.user }] }],
-          generationConfig: { temperature: 0.5, maxOutputTokens: maxTokens, responseMimeType: "application/json" },
+          generationConfig: { temperature: 0.3, maxOutputTokens: maxTokens, responseMimeType: "application/json" },
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -389,7 +400,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     await d.finish(s.log_id, "not_configured", { tokensIn: 0, tokensOut: 0 }); // the database drops the row
     return json(503, { error: "not_configured" });
   }
-  const model = MODEL_RE.test(String(s.model ?? "")) ? String(s.model) : provider === "gemini" ? "gemini-3.5-flash-lite" : "deepseek-flash";
+  const model = MODEL_RE.test(String(s.model ?? "")) ? String(s.model) : provider === "gemini" ? GEMINI_DEFAULT : "deepseek-flash";
   const maxTokens = Math.min(MAX_TOKENS, Math.max(500, Number(s.max_tokens) || MAX_TOKENS));
   const names = namesOf(s);
   const prompt = buildPrompt(a, names);

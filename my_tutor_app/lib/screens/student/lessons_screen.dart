@@ -201,10 +201,20 @@ const noShowAfterMinutes = 15;
     reschedule: confirmed && !started,
     cancel: l.status == LessonStatus.upcoming && !started,
     pay: l.status == LessonStatus.pending && !started,
-    delivered: confirmed && started,
+    delivered: confirmed && !now.isBefore(deliverOpensAt(l.start, l.minutes)), // build 107 (17): as the server
     noShow: confirmed && !now.isBefore(l.start.add(const Duration(minutes: noShowAfterMinutes))),
   );
 }
+
+/// Build 107 (17): a lesson can be marked delivered once most of its time has passed (the server's
+/// deliver_after_pct, 75%), and an online one only after the student came into the room (the server checks that).
+const deliverAfterShare = 0.75;
+DateTime deliverOpensAt(DateTime start, int minutes) => start.add(Duration(seconds: (minutes * 60 * deliverAfterShare).round()));
+
+/// Build 107 (17): the line under a started lesson that cannot be marked delivered yet.
+String deliverFromText(BuildContext context, DateTime start, int minutes) => context.isAr
+    ? 'يمكنك تأكيد إتمام الدرس من ${timeOf(context, deliverOpensAt(start, minutes))}، إن دخل الطالب الدرس.'
+    : 'You can mark it delivered from ${timeOf(context, deliverOpensAt(start, minutes))}, if the student joined.';
 
 /// 24 Dec (owner session, build 103): the Join button on the home "next lesson" card shows from 15 minutes before
 /// the start until the lesson ends, for every lesson (1:1 and group), and opens the lesson itself.
@@ -284,54 +294,61 @@ class LessonCard extends StatelessWidget {
                 // Feature 6 (21 Dec): a seat in a group lesson
                 if (l.groupId.isNotEmpty) Pill(context.isAr ? 'درس جماعي' : 'Group lesson', bg: AppColors.primarySoft, fg: AppColors.primary, icon: Icons.groups_rounded),
               ]),
-              // Round H5: the tutor's short summary of the lesson.
-              if (l.summary.isNotEmpty)
-                Container(
-                  key: Key('summary-${l.id}'),
-                  margin: const EdgeInsets.only(top: 8),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(context.isAr ? 'ملخص الدرس' : 'Lesson summary', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-                    Text(keepRangesTogether(l.summary), textDirection: directionOf(l.summary), style: const TextStyle(color: AppColors.text2, height: 1.4)),
-                  ]),
-                ),
-              // Build 83: the tutor's reason for declining or cancelling reaches the student.
-              if (cancelReasonOf(l).isNotEmpty)
-                Container(
-                  key: Key('cancel-reason-${l.id}'),
-                  margin: const EdgeInsets.only(top: 8),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: AppColors.dangerSoft, borderRadius: BorderRadius.circular(10)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(context.isAr ? 'سبب الإلغاء' : 'Reason given', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-                    Text(cancelReasonOf(l), textDirection: directionOf(cancelReasonOf(l)), style: const TextStyle(color: AppColors.text2, height: 1.4)),
-                  ]),
-                ),
-              // Build 83: the link the tutor added (the student never saw it).
-              if (!tutorView && lessonLinkUri(l) != null && lessonButtons(l, DateTime.now()).join)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: InkWell(
-                    key: Key('lesson-link-${l.id}'),
-                    onTap: () => launchUrl(lessonLinkUri(l)!, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank'),
-                    child: Row(children: [
-                      const Icon(Icons.link_rounded, size: 18, color: AppColors.primary),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          '${context.isAr ? 'رابط الدرس' : 'Lesson link'}: ${lessonLinkUri(l)!.host}',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, decoration: TextDecoration.underline),
-                        ),
-                      ),
-                    ]),
-                  ),
-                ),
             ]),
           ),
-          Text(money(l.price), style: const TextStyle(fontWeight: FontWeight.w800)),
+          // Build 107 (6, 5, 18): on a narrow phone with large text a long price took the width, so the text beside it
+          // broke letter by letter; the price now keeps to a third of the screen and wraps.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.3),
+            child: Text(money(l.price), key: Key('lesson-price-${l.id}'), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
         ]),
+        // Build 107 (5, 18): the summary, the reason and the link use the card's whole width, under the date box.
+        // Round H5: the tutor's short summary of the lesson.
+        if (l.summary.isNotEmpty)
+          Container(
+            key: Key('summary-${l.id}'),
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(context.isAr ? 'ملخص الدرس' : 'Lesson summary', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              Text(keepRangesTogether(l.summary), textDirection: directionOf(l.summary), style: const TextStyle(color: AppColors.text2, height: 1.4)),
+            ]),
+          ),
+        // Build 83: the tutor's reason for declining or cancelling reaches the student.
+        if (cancelReasonOf(l).isNotEmpty)
+          Container(
+            key: Key('cancel-reason-${l.id}'),
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: AppColors.dangerSoft, borderRadius: BorderRadius.circular(10)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(context.isAr ? 'سبب الإلغاء' : 'Reason given', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              Text(cancelReasonOf(l), textDirection: directionOf(cancelReasonOf(l)), style: const TextStyle(color: AppColors.text2, height: 1.4)),
+            ]),
+          ),
+        // Build 83: the link the tutor added (the student never saw it).
+        if (!tutorView && lessonLinkUri(l) != null && lessonButtons(l, DateTime.now()).join)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: InkWell(
+              key: Key('lesson-link-${l.id}'),
+              onTap: () => launchUrl(lessonLinkUri(l)!, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank'),
+              child: Row(children: [
+                const Icon(Icons.link_rounded, size: 18, color: AppColors.primary),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    '${context.isAr ? 'رابط الدرس' : 'Lesson link'}: ${lessonLinkUri(l)!.host}',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, decoration: TextDecoration.underline),
+                  ),
+                ),
+              ]),
+            ),
+          ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: _actions(context, app, soon)),
         // Batch 9 (14.4): the task the tutor gave for before this lesson

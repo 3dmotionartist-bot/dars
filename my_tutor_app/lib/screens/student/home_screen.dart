@@ -11,6 +11,7 @@ import '../../theme.dart';
 import '../../widgets/get_ready_card.dart';
 import '../../widgets/after_lesson_prompt.dart';
 import '../../widgets/common.dart';
+import '../../widgets/support_whatsapp.dart';
 import '../shared/account_screen.dart';
 import '../shared/family_screen.dart';
 import '../shared/notifications_screen.dart';
@@ -298,7 +299,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               )),
               const SizedBox(height: 12),
-              AdvisorCard(onContact: () => toast(context, 'wa.me/963000000000', icon: Icons.chat_rounded)),
+              AdvisorCard(onContact: () => openSupportWhatsApp(context)),
             ]),
           ),
         ),

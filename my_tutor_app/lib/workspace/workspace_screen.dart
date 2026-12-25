@@ -820,6 +820,9 @@ Future<bool> assignHomeworkDialog(BuildContext context, {String? studentId, Stri
     context: context,
     builder: (d) => StatefulBuilder(
       builder: (d, set) => AlertDialog(
+        key: const Key('hw-dialog'),
+        // Build 107 (12): with the keyboard open on a small phone the box scrolls; the due-date line overlapped the buttons.
+        scrollable: true,
         title: Text(beforeLesson ? (ar ? 'مهمة قبل الدرس' : 'Task before the lesson') : (ar ? 'واجب جديد' : 'New homework')),
         content: SizedBox(
           width: 440,
@@ -844,6 +847,7 @@ Future<bool> assignHomeworkDialog(BuildContext context, {String? studentId, Stri
                 decoration: InputDecoration(labelText: ar ? 'التفاصيل (اختياري)' : 'Details (optional)')),
             if (!beforeLesson)
               ListTile(
+                key: const Key('hw-due-line'),
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event_rounded),
                 title: Text(due == null ? (ar ? 'بلا موعد تسليم' : 'No due date') : '${ar ? 'التسليم' : 'Due'} ${_date(context, due!, time: false)}'),

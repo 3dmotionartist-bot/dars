@@ -24,7 +24,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notice-dialog')), findsOneWidget);
     expect(find.text('Calls are closed now'), findsOneWidget);
-    expect(find.textContaining('15:00'), findsOneWidget);
+    expect(find.textContaining('3:00 PM'), findsOneWidget);
     await t.pump(const Duration(seconds: 10)); // a bar would be gone by now
     expect(find.byKey(const Key('notice-dialog')), findsOneWidget);
     await t.tap(find.byKey(const Key('notice-ok')));

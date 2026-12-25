@@ -203,7 +203,7 @@ ok(/\(S\.data\.stats === undefined \|\| S\.statsStale\) && S\.page !== "overview
 // 20 Dec batch, item 4: the Today page
 ok(/const PAGES = \["today",/.test(app) && /page: "today", mode:/.test(app) && /: "today"\); \/\/ 20 Dec \(4\): Today first/.test(app),
   "20 Dec (4): Today is the first page after sign-in");
-ok(/if \(name === "today"\) return rpc\("admin_today", \{ p_hours: 24 \}\)/.test(app) && /function pageToday\(\)/.test(app),
+ok(/if \(name === "today"\) (?:return rpc\("admin_today", \{ p_hours: 24 \}\)|\{[^\n]*\n\s*const \[d, ages\] = await Promise\.all\(\[rpc\("admin_today", \{ p_hours: 24 \}\))/.test(app) && /function pageToday\(\)/.test(app),
   "…it reads admin_today (last 24 hours)");
 for (const k of ["td_pay", "td_refused", "td_expired", "td_calls_failed", "td_crashes", "td_flags", "td_reports", "td_live", "td_invites", "td_problems"])
   ok((app.match(new RegExp(k + ': "', "g")) || []).length === 2, "…" + k + " in Arabic and English");
@@ -275,4 +275,22 @@ ok(["premium", "pr_off", "pr_note", "pr_refund_info", "pr_end_info", "pr_grant_i
   "…every premium plan word in Arabic and English");
 ok(/const FRESH = \[[^\]]*"premium"\]/.test(app) && /S\.page === "recordings" \|\| S\.page === "premium"/.test(app),
   "24 Dec (premium test, note 6): the Premium plan page loads again when opened and every 15 s while open");
+// Build 107 (7): the Today counts (refused sign-ups too) load anew when Today opens and every 15 s while it is open
+ok(/const FRESH = \[[^\]]*"today"[^\]]*\]/.test(app) && /S\.page === "premium" \|\| S\.page === "today"\) && document\.visibilityState === "visible" && idle\(\)\) loadPage\(true, false, true\)/.test(app),
+  "build 107 (7): Today reloads when opened and every 15 s, so a refused sign-up shows without Refresh");
+// Build 107 (14): two-step sign-in (TOTP)
+const al = app.slice(app.indexOf("async function afterLogin("), app.indexOf("async function boot()"));
+ok(/if \(!mfaDone\) \{[\s\S]{0,200}await mfaStep\(\) !== "ok"\) \{ S\.user = null; return render\(\); \}/.test(al) && al.indexOf("mfaStep") < al.indexOf("S.user = { id: user.id"),
+  "build 107 (14): after the password, the second step comes before any admin page");
+ok(/sb\.rpc\("admin_mfa_state"\)/.test(app) && /if \(!st \|\| !st\.required\) return "ok";/.test(app),
+  "…it asks the database whether the step is required (an older database without it works as before)");
+ok(/getAuthenticatorAssuranceLevel\(\)[\s\S]{0,120}currentLevel === "aal2"\) return "ok"/.test(app), "…a session that already passed the step goes straight in");
+ok(/f\.status === "verified"\)[\s\S]{0,40}if \(ready\) \{ S\.mfa = \{ mode: "verify"/.test(app) && /mfa\.enroll\(\{ factorType: "totp"/.test(app) && /mfa\.unenroll\(\{ factorId: f\.id \}\)/.test(app),
+  "…an admin with a code app is asked for a code; the first time, a QR code to scan (an unfinished set-up is removed first)");
+ok(/mfa\.challenge\(\{ factorId: m\.factorId \}\)/.test(app) && /mfa\.verify\(\{ factorId: m\.factorId, challengeId: ch\.id, code \}\)/.test(app) && /if \(ve\) \{ S\.mfa = \{ \.\.\.m, err: t\("mfa_bad"\) \}/.test(app),
+  "…the code is checked by Supabase; a wrong code says so and stays on the step");
+ok(/S\.user \? shell\(\) : S\.mfa \? mfaHtml\(\) : loginHtml/.test(app) && /id="mfa-code" inputmode="numeric" autocomplete="one-time-code"/.test(app) && /data-act="signout"/.test(app.slice(app.indexOf("function mfaHtml"), app.indexOf("async function mfaStep"))),
+  "…the step has its own screen with a code box and a way out (sign out)");
+ok(["mfa_t", "mfa_enroll_h", "mfa_key", "mfa_verify_h", "mfa_code", "mfa_go", "mfa_bad", "mfa_fail"].every((k) => (app.match(new RegExp(`\\b${k}: "`, "g")) || []).length === 2),
+  "…every two-step word in Arabic and English");
 console.log(`${n} dashboard checks passed`);

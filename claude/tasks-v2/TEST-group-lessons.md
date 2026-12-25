@@ -34,8 +34,9 @@ some Dars balance, S3 with none. A 4th student at another level (S4) for A.6.
 | E.4 | Board | T draws on the Board; S1 and S2 watch, then S1 draws | Strokes show on every device within a second | All |
 | E.5 | | S2 leaves and joins again | The board comes back as it was | Browser |
 | E.6 | | T taps "Clear" | Cleared on every device (students have no Clear) | All |
-| F.1 | After | T → the group → "Summary for the group", then "Mark delivered" | Each student (and linked parent) gets the summary; each seat delivered; T's earnings = price minus commission per student | Laptop + phones |
-| F.2 | | Next day | Each student is asked to rate; T gets ONE reminder / ONE summary prompt per group, not one per student | All |
+| F.1 | After | T → the group → "Summary for the group", then "Mark delivered" (build 107: shows once 75% of the lesson time has passed; only students who joined the room are delivered) | Each student (and linked parent) gets the summary; each seat delivered; T's earnings = price minus commission per student | Laptop + phones |
+| F.2 | | Right after the lesson ends (build 107 rule) | Each student gets the rating box at once (in the app, after the end); T gets ONE alarm before the lesson and ONE summary prompt per group, not one per student | All |
+| F.2b | | Next day, a student who did NOT rate | One reminder «كيف كان درسك؟» about 24 hours after the end; a student who already rated gets none | Phones |
 | F.3 | Admin | Admin → Group lessons | The list with seats, paid, check time, status; "Chat" shows the messages; "Cancel group lesson" refunds everyone | Admin |
 | G.1 | Video (after the Cloudflare setup) | T + 2 students in the room, camera on | Each sees the others' video and hears them | Laptop + 2 phones |
 | G.2 | | A student on mobile data (not Wi-Fi) | Still sees and hears the others (small picture, 15 frames a second) | Redmi on data |

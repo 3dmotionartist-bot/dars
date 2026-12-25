@@ -54,9 +54,10 @@ void main() {
       expect([b.join, b.reschedule, b.cancel, b.delivered, b.noShow], [true, true, true, false, false]);
     });
 
-    test('once started: Mark delivered, still Join, no Reschedule or Cancel; No-show only after 15 minutes', () {
+    test('once started: still Join, no Reschedule or Cancel; No-show only after 15 minutes', () {
       var b = lessonButtons(_l('a', start), start.add(const Duration(minutes: 1)));
-      expect([b.join, b.reschedule, b.cancel, b.delivered, b.noShow], [true, false, false, true, false]);
+      expect([b.join, b.reschedule, b.cancel, b.delivered, b.noShow], [true, false, false, false, false],
+          reason: 'build 107 (17): Mark delivered only once most of the lesson time has passed');
       b = lessonButtons(_l('a', start), start.add(const Duration(minutes: noShowAfterMinutes - 1)));
       expect(b.noShow, isFalse);
       b = lessonButtons(_l('a', start), start.add(const Duration(minutes: noShowAfterMinutes)));

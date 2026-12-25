@@ -206,6 +206,11 @@ class _AfterLessonPromptState extends State<AfterLessonPrompt> {
 
 /// Build 83: every lesson the tutor should still write a summary for (the rule of [lessonToSummarize]),
 /// newest first, so they show together in one card instead of one box after another.
-List<Lesson> lessonsToSummarize(List<Lesson> lessons, DateTime now, {Map<String, DateTime> later = const {}}) =>
-    [for (final l in lessons) if (lessonToSummarize([l], now, later: later) != null) l]
-      ..sort((a, b) => b.start.add(Duration(minutes: b.minutes)).compareTo(a.start.add(Duration(minutes: a.minutes))));
+/// Build 107 (F.2): a group lesson shows once (its seats share one summary), not once per student.
+List<Lesson> lessonsToSummarize(List<Lesson> lessons, DateTime now, {Map<String, DateTime> later = const {}}) {
+  final groups = <String>{};
+  return [
+    for (final l in lessons)
+      if (lessonToSummarize([l], now, later: later) != null && (l.groupId.isEmpty || groups.add(l.groupId))) l
+  ]..sort((a, b) => b.start.add(Duration(minutes: b.minutes)).compareTo(a.start.add(Duration(minutes: a.minutes))));
+}

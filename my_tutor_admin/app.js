@@ -82,7 +82,7 @@
       s_font: "خط التطبيق", s_font_h: "يُطبَّق عند فتح التطبيق في المرة التالية.", s_curricula: "المناهج المعروضة", s_curricula_h: "المنهج غير المحدَّد يختفي من التسجيل والبحث، ويبقى عند من اختاره من قبل.",
       pw_show: "إظهار كلمة المرور", pw_hide: "إخفاء كلمة المرور", age_changes: "تغيير سنة الميلاد (من أقل من 18 إلى 18+)", age_from_to: "من → إلى", age_waits_for: "بانتظار", age_by_parent: "وليّ الأمر (لم يقرّر بعد)", age_by_admin: "فريق درس", age_refuse_q: "تبقى سنة الميلاد القديمة ويُبلَّغ المستخدم.", parent: "وليّ الأمر",
       saved: "تم الحفظ", done: "تم", error: "حدث خطأ", login_t: "دخول الإدارة", email: "البريد الإلكتروني", password: "كلمة المرور", signin: "دخول",
-      not_admin: "هذا الحساب ليس حساب مدير", menu: "القائمة", ago_now: "الآن", ago_m: "د", ago_h: "س", ago_d: "يوم",
+      not_admin: "هذا الحساب ليس حساب مدير", mfa_t: "خطوة التحقق الثانية", mfa_enroll_h: "امسح هذا الرمز بتطبيق مصادقة على هاتفك (Google Authenticator أو Microsoft Authenticator أو غيرهما)، ثم اكتب الرقم المكوّن من 6 خانات الذي يظهر فيه. ستحتاج هذا الرقم في كل دخول.", mfa_key: "أو اكتب هذا المفتاح في التطبيق:", mfa_verify_h: "اكتب الرقم المكوّن من 6 خانات من تطبيق المصادقة على هاتفك.", mfa_code: "الرمز", mfa_go: "تأكيد", mfa_bad: "الرمز غير صحيح أو انتهت مدته. تأكد من ضبط الوقت على هاتفك وحاول مجدداً.", mfa_fail: "تعذّر إعداد خطوة التحقق: ", menu: "القائمة", ago_now: "الآن", ago_m: "د", ago_h: "س", ago_d: "يوم",
       wallet_hint: "يظهر في محفظة المستخدم مع السبب", lessons_count: "دروس", open_tutor: "فتح الملف",
       set_password: "تغيير كلمة المرور", new_password: "كلمة المرور الجديدة (10 أحرف على الأقل، ويُسجَّل خروج المستخدم من كل الأجهزة)", pw_hint: "كلمات المرور محفوظة مشفّرة ولا يمكن لأحد عرضها — اكتب كلمة جديدة وأرسلها للمستخدم.", pw_saved: "تم تغيير كلمة المرور", email: "البريد الإلكتروني",
       g_safety: "الأمان والمراقبة", chats: "مراقبة المحادثات", alerts: "إنذارات الأمان", a_alerts: "إنذارات أمان جديدة",
@@ -192,7 +192,7 @@
       s_font: "App font", s_font_h: "Used the next time the app is opened.", s_curricula: "Curricula offered", s_curricula_h: "An unticked curriculum disappears from sign-up and search, and stays for those who chose it before.",
       pw_show: "Show password", pw_hide: "Hide password", age_changes: "Year-of-birth changes (under 18 → 18+)", age_from_to: "From → to", age_waits_for: "Waiting for", age_by_parent: "Parent (not decided yet)", age_by_admin: "Dars team", age_refuse_q: "The old year stays and the user is told.", parent: "Parent",
       saved: "Saved", done: "Done", error: "Something went wrong", login_t: "Admin sign in", email: "Email", password: "Password", signin: "Sign in",
-      not_admin: "This account is not an admin", menu: "Menu", ago_now: "now", ago_m: "m", ago_h: "h", ago_d: "d",
+      not_admin: "This account is not an admin", mfa_t: "Two-step sign-in", mfa_enroll_h: "Scan this code with an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or another), then type the 6-digit code it shows. You will need a code at every sign-in.", mfa_key: "Or type this key in the app:", mfa_verify_h: "Type the 6-digit code from the authenticator app on your phone.", mfa_code: "Code", mfa_go: "Confirm", mfa_bad: "That code didn't work or has run out. Check the time on your phone and try again.", mfa_fail: "Could not set up the second step: ", menu: "Menu", ago_now: "now", ago_m: "m", ago_h: "h", ago_d: "d",
       wallet_hint: "Shows in the user's wallet with the reason", lessons_count: "lessons", open_tutor: "Open profile",
       set_password: "Change password", new_password: "New password (at least 10 characters; the user is signed out everywhere)", pw_hint: "Passwords are stored encrypted and can't be viewed by anyone — type a new one and send it to the user.", pw_saved: "Password changed", email: "Email",
       g_safety: "Safety & monitoring", chats: "Chat monitor", alerts: "Security alerts", a_alerts: "New security alerts",
@@ -637,7 +637,7 @@
   // Test round 1 (Z.11, 23 Dec): a recording that started or ended while the dashboard was open needed Refresh:
   // the recordings list loads again each time its page opens too.
   // 24 Dec (premium test, note 6): the Premium plan list loads again each time its page is opened
-  const FRESH = ["agechanges", "deletions", "recordings", "premium"];
+  const FRESH = ["agechanges", "deletions", "recordings", "today", "premium"]; // build 107 (7): Today loads anew each time it opens
   async function loadPage(force, fresh, quiet) {
     const need = NEEDS[S.page] || [];
     const missing = need.filter((n) => force || S.data[n] === undefined || (fresh && FRESH.includes(n)));
@@ -1676,6 +1676,53 @@
     </form></div>`;
   }
 
+  // Build 107 (14): admin two-step sign-in (Supabase Auth MFA, TOTP). First time: scan a QR code and confirm a code;
+  // after that, a code at every sign-in. The database refuses admin actions until this step is done (migration 062).
+  function mfaHtml() {
+    const m = S.mfa;
+    const qr = m.qr ? (String(m.qr).startsWith("data:") ? m.qr : "data:image/svg+xml;utf-8," + encodeURIComponent(m.qr)) : "";
+    return `<div class="login"><form id="mfa-form">
+      <div class="brand" style="color:var(--ink);padding:0"><span class="brand-mark">د<i></i></span><div><b style="color:var(--ink)">${t("brand")}</b><small style="color:var(--text-3)">${t("console")}</small></div></div>
+      <h2>${t("mfa_t")}</h2>
+      <p class="muted" style="margin:0">${t(m.mode === "enroll" ? "mfa_enroll_h" : "mfa_verify_h")}</p>
+      ${m.mode === "enroll" && qr ? `<img id="mfa-qr" alt="QR" src="${esc(qr)}" style="width:200px;height:200px;justify-self:center;background:#fff;border-radius:12px;padding:8px">` : ""}
+      ${m.mode === "enroll" && m.secret ? `<small class="muted">${t("mfa_key")}</small><code id="mfa-secret" dir="ltr" style="word-break:break-all;user-select:all">${esc(m.secret)}</code>` : ""}
+      <label class="field"><span>${t("mfa_code")}</span><input class="input" id="mfa-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required dir="ltr"></label>
+      ${m.err ? `<div class="pill bad">${esc(m.err)}</div>` : ""}
+      <button class="btn primary" type="submit" style="justify-content:center">${t("mfa_go")}</button>
+      <button class="btn" type="button" data-act="signout" style="justify-content:center">${t("signout")}</button>
+    </form></div>`;
+  }
+  // "ok" when this session may go on (second step done, not required, or the database is older than 062).
+  async function mfaStep() {
+    let st = null;
+    try { const r = await sb.rpc("admin_mfa_state"); if (!r.error) st = r.data; } catch (_) {}
+    if (!st || !st.required) return "ok";
+    const { data: lvl } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (lvl && lvl.currentLevel === "aal2") return "ok";
+    const { data: fl, error: le } = await sb.auth.mfa.listFactors();
+    if (le) throw le;
+    const ready = ((fl && fl.totp) || []).find((f) => f.status === "verified");
+    if (ready) { S.mfa = { mode: "verify", factorId: ready.id }; return "wait"; }
+    // a set-up that was never finished is removed first, so a new code can be made
+    for (const f of ((fl && fl.all) || []).filter((x) => x.factor_type === "totp" && x.status !== "verified")) {
+      await sb.auth.mfa.unenroll({ factorId: f.id });
+    }
+    const { data: en, error: ee } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Dars admin " + new Date().toISOString().slice(0, 10) });
+    if (ee) throw ee;
+    S.mfa = { mode: "enroll", factorId: en.id, qr: en.totp && en.totp.qr_code, secret: en.totp && en.totp.secret };
+    return "wait";
+  }
+  async function mfaConfirm(code) {
+    const m = S.mfa;
+    const { data: ch, error: ce } = await sb.auth.mfa.challenge({ factorId: m.factorId });
+    const { error: ve } = ce ? { error: ce } : await sb.auth.mfa.verify({ factorId: m.factorId, challengeId: ch.id, code });
+    if (ve) { S.mfa = { ...m, err: t("mfa_bad") }; return render(); }
+    S.mfa = null;
+    const { data } = await sb.auth.getUser();
+    await afterLogin(data.user, true);
+  }
+
   const root = () => document.getElementById("app");
   function render() {
     document.documentElement.lang = S.lang;
@@ -1684,7 +1731,7 @@
     if (!S.ready) return;
     const active = document.activeElement;
     const focusId = active && active.id, selStart = active && active.selectionStart;
-    root().innerHTML = S.user ? shell() : loginHtml(S.loginError);
+    root().innerHTML = S.user ? shell() : S.mfa ? mfaHtml() : loginHtml(S.loginError);
     if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { if (selStart != null) el.setSelectionRange(selStart, selStart); } catch (e) { /* ignore */ } } }
   }
 
@@ -1711,7 +1758,8 @@
   // Z.11: on the recordings page the list follows faster (every 15 s), so "Recording now" and "Ready" show on time.
   // 24 Dec (premium test, note 6): the Premium plan page too, so a tutor who just joined shows within 15 s.
   const RECORDINGS_REFRESH_MS = 15000;
-  setInterval(() => { if ((S.page === "recordings" || S.page === "premium") && document.visibilityState === "visible" && idle()) loadPage(true, false, true); }, RECORDINGS_REFRESH_MS);
+  // Build 107 (7): Today too, so a refused sign-up shows in its count within 15 s without pressing Refresh.
+  setInterval(() => { if ((S.page === "recordings" || S.page === "premium" || S.page === "today") && document.visibilityState === "visible" && idle()) loadPage(true, false, true); }, RECORDINGS_REFRESH_MS);
 
   // 20 Dec (11): keep the month picked on the Export page across redraws
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "export-month") S.exportMonth = e.target.value; });
@@ -1944,7 +1992,7 @@
       }
       case "dialog-cancel": S.dialog = null; render(); break;
       case "dialog-alt": { const d = S.dialog; const v = (document.getElementById("dlg-text") || { value: "" }).value.trim(); S.dialog = null; if (d && d.alt) d.alt.run(v); break; }
-      case "signout": await sb.auth.signOut(); S.user = null; S.data = {}; render(); break;
+      case "signout": await sb.auth.signOut(); S.user = null; S.mfa = null; S.data = {}; render(); break;
     }
   });
 
@@ -2010,6 +2058,10 @@
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) { S.loginError = error.message; return render(); }
       await afterLogin(data.user);
+    } else if (f.id === "mfa-form") {
+      const code = String(document.getElementById("mfa-code").value || "").replace(/\D/g, "");
+      if (code.length !== 6) { S.mfa = { ...S.mfa, err: t("mfa_bad") }; return render(); }
+      await mfaConfirm(code);
     }
   });
   window.addEventListener("hashchange", () => { const p = location.hash.slice(1); if (p && p !== S.page) go(p); });
@@ -2022,11 +2074,17 @@
       s.onload = res; s.onerror = () => rej(new Error("Could not load " + src)); document.head.appendChild(s);
     });
   }
-  async function afterLogin(user) {
+  async function afterLogin(user, mfaDone) {
     const { data: prof, error } = await sb.from("profiles").select("role, full_name").eq("id", user.id).maybeSingle();
     // A network hiccup must not sign the admin out — keep the saved session and try again shortly.
     if (error && !prof) { S.user = null; S.loginError = (error.message || "Network error") + " — retrying…"; render(); setTimeout(() => afterLogin(user), 5000); return; }
     if (!prof || prof.role !== "admin") { await sb.auth.signOut(); S.loginError = t("not_admin"); S.user = null; return render(); }
+    if (!mfaDone) { // Build 107 (14): the second step before any admin page
+      try {
+        if (await mfaStep() !== "ok") { S.user = null; return render(); }
+      } catch (e) { S.mfa = null; S.user = null; S.loginError = t("mfa_fail") + ((e && e.message) || t("error")); return render(); }
+    }
+    S.mfa = null;
     S.user = { id: user.id, name: prof.full_name || user.email }; S.loginError = null;
     go(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today"); // 20 Dec (4): Today first
     startMonitor();

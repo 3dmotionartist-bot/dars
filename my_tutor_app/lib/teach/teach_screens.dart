@@ -226,7 +226,7 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
           title: Text(ar ? 'أدوات التدريس' : 'Teaching tools', style: const TextStyle(fontWeight: FontWeight.w800)),
           actions: [
             if (_ai.enabled)
-              IconButton(
+              IconButton.outlined(
                 key: const Key('ai-open'),
                 tooltip: ar ? 'مساعد الذكاء الاصطناعي' : 'AI assistant',
                 icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
@@ -287,9 +287,14 @@ class _TeachingToolsScreenState extends State<TeachingToolsScreen> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: Key('ai-start-$kind'),
+            // Build 107 (4): the border didn't show on the Redmi; set it here, thicker, and let the label wrap
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: AppColors.primary, width: 1.6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
             onPressed: () => _openAi(kind == 'material' ? 'explain' : kind),
             icon: const Icon(Icons.auto_awesome_rounded),
-            label: Text(switch (kind) {
+            label: Text(textAlign: TextAlign.center, softWrap: true, switch (kind) {
               'quiz' => ar ? 'اكتب لعبة بمساعد الذكاء الاصطناعي' : 'Draft a game with the AI assistant',
               'plan' => ar ? 'اكتب خطة بمساعد الذكاء الاصطناعي' : 'Draft a plan with the AI assistant',
               _ => ar ? 'شرح أو واجب بمساعد الذكاء الاصطناعي' : 'An explanation or homework with the AI assistant',
@@ -1004,12 +1009,13 @@ class AiDraftBanner extends StatelessWidget {
             child: Text(
               saveable
                   ? (ar
-                      ? 'مسودة من المساعد، لم تُحفظ بعد. راجع كل سطر وصحّح ما يلزم، ثم اضغط حفظ.'
-                      : 'A draft from the assistant, not saved yet. Check every line and fix what is needed, then press Save.')
+                      ? 'راجع كل إجابة قبل الحفظ أو الإرسال. هذه مسودة من المساعد وقد تحتوي أخطاء، ولم تُحفظ بعد.'
+                      : 'Check every answer before saving or sending. This is a draft from the assistant: it can have mistakes and is not saved yet.')
                   : (ar
-                      ? 'مسودة من المساعد. راجع كل سطر وصحّح ما يلزم قبل أن تعطيها لأي طالب.'
-                      : 'A draft from the assistant. Check every line and fix what is needed before giving it to any student.'),
-              style: const TextStyle(height: 1.4),
+                      ? 'راجع كل إجابة قبل الحفظ أو الإرسال. هذه مسودة من المساعد وقد تحتوي أخطاء.'
+                      : 'Check every answer before saving or sending. This is a draft from the assistant and it can have mistakes.'),
+              key: const Key('ai-draft-banner-text'),
+              style: const TextStyle(height: 1.4, fontWeight: FontWeight.w700),
             ),
           ),
         ]),

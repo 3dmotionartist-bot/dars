@@ -50,7 +50,21 @@ class _BookingScreenState extends State<BookingScreen> {
   ({double hourly, Map<int, int> discounts})? _quote;
   // Server quote first; otherwise the price passed in, re-based on the freshly loaded tutor.
   double get _hourly =>
+      _childHourly() ??
       _quote?.hourly ?? (widget.tutor.pricePerHour > 0 ? widget.hourPrice / widget.tutor.pricePerHour * _t.pricePerHour : widget.hourPrice);
+
+  // Build 107 (13, T.4): a parent booking for a child pays the child's level price (as the server charges:
+  // the child's level, else the parent's, else secondary). It showed the parent's level price (3,900 for 2,000).
+  Map<String, double>? _levelPrices;
+  double? _childHourly() {
+    final id = _childId;
+    if (id == null || _package || _trial) return null;
+    final prices = _levelPrices;
+    if (prices == null) return null;
+    final app = context.read<AppState>();
+    final child = app.childProfiles.where((c) => '${c['id']}' == id).firstOrNull;
+    return prices[childBookingLevel(child?['level_id'], app.bookingLevel)];
+  }
   int _discount(AppState app, int hours) => _quote?.discounts[hours] ?? app.discountFor(_t, hours);
 
   // The live app loads the tutor again here (Stage 3 B3): the screen may have been opened from a
@@ -89,6 +103,11 @@ class _BookingScreenState extends State<BookingScreen> {
     app.priceQuote(widget.tutor).then((q) {
       if (mounted && q != null) setState(() => _quote = q);
     });
+    if (app.role == UserRole.parent && app.childProfiles.isNotEmpty) {
+      app.tutorPrices(widget.tutor).then((p) {
+        if (mounted && p != null) setState(() => _levelPrices = p);
+      });
+    }
     app.scheduleFor(widget.tutor).then((s) {
       if (!mounted) return;
       setState(() {
@@ -222,6 +241,21 @@ class _BookingScreenState extends State<BookingScreen> {
                 ),
             ]),
           ] else ...[
+            // Build 107 (13, T.4): "lesson for" comes first, so every price below is the one charged: the child's level.
+            if (app.role == UserRole.parent && app.childProfiles.isNotEmpty && !_trial) ...[
+              _label(context.tr('lesson_for')),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                ChoiceChip(key: const Key('for-me'), label: Text(context.tr('for_me')), selected: _childId == null, onSelected: (_) => setState(() => _childId = null)),
+                for (final c in app.childProfiles)
+                  ChoiceChip(
+                    key: Key('for-child-${c['id']}'),
+                    label: Text('${c['name']}'),
+                    selected: _childId == '${c['id']}',
+                    onSelected: (_) => setState(() => _childId = '${c['id']}'),
+                  ),
+              ]),
+              const SizedBox(height: 18),
+            ],
             _label(context.tr('duration')),
             Row(children: [
               for (final m in [30, 60, 90])
@@ -336,20 +370,6 @@ class _BookingScreenState extends State<BookingScreen> {
               ),
             ),
           ]),
-          if (app.role == UserRole.parent && app.childProfiles.isNotEmpty && !_package) ...[
-            const SizedBox(height: 18),
-            _label(context.tr('lesson_for')),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              ChoiceChip(label: Text(context.tr('for_me')), selected: _childId == null, onSelected: (_) => setState(() => _childId = null)),
-              for (final c in app.childProfiles)
-                ChoiceChip(
-                  key: Key('for-child-${c['id']}'),
-                  label: Text('${c['name']}'),
-                  selected: _childId == '${c['id']}',
-                  onSelected: (_) => setState(() => _childId = '${c['id']}'),
-                ),
-            ]),
-          ],
           const SizedBox(height: 18),
           TextField(controller: _notes, maxLines: 3, decoration: InputDecoration(hintText: context.tr('notes_opt'))),
         ]);
@@ -947,3 +967,12 @@ String bookingPaidText(bool ar, {required bool instant}) => instant
 String bookingTopUpText(bool ar, {required bool instant}) => instant
     ? (ar ? 'اشحن رصيدك ثم احجز، فيتأكد الحجز فوراً.' : 'Add credit, then book — the booking is confirmed right away.')
     : (ar ? 'اشحن رصيدك ثم احجز، ويتأكد الحجز عندما يقبله المعلّم.' : 'Add credit, then book — the booking is confirmed when the tutor accepts.');
+
+/// Build 107 (13): the level a child's lesson is charged at, the server's rule (book_lesson_for_child):
+/// the child's own level, else the level sent with the booking (the parent's), else secondary ('high').
+String childBookingLevel(Object? childLevel, String? bookingLevel) {
+  final c = '${childLevel ?? ''}'.trim();
+  if (c.isNotEmpty) return c;
+  final b = (bookingLevel ?? '').trim();
+  return b.isNotEmpty ? b : 'high';
+}

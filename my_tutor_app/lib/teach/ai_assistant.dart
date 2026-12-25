@@ -26,8 +26,11 @@ String aiKindName(String k, {required bool ar}) => switch (k) {
 
 /// May this tutor use it, and how many drafts are left today. Old servers have no ai_assistant_info: hidden.
 class AiAssistInfo {
-  const AiAssistInfo({this.enabled = false, this.reason = 'off', this.triesLeft = 0, this.daily = 0, this.paused = false});
+  const AiAssistInfo({this.enabled = false, this.reason = 'off', this.triesLeft = 0, this.daily = 0, this.paused = false, this.provider = ''});
   final bool enabled;
+
+  /// Build 107 (3): 'gemini' or 'deepseek' (empty from servers before migration 062), for the tutor notice.
+  final String provider;
   final String reason;
   final int triesLeft;
   final int daily;
@@ -43,11 +46,12 @@ class AiAssistInfo {
       triesLeft: _i(m['tries_left']) ?? 0,
       daily: _i(m['daily']) ?? 0,
       paused: m['paused'] == true,
+      provider: _s(m['provider']),
     );
   }
 
   /// Demo mode (no server): on, so every screen can be tried.
-  static const demo = AiAssistInfo(enabled: true, reason: '', triesLeft: 20, daily: 20);
+  static const demo = AiAssistInfo(enabled: true, reason: '', triesLeft: 20, daily: 20, provider: 'gemini');
 }
 
 /// What the tutor asks for.
@@ -116,7 +120,7 @@ extension AiAssistBackend on Backend {
     } on FunctionException catch (e) {
       return aiAssistFromReply(e.status, e.details);
     } on TimeoutException {
-      return const AiAssistResult(error: 'ai_failed');
+      return const AiAssistResult(error: 'timeout'); // Build 107 (2): said plainly, with Try again
     } catch (_) {
       return const AiAssistResult(error: 'ai_failed');
     }
@@ -150,6 +154,10 @@ String aiAssistMessage(String code, {required bool ar}) {
       return ar ? 'المساعد متوقف حتى بداية الشهر القادم.' : 'The assistant is paused until next month.';
     case 'busy':
       return ar ? 'الخدمة مزدحمة الآن. جرّب بعد قليل.' : 'The service is busy now. Try again in a little while.';
+    case 'timeout':
+      return ar
+          ? 'تأخّر الرد أكثر من دقيقة ولم تصل مسودة. اضغط «حاول مجدداً».'
+          : 'No draft came back within a minute. Press Try again.';
     case 'sign_in':
       return ar ? 'سجّل الدخول أولاً.' : 'Sign in first.';
     case 'bad_request':
@@ -157,6 +165,17 @@ String aiAssistMessage(String code, {required bool ar}) {
     default:
       return ar ? 'تعذّرت كتابة المسودة. جرّب مرة أخرى.' : 'The draft could not be written. Try again.';
   }
+}
+
+/// Build 107 (3): the fixed notice on top of the panel. [provider] is 'gemini', 'deepseek' or '' (unknown).
+String aiAssistProviderName(String provider) => switch (provider) { 'deepseek' => 'DeepSeek', 'gemini' => 'Google Gemini', _ => '' };
+
+String aiAssistNotice(String provider, {required bool ar}) {
+  final who = aiAssistProviderName(provider);
+  if (ar) {
+    return 'ما تكتبه هنا يُرسَل إلى ${who.isEmpty ? 'خدمة ذكاء اصطناعي' : who}. لا تكتب أبداً اسم طالب أو رقم هاتفه أو أي معلومات شخصية عنه.';
+  }
+  return 'What you write is sent to ${who.isEmpty ? 'an AI service' : who}. Never write a student\'s name, phone or personal details.';
 }
 
 /// The line under the form: what is sent, and that the tutor checks everything.

@@ -27,7 +27,7 @@ exception when others then
 end $$;
 
 create or replace function t_as(uid text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, false);
+  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, false);
 $$;
 create or replace function t_service() returns void language sql as $$
   select set_config('request.jwt.claims', '{"role":"service_role"}', false);

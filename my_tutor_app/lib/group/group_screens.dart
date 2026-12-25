@@ -19,6 +19,7 @@ import '../room/board_doc.dart';
 import '../room/board_view.dart';
 import '../screens/shared/chat_logic.dart' show directionOf;
 import '../screens/shared/transfer_screens.dart';
+import '../screens/student/lessons_screen.dart' show deliverOpensAt, deliverFromText;
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -368,7 +369,10 @@ class _GroupLessonScreenState extends State<GroupLessonScreen> {
             icon: const Icon(Icons.edit_note_rounded),
             label: Text(ar ? 'ملخص للمجموعة' : 'Summary for the group'),
           ),
-        if (started && g.live && g.seatsToDeliver != 0)
+        // Build 107 (17): from most of the lesson time on, like the server (which also needs a student to have joined)
+        if (started && g.live && g.seatsToDeliver != 0 && now.isBefore(deliverOpensAt(g.start, g.minutes)))
+          Text(deliverFromText(context, g.start, g.minutes), key: const Key('group-deliver-from'), style: const TextStyle(color: AppColors.text2, fontSize: 12.5)),
+        if (started && g.live && g.seatsToDeliver != 0 && !now.isBefore(deliverOpensAt(g.start, g.minutes)))
           OutlinedButton.icon(
             key: const Key('group-delivered'),
             onPressed: _busy ? null : () => _run(() async => Backend.I.markGroupDelivered(g.id)),
