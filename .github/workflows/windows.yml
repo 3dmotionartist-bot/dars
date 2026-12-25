@@ -1,7 +1,7 @@
 # Round W: the Windows app. Builds Dars.exe with Flutter on a Windows build server and packs it into
 # Dars-Setup.exe (Inno Setup). On branches it is a test build (download it from the run's Artifacts);
-# build.yml calls it after every main build and attaches Dars-Setup.exe to that release, so
-# https://github.com/3dmotionartist-bot/dars/releases/latest/download/Dars-Setup.exe is always the newest.
+# build.yml calls it after every main build and attaches Dars-Setup.exe to that release. Since 25 Dec
+# releases/latest/download/Dars-Setup.exe is the build the owner published (publish.yml), not the newest.
 name: Windows app (Dars-Setup.exe)
 
 on:
@@ -89,4 +89,4 @@ jobs:
         with:
           tag_name: ${{ inputs.release_tag }}
           files: dist/Dars-Setup.exe
-          make_latest: true
+          make_latest: false

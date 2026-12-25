@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Icon from '@/components/Icon';
 import { SectionHead } from '@/components/Ui';
-import { APP_URL } from '@/lib/data';
 import { getDict, type Lang } from '@/lib/i18n';
 
 export function generateMetadata({ params }: { params: { lang: Lang } }): Metadata {
@@ -26,25 +25,6 @@ export default function Pricing({ params }: { params: { lang: Lang } }) {
                 <ul className="checks">
                   {p.f.map((f) => (<li key={f}><Icon name="check" size={18} /> {f}</li>))}
                 </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-      <section className="section alt">
-        <div className="container">
-          <SectionHead title={d.subsTitle} subtitle={d.subsBody} center />
-          <div className="grid-3">
-            {d.subs.map((s) => (
-              <div key={s.t} className={`card plan ${s.popular ? 'plan-hi' : ''}`}>
-                {s.popular && <span className="ribbon">{d.popular}</span>}
-                <h3>{s.t}</h3>
-                <div className="plan-price">{s.p}<small>{d.perMonth}</small></div>
-                <p className="muted">{s.d}</p>
-                <ul className="checks">
-                  {s.f.map((f) => (<li key={f}><Icon name="check" size={18} /> {f}</li>))}
-                </ul>
-                <a className={`btn ${s.popular ? 'btn-primary' : 'btn-ghost'} block`} href={APP_URL}>{d.subscribe}</a>
               </div>
             ))}
           </div>
