@@ -346,6 +346,7 @@ a.card:hover { box-shadow: var(--shadow); transform: translateY(-2px); border-co
 .contact-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--primary-soft); color: var(--primary); }
 .contact-icon.wa { background: #e7f8ee; color: #128c7e; }
 .legal ol { padding-inline-start: 20px; display: grid; gap: 10px; }
+.legal-draft { background: #fff4e5; border: 1px solid #f0b35a; color: #7a4a00; border-radius: 10px; padding: 10px 14px; font-weight: 700; }
 
 /* Footer */
 .footer { background: #0b1324; color: rgba(255, 255, 255, 0.75); padding: 56px 0 24px; }
