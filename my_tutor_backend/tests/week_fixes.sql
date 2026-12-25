@@ -183,8 +183,9 @@ select price_quote(:'tut') as q \gset
 select t_ok((:'q'::jsonb ->> 'hourly')::numeric = tutor_price(:'tut', 'high'), '#19 the quote uses the same price as the server');
 select t_ok((:'q'::jsonb -> 'discounts' ->> '8')::int = package_discount(:'tut', 8), '#19 the quote gives the real package discounts');
 reset role;
-set role anon; select set_config('request.jwt.claims', '', false);
-select t_ok((price_quote('00000000-0000-0000-0000-0000000000c1', 'high') ->> 'hourly')::numeric > 0, '#19 visitors can see prices too');
+select set_config('request.jwt.claims', '', false);
+-- SQL 061: signed-out visitors no longer run price_quote (the app asks only after sign-in)
+select t_err($$set role anon; select price_quote('00000000-0000-0000-0000-0000000000c1', 'high')$$, 'permission denied', '#19 a visitor cannot ask for a quote (SQL 061)');
 reset role;
 
 \echo '--- #26 newest messages first'

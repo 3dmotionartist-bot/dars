@@ -59,6 +59,13 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/group_lessons.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/lesson_recording.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/ai_assistant.sql"
 psql -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/tests/premium_plan.sql"
+# 25 Dec: signed-out lock-down (SQL 061). The block always rolls back; every result line must be PASS.
+# The tests above re-run older migrations, which grant to visitors again, so 061 runs again first (as on live, last).
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261225000061_anon_function_lockdown.sql" >/dev/null
+LOCK=$(psql -d "$DB" -f "$HERE/tests/anon_lockdown.sql" 2>&1 || true)
+echo "$LOCK" | grep -E "PASS|FAIL" | sed 's/^/     /'
+echo "$LOCK" | grep -q "PASS 6" && ! echo "$LOCK" | grep -q "FAIL" || { echo "FAIL: signed-out lock-down tests"; exit 1; }
+echo "ok   signed-out lock-down (SQL 061)"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261212000032_launch1c.sql" >/dev/null && echo "ok   launch fixes migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261214000033_batch6.sql" >/dev/null 2>&1 && echo "ok   batch 6 migration runs twice without error"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$HERE/supabase/migrations/20261215000034_batch7.sql" >/dev/null 2>&1 && echo "ok   batch 7 migration runs twice without error"
@@ -111,6 +118,9 @@ echo "ok   AI assistant migration runs twice without error"
 # 22 Dec: premium tutor plan migration runs twice, in one transaction like the SQL editor
 psql -v ON_ERROR_STOP=1 -q -1 -d "$DB" -f "$HERE/supabase/migrations/20261222000057_premium_plan.sql" >/dev/null 2>&1 || { echo "FAIL: premium plan migration does not run twice"; exit 1; }
 echo "ok   premium plan migration runs twice without error"
+# 25 Dec: signed-out lock-down migration runs twice, in one transaction like the SQL editor
+psql -v ON_ERROR_STOP=1 -q -1 -d "$DB" -f "$HERE/supabase/migrations/20261225000061_anon_function_lockdown.sql" >/dev/null 2>&1 || { echo "FAIL: lock-down migration does not run twice"; exit 1; }
+echo "ok   lock-down migration runs twice without error"
 # Edge functions turn-credentials and push-notifications (fakes for Cloudflare / Firebase / Supabase; Node 22+)
 if command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then
   node --experimental-strip-types --no-warnings "$HERE/tests/turn_credentials.test.mjs" \

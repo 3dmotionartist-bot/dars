@@ -154,8 +154,9 @@ select t_ok(package_discount(:'tut2', 4) = 0 and package_discount(:'tut2', 20) =
 select t_as(:'stu'); set role authenticated;
 select t_ok((price_quote(:'tut', 'kids') ->> 'level') = 'high', 'a student is quoted at his own level, not a cheaper one he names');
 select t_err(format($$select buy_package(%L, 4, 'kids', false, 'card')$$, :'tut'), 'own study level', 'buying at a cheaper level is refused');
-reset role; select set_config('request.jwt.claims', '', false); set role anon;
-select t_ok((price_quote(:'tut', 'kids') ->> 'level') = 'kids', 'a visitor can still see the price for a level');
+reset role; select set_config('request.jwt.claims', '', false);
+-- SQL 061: signed-out visitors no longer run price_quote (the app asks only after sign-in)
+select t_err(format($$set role anon; select price_quote(%L, 'kids')$$, :'tut'), 'permission denied', 'a visitor cannot ask for a quote (SQL 061)');
 reset role;
 insert into auth.sessions (user_id) values (:'stu2');
 insert into auth.refresh_tokens (token, user_id) values ('x', :'stu2');
